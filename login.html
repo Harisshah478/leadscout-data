@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Log in | LeadScout Data</title>
+<meta name="description" content="Log in to your LeadScout Data account with your work email.">
+<meta name="robots" content="noindex, follow">
+<link rel="canonical" href="https://leadscout-data.vercel.app/login.html">
+<meta name="theme-color" content="#ffffff">
+<script>
+  (function () {
+    try {
+      var stored = localStorage.getItem("lsd-theme");
+      var theme = stored || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      document.documentElement.setAttribute("data-theme", theme);
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute("content", theme === "dark" ? "#0a0e14" : "#ffffff");
+    } catch (e) {}
+  })();
+</script>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Outfit:wght@500;600;700;800&amp;family=Fustat:wght@800&amp;family=Geist+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/auth.css">
+</head>
+<body class="auth-page">
+
+  <div class="auth">
+    <div class="auth__main">
+      <div class="auth__top">
+        <a href="index.html" class="brand"><svg class="icon icon--lg" viewBox="0 0 24 24"><path d="M6 5 V17 A4 4 0 0 0 10 21 H14"/><path d="M18 5 A3.5 3.5 0 0 1 18 12 L14.5 12 L19.5 19"/></svg><span>LeadScout <span class="brand__sub">Data</span></span></a>
+        <a href="index.html" class="auth__back">Back to site</a>
+      </div>
+      <div class="auth__center">
+        <div class="auth-card">
+          <div id="view-login">
+            <h1>Log in</h1>
+            <p class="auth-card__lede">Welcome back. Log in to find and request your lead lists.</p>
+<form class="auth-form" data-auth-form="login" novalidate>
+              <div class="auth-field">
+              <label for="email">Work email</label>
+              <input class="auth-input" id="email" name="email" type="email" autocomplete="email" placeholder="you@company.com" required>
+              <p class="auth-error" id="email-error" role="alert" hidden></p>
+            </div>
+              <div class="auth-field">
+              <div class="auth-field__row">
+                <label for="password">Password</label><button type="button" class="auth-link" id="open-reset">Forgot password?</button>
+              </div>
+              <div class="auth-pass">
+                <input class="auth-input" id="password" name="password" type="password" autocomplete="current-password" required>
+                <button type="button" class="auth-pass__toggle" data-toggle-password="password" aria-pressed="false">Show</button>
+              </div>
+              <p class="auth-error" id="password-error" role="alert" hidden></p>
+            </div>
+              <button type="submit" class="btn btn--primary auth-submit">Log in</button>
+            </form>
+            <p class="auth-switch">New to LeadScout Data? <a href="signup.html">Create an account</a></p>
+          </div>
+
+          <div id="view-reset" class="auth-view" hidden>
+            <h1>Reset your password</h1>
+            <p class="auth-card__lede">Enter the email you signed up with and we will send you a link to choose a new password.</p>
+            <form class="auth-form" id="reset-form" novalidate>
+              <div class="auth-field">
+                <label for="reset-email">Work email</label>
+                <input class="auth-input" id="reset-email" name="reset-email" type="email" autocomplete="email" placeholder="you@company.com" required>
+                <p class="auth-error" id="reset-email-error" role="alert" hidden></p>
+              </div>
+              <button type="submit" class="btn btn--primary auth-submit">Send reset link</button>
+            </form>
+            <p class="auth-switch"><button type="button" class="auth-link" id="close-reset">Back to log in</button></p>
+          </div>
+
+          <p class="auth-status" id="auth-status" role="status" aria-live="polite" hidden></p>
+        </div>
+      </div>
+      <div class="auth__foot">
+        <span>&copy; 2026 LeadScout Data</span>
+        <a href="contact.html">Contact</a>
+        <a href="pricing.html">Pricing</a>
+      </div>
+    </div>
+    <aside class="auth-aside" aria-hidden="false">
+      <div class="auth-aside__inner">
+        <h2>Reach the right prospects with better data.</h2>
+        <p>LeadScout Data gives you targeted business and contact data, plus LinkedIn outreach and email marketing, built around the audience you want to reach.</p>
+        <ul class="auth-points">
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Filter contacts by job title, seniority, industry, company size and location.</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Start with 100 free verified contacts, then pay a flat Rs 1 per contact.</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Get your list as CSV, Excel or Google Sheets.</span></li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+
+<script src="js/auth.js" defer></script>
+</body>
+</html>

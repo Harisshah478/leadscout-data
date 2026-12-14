@@ -839,3 +839,25 @@ Haris reported a light following the cursor in dark mode; removed it for the dar
 Haris asked for "1RS per contact" and a USD to PKR converter on the pricing page. Interpreted as a flat Rs 1 (PKR) per contact, replacing the three USD tiers ($0.35/$0.25/$0.15). **This is roughly 40 to 100 times cheaper than the old pricing; flagged to Haris to confirm it is intended.** Pricing page now has one flat-rate card and a converter card (`js/currency-converter.js`): editable PKR-per-USD rate (default 280, an estimate, NOT a live rate; saved in localStorage), PKR and USD fields that update each other, and a "Rs 1 = $X" line. Updated pricing.html meta/OG/Twitter/JSON-LD (Offer, PKR, price 1), index.html `priceRange`, and the marketing skill's pricing line. `content-audit.md` still shows the old tiers (frozen snapshot).
 
 **Still open:** confirm Rs 1 is the intended price and not a typo; update the default rate to the current market rate; everything from 2026-09-27.
+
+## 2026-12-14 - Dash cleanup, hidden scrollbars, Lead Finder demo page
+
+Haris asked for three things. (1) Remove the "-" before "Services" and other AI-looking dashes: the short accent line drawn by `.eyebrow::before` is gone from every section label, and em/en dashes in visible copy, meta descriptions, the email subject and the sample records were replaced with commas, colons or full stops (code comments left alone). (2) Hide the side scrollbar: global `scrollbar-width: none` plus `::-webkit-scrollbar` rule; scrolling still works. (3) An Apollo/ZoomInfo/Snov.io style filter interface: new `lead-finder.html` (+ `css/lead-finder.css`, `js/lead-finder.js`), added to the nav, footer and sitemap on all pages.
+
+Lead Finder is a **demo on 42 fictional sample records** (masked emails/phones, `.example` domains), clearly labelled as illustrative. Filters: name/company search, job-title keywords, seniority, department, industry, company size, location, email status, with live counts, removable filter chips, sorting, paging, row selection, and a "Request this list" button that pre-fills the free-trial form via `?target=` with the chosen filters. Under 1100px the filters become a slide-in drawer; under 700px rows stack as cards. Nav pill widened from 1100 to 1200px and link padding tightened so the extra link fits.
+
+Verified: JS syntax, HTML tag balance and JSON-LD parse; filter, chip, sort, paging, empty-state and selection logic run in headless Edge; screenshots at 1440, 1000 and 500px plus the open drawer. Not verified: dark mode on this page, real devices. Because scrollbars are now hidden site-wide, any horizontally scrolling table elsewhere (e.g. portfolio on narrow screens) has no visible scroll cue.
+
+**Still open:** the two decisions from the SEO audit (industry landing pages, sitemap lastmod); confirm Rs 1 pricing; Lead Finder has no real data source behind it.
+
+## 2026-12-14 (later) - Login and sign-up pages (UI only)
+
+Haris asked for an Apollo-style login: Google or direct email. The site is static with no server, so real authentication needs an auth service; Haris chose **UI only for now**, redirecting to Lead Finder after login. Added `login.html` and `signup.html` (+ `css/auth.css`, `js/auth.js`): Google and Microsoft buttons, work email and password with show/hide, client-side validation, forgot-password view on the login page, and a brand panel with only claims already on the site (filters, 100 free contacts, flat Rs 1 per contact, CSV/Excel/Sheets). Both pages are `noindex` and not in the sitemap. "Log in" link added to every page footer (not the nav, which is full).
+
+**Nothing authenticates yet.** Every action shows "Sign-in is not connected yet" and stores or sends nothing. `js/auth.js` documents the `window.lsdAuth` hook (signInWithEmail, signUpWithEmail, signInWithProvider, sendPasswordReset) that a provider (Firebase, Supabase, Clerk) plugs into; on success users go to `lead-finder.html`. Lead Finder is not gated behind login.
+
+Verified: validation, not-connected notice, reset view toggle and password toggle in headless Edge; screenshots at 1300 and 500px. Not verified: dark mode, real devices.
+
+**Still open:** choose an auth provider and supply its keys; decide whether Lead Finder should require login.
+
+**Update:** Haris asked to remove the Google and Microsoft buttons and the "or use your email" divider. Both pages are now email and password only; the provider code and `signInWithProvider` hook were removed from `js/auth.js`.

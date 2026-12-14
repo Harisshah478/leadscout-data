@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lead Finder Demo | LeadScout Data</title>
+<meta name="description" content="Try the LeadScout Data lead finder. Filter sample B2B contacts by job title, seniority, industry, company size and location, then request a list built to your filters.">
+<link rel="canonical" href="https://leadscout-data.vercel.app/lead-finder.html">
+<meta name="theme-color" content="#ffffff">
+<script>
+  (function () {
+    try {
+      var stored = localStorage.getItem("lsd-theme");
+      var theme = stored || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      document.documentElement.setAttribute("data-theme", theme);
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute("content", theme === "dark" ? "#0a0e14" : "#ffffff");
+    } catch (e) {}
+  })();
+</script>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="LeadScout Data">
+<meta property="og:title" content="Lead Finder Demo | LeadScout Data">
+<meta property="og:description" content="Try the LeadScout Data lead finder. Filter sample B2B contacts by job title, seniority, industry, company size and location, then request a list built to your filters.">
+<meta property="og:url" content="https://leadscout-data.vercel.app/lead-finder.html">
+<meta property="og:image" content="https://leadscout-data.vercel.app/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Lead Finder Demo | LeadScout Data">
+<meta name="twitter:description" content="Try the LeadScout Data lead finder. Filter sample B2B contacts by job title, seniority, industry, company size and location, then request a list built to your filters.">
+<meta name="twitter:image" content="https://leadscout-data.vercel.app/assets/og-image.png">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Outfit:wght@500;600;700;800&amp;family=Fustat:wght@800&amp;family=Geist+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/lead-finder.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "name": "Lead Finder Demo",
+      "description": "An interactive demo of filtering B2B contact data by job title, seniority, industry, company size and location, using illustrative sample records.",
+      "url": "https://leadscout-data.vercel.app/lead-finder.html"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://leadscout-data.vercel.app/" },
+        { "@type": "ListItem", "position": 2, "name": "Lead Finder", "item": "https://leadscout-data.vercel.app/lead-finder.html" }
+      ]
+    }
+  ]
+}
+</script>
+<script src="js/preloader.js"></script>
+</head>
+<body>
+
+  <header class="nav">
+    <div class="container nav__inner">
+      <a href="index.html" class="brand">
+        <svg class="icon icon--lg" viewBox="0 0 24 24"><path d="M6 5 V17 A4 4 0 0 0 10 21 H14"/><path d="M18 5 A3.5 3.5 0 0 1 18 12 L14.5 12 L19.5 19"/></svg>
+        <span>LeadScout <span class="brand__sub">Data</span></span>
+      </a>
+      <input type="checkbox" id="nav-toggle" class="nav__toggle">
+      <label for="nav-toggle" class="nav__burger" aria-label="Toggle menu">
+        <svg class="icon-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        <svg class="icon-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </label>
+      <nav class="nav__links">
+        <a href="index.html">Home</a>
+        <a href="about.html">About</a>
+        <a href="services.html">Services</a>
+        <a href="pricing.html">Pricing</a>
+        <a href="industries.html">Categories</a>
+        <a href="lead-finder.html" class="is-active">Lead Finder</a>
+        <a href="portfolio.html">Samples</a>
+        <a href="contact.html">Contact</a>
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false" aria-label="Switch to dark theme">
+          <svg class="theme-toggle__icon theme-toggle__icon--sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M3 12h2M19 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+          <svg class="theme-toggle__icon theme-toggle__icon--moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.38 8.38 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
+          <span class="theme-toggle__label theme-toggle__label--light">Light</span>
+          <span class="theme-toggle__label theme-toggle__label--dark">Dark</span>
+        </button>
+      </nav>
+      <a href="index.html#free-trial" class="btn btn--primary btn--sm">Get Free Trial</a>
+    </div>
+  </header>
+
+  <main>
+
+    <section class="page-hero">
+      <div class="container">
+        <div class="page-hero__inner">
+          <span class="eyebrow">Lead Finder</span>
+          <h1>Filter your audience, then request the list.</h1>
+          <p>Narrow the sample records below by job title, seniority, department, industry, company size and location. When the filters describe your ideal customer, send them to us and we build the list to match.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+
+        <p class="lf-notice" role="note">
+          <span><strong>Demo with sample data.</strong> The records below are illustrative and fictional, with masked emails and phone numbers. They are not real contacts and this is not a searchable database. Real lists are built to your filters after you send a request.</span>
+        </p>
+
+        <div class="lf-layout">
+
+          <aside class="lf-panel" id="lf-panel" aria-label="Filters">
+            <div class="lf-panel__head">
+              <h2>Filters</h2>
+              <button type="button" class="lf-panel__close" id="lf-close-panel" aria-label="Close filters">&times;</button>
+            </div>
+
+            <div class="lf-field">
+              <label class="lf-field__label" for="lf-q">Name or company</label>
+              <input type="search" id="lf-q" class="lf-input" placeholder="Search name, company or title" autocomplete="off">
+            </div>
+
+            <div class="lf-field">
+              <label class="lf-field__label" for="lf-title">Job title contains</label>
+              <div class="lf-add">
+                <input type="text" id="lf-title" class="lf-input" placeholder="e.g. Marketing, CEO" autocomplete="off">
+                <button type="button" class="btn btn--ghost btn--sm" id="lf-title-add">Add</button>
+              </div>
+              <div class="lf-chips" id="lf-title-list" hidden></div>
+            </div>
+
+            <div id="lf-groups"></div>
+
+            <div class="lf-panel__foot">
+              <button type="button" class="btn btn--primary" id="lf-show-results">Show results</button>
+            </div>
+          </aside>
+
+          <div class="lf-results" id="lf-results">
+            <div class="lf-toolbar">
+              <div class="lf-count" id="lf-count" aria-live="polite"></div>
+              <div class="lf-toolbar__right">
+                <button type="button" class="btn btn--ghost btn--sm lf-filters-btn" id="lf-open-panel" aria-expanded="false" aria-controls="lf-panel">Filters</button>
+                <label class="lf-sr" for="lf-sort">Sort by</label>
+                <select id="lf-sort" class="lf-select">
+                  <option value="name">Name (A to Z)</option>
+                  <option value="company">Company (A to Z)</option>
+                  <option value="size-desc">Company size (largest first)</option>
+                  <option value="size-asc">Company size (smallest first)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="lf-active-row">
+              <div class="lf-active" id="lf-active" hidden></div>
+              <button type="button" class="lf-clear" id="lf-clear" hidden>Clear all</button>
+            </div>
+
+            <div class="table-card lf-table-wrap" id="lf-table-wrap">
+              <div class="table-scroll">
+                <table class="lf-table">
+                  <thead>
+                    <tr>
+                      <th class="lf-col-check"><input type="checkbox" id="lf-select-all" aria-label="Select all records on this page"></th>
+                      <th>Name</th>
+                      <th>Title</th>
+                      <th>Company</th>
+                      <th>Location and phone</th>
+                      <th>Email status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="lf-body"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="lf-pager">
+              <button type="button" class="btn btn--ghost btn--sm" id="lf-prev">Previous</button>
+              <span class="lf-page-info" id="lf-page-info"></span>
+              <button type="button" class="btn btn--ghost btn--sm" id="lf-next">Next</button>
+            </div>
+
+            <div class="lf-empty" id="lf-empty" hidden>
+              <h3>No sample records match these filters.</h3>
+              <p>Try removing a filter. This demo only holds a small set of fictional records, so a narrow result here says nothing about the size of your real audience.</p>
+              <button type="button" class="btn btn--ghost btn--sm" id="lf-empty-clear">Clear all filters</button>
+            </div>
+
+            <div class="lf-request">
+              <div>
+                <h3>Want a list built to these filters?</h3>
+                <p id="lf-request-note">Your filters are passed into the free-trial form.</p>
+              </div>
+              <a class="btn btn--primary" id="lf-request" href="index.html#free-trial">Request this list</a>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <div class="lf-scrim" id="lf-scrim" hidden></div>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer__cta">
+        <h2 class="footer__cta-title">Ready for <span class="accent-text">better data?</span></h2>
+        <div class="footer__cta-actions">
+          <a href="index.html#free-trial" class="btn btn--primary">Get 100 Free Contacts</a>
+          <button type="button" class="footer__top" aria-label="Back to top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+        </div>
+      </div>
+      <div class="footer__grid footer__grid--simple">
+        <div class="footer__brand">
+          <div class="brand">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M6 5 V17 A4 4 0 0 0 10 21 H14"/><path d="M18 5 A3.5 3.5 0 0 1 18 12 L14.5 12 L19.5 19"/></svg>
+            <span>LeadScout Data</span>
+          </div>
+          <p>Verified business and contact data, LinkedIn outreach and email marketing, built around the audience you want to reach.</p>
+        </div>
+        <div class="footer__col">
+          <div class="footer__title">Explore</div>
+          <a href="about.html">About</a>
+          <a href="services.html">Services</a>
+          <a href="pricing.html">Pricing</a>
+          <a href="industries.html">Categories</a>
+          <a href="lead-finder.html">Lead Finder</a>
+          <a href="portfolio.html">Samples</a>
+          <a href="login.html">Log in</a>
+        </div>
+</div>
+      <div class="footer__bottom">
+        <p>© 2026 LeadScout Data. All rights reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+<script src="js/lead-finder.js" defer></script>
+<script src="js/animations.js" defer></script>
+<script defer src="/_vercel/insights/script.js"></script>
+<script defer src="/_vercel/speed-insights/script.js"></script>
+</body>
+</html>
