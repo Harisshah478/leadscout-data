@@ -849,3 +849,13 @@ Lead Finder is a **demo on 42 fictional sample records** (masked emails/phones, 
 Verified: JS syntax, HTML tag balance and JSON-LD parse; filter, chip, sort, paging, empty-state and selection logic run in headless Edge; screenshots at 1440, 1000 and 500px plus the open drawer. Not verified: dark mode on this page, real devices. Because scrollbars are now hidden site-wide, any horizontally scrolling table elsewhere (e.g. portfolio on narrow screens) has no visible scroll cue.
 
 **Still open:** the two decisions from the SEO audit (industry landing pages, sitemap lastmod); confirm Rs 1 pricing; Lead Finder has no real data source behind it.
+
+## 2026-12-14 (later) - Login and sign-up pages (UI only)
+
+Haris asked for an Apollo-style login: Google or direct email. The site is static with no server, so real authentication needs an auth service; Haris chose **UI only for now**, redirecting to Lead Finder after login. Added `login.html` and `signup.html` (+ `css/auth.css`, `js/auth.js`): Google and Microsoft buttons, work email and password with show/hide, client-side validation, forgot-password view on the login page, and a brand panel with only claims already on the site (filters, 100 free contacts, flat Rs 1 per contact, CSV/Excel/Sheets). Both pages are `noindex` and not in the sitemap. "Log in" link added to every page footer (not the nav, which is full).
+
+**Nothing authenticates yet.** Every action shows "Sign-in is not connected yet" and stores or sends nothing. `js/auth.js` documents the `window.lsdAuth` hook (signInWithEmail, signUpWithEmail, signInWithProvider, sendPasswordReset) that a provider (Firebase, Supabase, Clerk) plugs into; on success users go to `lead-finder.html`. Lead Finder is not gated behind login.
+
+Verified: validation, not-connected notice, reset view toggle and password toggle in headless Edge; screenshots at 1300 and 500px. Not verified: dark mode, real devices.
+
+**Still open:** choose an auth provider and supply its keys; decide whether Lead Finder should require login.
