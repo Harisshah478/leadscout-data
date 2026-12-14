@@ -859,3 +859,5 @@ Haris asked for an Apollo-style login: Google or direct email. The site is stati
 Verified: validation, not-connected notice, reset view toggle and password toggle in headless Edge; screenshots at 1300 and 500px. Not verified: dark mode, real devices.
 
 **Still open:** choose an auth provider and supply its keys; decide whether Lead Finder should require login.
+
+**Update:** Haris asked to remove the Google and Microsoft buttons and the "or use your email" divider. Both pages are now email and password only; the provider code and `signInWithProvider` hook were removed from `js/auth.js`.

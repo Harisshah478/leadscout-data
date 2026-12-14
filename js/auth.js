@@ -11,7 +11,6 @@
        window.lsdAuth = {
          signInWithEmail:  function (email, password) { return Promise },
          signUpWithEmail:  function (name, email, password) { return Promise },
-         signInWithProvider: function ("google" | "microsoft") { return Promise },
          sendPasswordReset: function (email) { return Promise }
        };
 
@@ -70,14 +69,6 @@
       input.type = show ? "text" : "password";
       btn.textContent = show ? "Hide" : "Show";
       btn.setAttribute("aria-pressed", show ? "true" : "false");
-    });
-  });
-
-  /* provider buttons */
-  var providerBtns = document.querySelectorAll("[data-provider]");
-  Array.prototype.forEach.call(providerBtns, function (btn) {
-    btn.addEventListener("click", function () {
-      run(function (auth) { return auth.signInWithProvider(btn.getAttribute("data-provider")); });
     });
   });
 
