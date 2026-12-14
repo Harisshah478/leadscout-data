@@ -47,6 +47,18 @@ html {
   scroll-behavior: smooth;
 }
 
+/* Hide scrollbars everywhere; scrolling itself still works. */
+* {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+*::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
 body {
   margin: 0;
   font-family: var(--font-sans);
@@ -170,9 +182,9 @@ a:hover {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
+  gap: 16px;
   width: 100%;
-  max-width: 1100px;
+  max-width: 1200px;
   height: 56px;
   margin: 0 auto;
   padding: 8px 20px;
@@ -232,7 +244,7 @@ a:hover {
   font-size: 14px;
   font-weight: 500;
   color: rgba(0, 0, 0, 0.6);
-  padding: 8px 14px;
+  padding: 8px 11px;
   border-radius: 999px;
   transition: color 180ms ease, background 180ms ease;
 }
@@ -1578,14 +1590,6 @@ a.cat-card:hover {
   color: var(--accent);
 }
 
-.eyebrow::before {
-  content: "";
-  width: 16px;
-  height: 2px;
-  border-radius: 1px;
-  background: var(--accent);
-}
-
 .section__head h2 {
   font-size: 32px;
   font-weight: 700;
@@ -2668,8 +2672,8 @@ main {
 
   .nav__links a,
   .theme-toggle {
-    padding: 8px 9px;
-    font-size: 13.5px;
+    padding: 8px 6px;
+    font-size: 13px;
   }
 
   .theme-toggle span {

@@ -1,0 +1,590 @@
+/* Lead Finder: demo filter interface. Uses the site tokens from styles.css only. */
+
+.lf-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 0 24px;
+  padding: 12px 16px;
+  background: var(--accent-tint);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--text-body);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.lf-notice strong {
+  color: var(--text);
+}
+
+.lf-layout {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+
+/* ---------- filter panel ---------- */
+
+.lf-panel {
+  position: sticky;
+  top: 96px;
+  max-height: calc(100vh - 116px);
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+
+.lf-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.lf-panel__head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 17px;
+  color: var(--text);
+}
+
+.lf-panel__close {
+  display: none;
+}
+
+.lf-field {
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.lf-field__label,
+.lf-group__summary {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--text);
+}
+
+.lf-input,
+.lf-select {
+  width: 100%;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.lf-input:focus,
+.lf-select:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.lf-add {
+  display: flex;
+  gap: 8px;
+}
+
+.lf-add .btn {
+  flex: none;
+}
+
+.lf-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.lf-chips[hidden],
+.lf-empty[hidden],
+.lf-scrim[hidden],
+.lf-table-wrap[hidden],
+.lf-pager[hidden],
+.lf-clear[hidden] {
+  display: none;
+}
+
+.lf-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px 4px 10px;
+  font-size: 12.5px;
+  color: var(--accent-dark);
+  background: var(--accent-tint);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+
+:root[data-theme="dark"] .lf-chip {
+  color: var(--accent);
+}
+
+.lf-chip__x {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.lf-chip__x:hover {
+  background: var(--surface-2);
+}
+
+.lf-group {
+  border-bottom: 1px solid var(--border);
+}
+
+.lf-group:last-child {
+  border-bottom: 0;
+}
+
+.lf-group__summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  padding: 14px 18px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.lf-group__summary::-webkit-details-marker {
+  display: none;
+}
+
+.lf-group__summary::after {
+  content: "+";
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.lf-group[open] > .lf-group__summary::after {
+  content: "\2212";
+}
+
+.lf-group__list {
+  display: grid;
+  gap: 2px;
+  padding: 0 18px 14px;
+}
+
+.lf-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 0;
+  font-size: 14px;
+  color: var(--text-body);
+  cursor: pointer;
+}
+
+.lf-check input,
+.lf-table input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+  flex: none;
+}
+
+.lf-check__label {
+  flex: 1;
+}
+
+.lf-check__n {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.lf-panel__foot {
+  display: none;
+  padding: 14px 18px;
+  border-top: 1px solid var(--border);
+}
+
+/* ---------- results ---------- */
+
+.lf-results {
+  min-width: 0;
+}
+
+.lf-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.lf-count {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.lf-toolbar__right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.lf-toolbar__right .lf-select {
+  width: auto;
+}
+
+.lf-filters-btn {
+  display: none;
+}
+
+.lf-active-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.lf-active-row:has(> [hidden]:first-child):has(> [hidden]:last-child) {
+  display: none;
+}
+
+.lf-active {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.lf-active[hidden] {
+  display: none;
+}
+
+.lf-sr {
+  position: absolute;
+  left: -9999px;
+}
+
+.lf-clear {
+  padding: 4px 8px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--accent-dark);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+:root[data-theme="dark"] .lf-clear {
+  color: var(--accent);
+}
+
+.lf-table th {
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.lf-table td {
+  vertical-align: top;
+  white-space: normal;
+  padding: 12px 14px;
+}
+
+.lf-table th {
+  padding: 12px 14px;
+}
+
+.lf-col-check {
+  width: 40px;
+}
+
+.lf-name {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.lf-sub {
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.lf-mono {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.lf-table tbody tr:hover td {
+  background: var(--surface-2);
+}
+
+.lf-status {
+  display: inline-block;
+  padding: 2px 9px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+}
+
+.lf-status--verified {
+  color: var(--accent-dark);
+  background: var(--accent-tint);
+}
+
+:root[data-theme="dark"] .lf-status--verified {
+  color: var(--accent);
+}
+
+.lf-status--unverified {
+  color: var(--text-secondary);
+  background: var(--surface-2);
+}
+
+.lf-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 4px 0;
+}
+
+.lf-page-info {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.lf-pager .btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.lf-empty {
+  padding: 48px 24px;
+  text-align: center;
+  background: var(--surface);
+  border: 1px dashed var(--border);
+  border-radius: 16px;
+}
+
+.lf-empty h3 {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: 18px;
+  color: var(--text);
+}
+
+.lf-empty p {
+  margin: 0 0 16px;
+  color: var(--text-secondary);
+}
+
+.lf-request {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 24px;
+  padding: 20px 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+
+.lf-request h3 {
+  margin: 0 0 4px;
+  font-family: var(--font-display);
+  font-size: 18px;
+  color: var(--text);
+}
+
+.lf-request p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.lf-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  background: oklch(0% 0 0 / 0.5);
+}
+
+body.lf-lock {
+  overflow: hidden;
+}
+
+/* ---------- responsive ---------- */
+
+@media (max-width: 1100px) {
+  .lf-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lf-filters-btn {
+    display: inline-flex;
+  }
+
+  .lf-panel {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 120;
+    width: min(340px, 90vw);
+    max-height: none;
+    border-radius: 0 16px 16px 0;
+    transform: translateX(-102%);
+    transition: transform 220ms ease;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .lf-panel.is-open {
+    transform: translateX(0);
+  }
+
+  .lf-panel__close {
+    display: inline-grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    font-size: 22px;
+    line-height: 1;
+    color: var(--text);
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    cursor: pointer;
+  }
+
+  .lf-panel__foot {
+    display: block;
+    position: sticky;
+    bottom: 0;
+    margin-top: auto;
+    background: var(--surface);
+  }
+
+  .lf-panel__foot .btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 600px) {
+  .lf-toolbar__right {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .lf-request {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .lf-request .btn {
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lf-panel {
+    transition: none;
+  }
+}
+
+/* Phones: stack each record as a card so no sideways scrolling is needed. */
+@media (max-width: 700px) {
+  .lf-table,
+  .lf-table tbody {
+    display: block;
+  }
+
+  .lf-table thead {
+    display: block;
+  }
+
+  .lf-table thead tr {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .lf-table thead th:not(.lf-col-check) {
+    display: none;
+  }
+
+  .lf-table thead .lf-col-check::after {
+    content: "Select all on this page";
+    margin-left: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+
+  .lf-table thead .lf-col-check {
+    display: flex;
+    align-items: center;
+    width: auto;
+    padding: 0;
+    border: 0;
+  }
+
+  .lf-table tbody tr {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    column-gap: 10px;
+    padding: 14px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+
+  .lf-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .lf-table tbody td {
+    grid-column: 2;
+    padding: 3px 0;
+    border: 0;
+  }
+
+  .lf-table tbody td.lf-col-check {
+    grid-column: 1;
+    grid-row: 1 / span 5;
+    width: auto;
+    padding-top: 2px;
+  }
+
+  .lf-name,
+  .lf-mono {
+    white-space: normal;
+  }
+}
