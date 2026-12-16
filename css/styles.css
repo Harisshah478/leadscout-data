@@ -2652,6 +2652,17 @@ main {
   flex-wrap: nowrap;
 }
 
+/* Nav items keep their full width: the primary button clips its shine effect with overflow:hidden, so it must never be squeezed narrower than its label ("Open app" was cut off). */
+.nav__links > *,
+.nav .btn--primary {
+  flex-shrink: 0;
+}
+
+.nav .btn--primary {
+  min-width: max-content;
+  overflow: visible;
+}
+
 @media (min-width: 901px) and (max-width: 1200px) {
   .nav__inner {
     gap: 12px;
