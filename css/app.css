@@ -483,3 +483,4 @@ body.authpage { overflow-x: hidden; }
   .scrim { z-index: 55; }
   .filters { z-index: 60; }
 }
+.sugbox button { display: flex; justify-content: space-between; gap: 8px; }

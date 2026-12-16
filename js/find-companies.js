@@ -61,13 +61,13 @@
     h += '<p class="subhead">' + esc(p.l) + "</p>";
     if (p.t === "multi") {
       var o = distinct(p.k, p.order);
-      if (o.length > 8) h += '<input class="field" data-optsearch="' + p.k + '" type="search" placeholder="Search ' + esc(p.l.toLowerCase()) + '" aria-label="Search ' + esc(p.l) + '">';
+      if (o.length > 5) h += '<input class="field" data-optsearch="' + p.k + '" type="search" placeholder="Search ' + esc(p.l.toLowerCase()) + '" aria-label="Search ' + esc(p.l) + '">';
       h += '<div class="opts" data-opts="' + p.k + '">' + o.map(function (x) { return '<label class="opt" data-label="' + esc(lc(x[0])) + '"><input type="checkbox" data-k="' + p.k + '" value="' + esc(x[0]) + '"' + (v.indexOf(x[0]) >= 0 ? " checked" : "") + "><span>" + esc(x[0]) + "</span><i>" + x[1] + "</i></label>"; }).join("") + "</div>";
     } else if (p.t === "text") {
-      h += '<input class="field" data-k="' + p.k + '" data-text type="text" value="' + esc(v) + '" placeholder="Contains..." aria-label="' + esc(p.l) + '">';
+      h += '<input class="field" data-k="' + p.k + '" data-text type="text" value="' + esc(v) + '" placeholder="Start typing for suggestions" autocomplete="off" aria-label="' + esc(p.l) + '">';
       if (p.k === "keywords") h += '<div class="suggest">' + ["saas", "ecommerce", "fintech", "seo", "freight", "edtech"].map(function (s) { return '<button type="button" data-kwsuggest="' + s + '">' + s + "</button>"; }).join("") + "</div>";
     } else {
-      h += '<input class="field" data-k="' + p.k + '" data-texthas type="text" value="' + esc(v.t) + '" placeholder="Contains..." aria-label="' + esc(p.l) + '">' +
+      h += '<input class="field" data-k="' + p.k + '" data-texthas type="text" value="' + esc(v.t) + '" placeholder="Start typing for suggestions" autocomplete="off" aria-label="' + esc(p.l) + '">' +
         '<label class="opt"><input type="checkbox" data-k="' + p.k + '" data-has="yes"' + (v.yes ? " checked" : "") + "><span>Has a value</span></label>" +
         '<label class="opt"><input type="checkbox" data-k="' + p.k + '" data-has="no"' + (v.no ? " checked" : "") + "><span>Has no value</span></label>";
     }
@@ -91,6 +91,19 @@
     var t = e.target; if (t.type !== "checkbox") return; var v = state.f[t.getAttribute("data-k")];
     if (t.hasAttribute("data-has")) v[t.getAttribute("data-has")] = t.checked; else { var i = v.indexOf(t.value); if (t.checked && i < 0) v.push(t.value); if (!t.checked && i >= 0) v.splice(i, 1); }
     state.page = 1; update();
+  });
+  L.suggest({
+    root: facetsEl, rows: DATA,
+    apply: function (mode, k, val, inp) {
+      if (mode === "text") { state.f[k] = val; inp.value = val; }
+      else if (mode === "texthas") { state.f[k].t = val; inp.value = val; }
+      else if (mode === "opt") {
+        var cb = $('[data-opts="' + k + '"] input[type=checkbox][value="' + String(val).replace(/"/g, '\\"') + '"]', facetsEl);
+        if (cb && !cb.checked) { cb.checked = true; cb.dispatchEvent(new Event("change", { bubbles: true })); }
+        inp.value = ""; $$('[data-opts="' + k + '"] .opt', facetsEl).forEach(function (o) { o.hidden = false; }); return;
+      }
+      state.page = 1; update();
+    }
   });
   facetsEl.addEventListener("input", function (e) {
     var t = e.target;
