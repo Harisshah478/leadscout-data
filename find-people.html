@@ -8,15 +8,7 @@
 <meta name="description" content="Search and filter B2B contacts by job title, seniority, industry, company size, location and email status. Try the LeadScout Data people finder with illustrative sample records.">
 <link rel="canonical" href="https://leadscout-data.vercel.app/find-people.html">
 <meta name="theme-color" content="#ffffff">
-<script>
-  (function () {
-    try {
-      var stored = localStorage.getItem("lsd-theme");
-      var theme = stored || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-      document.documentElement.setAttribute("data-theme", theme);
-    } catch (e) {}
-  })();
-</script>
+<script src="js/theme-init.js"></script>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

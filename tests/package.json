@@ -1,0 +1,7 @@
+{
+  "name": "leadscout-data-tests",
+  "private": true,
+  "description": "Automated tests for the LeadScout Data static site (not deployed).",
+  "scripts": { "test": "node run.js" },
+  "devDependencies": { "jsdom": "31.3.0" }
+}

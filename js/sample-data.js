@@ -162,6 +162,7 @@
 
   /* ---------------- Credits: Rs 1 = 2 credits, 1 credit per NET NEW record, saved/unlocked records are free ---------------- */
   var CREDITS_PER_RS = 2, COST_PER_NEW = 1, FREE_CREDITS = 100;
+  function okAmount(n) { return typeof n === "number" && isFinite(n) && n >= 0 && Math.floor(n) === n; } /* whole, non-negative credits only */
   var credits = {
     perRs: CREDITS_PER_RS, costPerNew: COST_PER_NEW,
     balance: function () { var c = store("lsd-credits"); if (c == null) { c = FREE_CREDITS; store("lsd-credits", c); credits.log("Welcome credits (free trial)", FREE_CREDITS, c); } return c; },
@@ -179,8 +180,8 @@
       l.unshift({ t: Date.now(), note: note, delta: delta, balance: bal }); store("lsd-ledger", l.slice(0, 500));
     },
     changed: function () { try { document.dispatchEvent(new CustomEvent("lsd-credits")); } catch (e) {} },
-    add: function (n, note) { var b = credits.balance() + n; store("lsd-credits", b); credits.log(note || "Credits added", n, b); credits.changed(); return b; },
-    spend: function (n, note) { var b = credits.balance(); if (n > b) return false; b -= n; store("lsd-credits", b); if (n) credits.log(note, -n, b); credits.changed(); return true; },
+    add: function (n, note) { if (!okAmount(n)) return false; var b = credits.balance() + n; store("lsd-credits", b); credits.log(note || "Credits added", n, b); credits.changed(); return b; },
+    spend: function (n, note) { if (!okAmount(n)) return false; var b = credits.balance(); if (n > b) return false; b -= n; store("lsd-credits", b); if (n) credits.log(note, -n, b); credits.changed(); return true; },
     forRs: function (rs) { return Math.floor(rs * CREDITS_PER_RS); }
   };
   /* A vault tracks which records are saved (a list you can view free) and which were ever unlocked (spent). */
