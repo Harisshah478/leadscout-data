@@ -407,3 +407,8 @@ svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; s
 .rail__logo + .rail__item { margin-top: auto; }
 .rail > .rail__item:last-child { margin-bottom: auto; }
 .rail { padding-bottom: 10px; }
+
+/* Hide the bright default scrollbar on the main scrolling areas (scrolling by wheel, trackpad, keys and touch still works) */
+.content, .appmain, .main { scrollbar-width: none; -ms-overflow-style: none; }
+.content::-webkit-scrollbar, .appmain::-webkit-scrollbar, .main::-webkit-scrollbar { display: none; width: 0; height: 0; }
+:root[data-theme="dark"] { color-scheme: dark; }
