@@ -224,7 +224,7 @@
     });
   }
   function noCredits(need, have) {
-    return modal({ title: "Not enough credits", html: "<p>This needs <b>" + need + "</b> credit" + (need === 1 ? "" : "s") + " (1 per net new record) and you have <b>" + have + "</b>. Rs 1 buys 2 credits. Records you already saved are always free.</p>", actions: [{ label: "Cancel", value: null }, { label: "Buy credits", primary: true, value: "buy" }] }).then(function (v) { if (v === "buy") location.href = "credits.html"; });
+    return modal({ title: "Not enough credits", html: "<p>This needs <b>" + need + "</b> credit" + (need === 1 ? "" : "s") + " (1 per net new record) and you have <b>" + have + "</b>. Rs 1 buys 2 credits. Records you already saved are always free.</p>", actions: [{ label: "Cancel", value: null }, { label: "Buy credits", primary: true, value: "buy" }] }).then(function (v) { if (v === "buy") location.href = "checkout.html"; });
   }
   /* Ask before spending: resolves true if the user confirms (or nothing is spent). */
   function confirmSpend(title, newCount, freeCount, noun, verb) {

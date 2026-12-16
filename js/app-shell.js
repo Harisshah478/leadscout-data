@@ -30,8 +30,8 @@
     '<div class="main"><header class="topbar">' +
     '<button class="icon-btn mobile-only" id="open-nav" type="button" aria-label="Open menu">' + ic("menu") + "</button>" +
     '<form class="gsearch" id="gform" role="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><input id="gsearch" type="search" placeholder="Search people, e.g. directors in Pakistan" autocomplete="off" aria-label="Search people"><kbd>Ctrl K</kbd></form>' +
-    '<a class="creditpill" id="creditpill" href="credits.html" title="Credits: 1 per net new record. Saved records are free."><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5h4a1.8 1.8 0 0 1 0 3.6h-3a1.8 1.8 0 0 0 0 3.6h4.2"/></svg><b id="creditbal">0</b><span>credits</span></a>' +
-    '<a class="btn btn--dark topbar__cta" href="credits.html">Buy credits</a>' +
+    '<a class="creditpill" id="creditpill" href="checkout.html" title="Credits: 1 per net new record. Saved records are free."><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5h4a1.8 1.8 0 0 1 0 3.6h-3a1.8 1.8 0 0 0 0 3.6h4.2"/></svg><b id="creditbal">0</b><span>credits</span></a>' +
+    '<a class="btn btn--dark topbar__cta" href="checkout.html">Buy credits</a>' +
     '<div class="usermenu"><button class="avatar" id="user-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Account menu">' + (u ? esc((u.name || u.email || "U").trim().slice(0, 2).toUpperCase()) : "?") + "</button>" +
     '<div class="flyout flyout--right" id="user-menu" role="menu" hidden>' +
     (u ? '<p class="flyout__title">' + esc(u.email) + '</p><a role="menuitem" href="account.html">Account settings</a><a role="menuitem" href="pricing.html">Pricing and credits</a><a role="menuitem" href="opt-out.html">Data removal request</a><button role="menuitem" id="logout" type="button">Log out</button>'

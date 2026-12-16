@@ -27,9 +27,6 @@
   function renderCards() {
     var b = L.billing.get(), cards = b.cards;
     $("#cards").innerHTML = cards.map(function (c) { return '<div class="cardrow"><b>' + esc(c.brand) + " &bull;&bull;&bull;&bull; " + esc(c.last4) + '</b><span class="grow">' + esc(c.name) + " &middot; exp " + esc(c.exp) + "</span>" + (c.def ? '<span class="tag">Default</span>' : '<button class="btn btn--ghost" type="button" data-def="' + c.id + '">Make default</button>') + '<button class="btn btn--ghost" type="button" data-rm="' + c.id + '">Remove</button></div>'; }).join("") || '<p class="note">No card saved yet. Add one below to buy credits.</p>';
-    var sel = $("#paywith"), cur = sel.value;
-    sel.innerHTML = cards.length ? cards.map(function (c) { return '<option value="' + c.id + '">' + esc(c.brand) + " ending " + esc(c.last4) + (c.def ? " (default)" : "") + "</option>"; }).join("") : '<option value="">Add a card first</option>';
-    sel.value = cards.some(function (c) { return c.id === cur; }) ? cur : (cards.filter(function (c) { return c.def; })[0] || cards[0] || {}).id || "";
   }
   $("#cards").addEventListener("click", function (e) {
     var b = L.billing.get(), d = e.target.closest("[data-def]"), r = e.target.closest("[data-rm]");
@@ -58,13 +55,12 @@
   (function () { var i = L.billing.get().info, u = L.user() || {}; FIELDS.forEach(function (k) { inf[k].value = i[k] != null ? i[k] : (k === "email" ? u.email || "" : k === "name" ? u.name || "" : k === "company" ? u.company || "" : ""); }); })();
   inf.addEventListener("submit", function (e) { e.preventDefault(); var b = L.billing.get(); FIELDS.forEach(function (k) { b.info[k] = inf[k].value.trim(); }); L.billing.set(b); note("#infomsg", "Billing details saved to your account."); });
 
-  $("#buyform").addEventListener("submit", function (e) {
-    e.preventDefault(); var rs = Math.floor(+$("#rs").value || 0); if (rs < 1) return;
-    var card = L.billing.get().cards.filter(function (c) { return c.id === $("#paywith").value; })[0];
-    if (!card) { var t0 = $("#toast"); if (t0) { t0.textContent = "Add a card first to buy credits"; t0.hidden = false; setTimeout(function () { t0.hidden = true; }, 2800); } cf.ccname.focus(); return; }
-    C.add(C.forRs(rs), "Bought " + C.forRs(rs) + " credits (Rs " + rs + ", " + card.brand + " ending " + card.last4 + ", demo)"); render();
-    var t = $("#toast"); if (t) { t.textContent = C.forRs(rs) + " credits added"; t.hidden = false; setTimeout(function () { t.hidden = true; }, 2800); }
-  });
+  $("#buyform").addEventListener("submit", function (e) { e.preventDefault(); var rs = Math.floor(+$("#rs").value || 0); if (rs < 1) return; location.href = "checkout.html?rs=" + rs; });
+  function renderOrders() {
+    var o = L.billing.get().orders || [];
+    $("#orders").innerHTML = o.map(function (x) { return "<tr><td>" + new Date(x.t).toLocaleString() + "</td><td>" + esc(x.id) + "</td><td>" + x.credits.toLocaleString() + "</td><td>Rs " + x.rs.toLocaleString() + "</td><td>" + esc(x.brand) + " " + esc(x.last4) + '</td><td><a href="checkout.html?receipt=' + encodeURIComponent(x.id) + '">View receipt</a></td></tr>'; }).join("") || '<tr><td colspan="6">No orders yet.</td></tr>';
+  }
+  renderOrders();
   renderCards();
-  document.addEventListener("lsd-credits", render); render();
+  document.addEventListener("lsd-credits", function () { render(); renderOrders(); }); render();
 })();
