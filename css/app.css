@@ -401,3 +401,9 @@ svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; s
 /* Sidebar: logo stays at the top, every nav item sits together at the bottom */
 .rail__logo { margin-bottom: auto; flex: none; }
 .rail { padding-bottom: 14px; }
+
+/* Sidebar: logo at the top, nav icons centred vertically between logo and bottom edge */
+.rail__logo { margin-bottom: 0; }
+.rail__logo + .rail__item { margin-top: auto; }
+.rail > .rail__item:last-child { margin-bottom: auto; }
+.rail { padding-bottom: 10px; }
