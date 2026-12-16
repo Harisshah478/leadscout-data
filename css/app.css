@@ -397,3 +397,7 @@ svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; s
 .sugbox button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 6px 8px; border-radius: 6px; font-size: 13px; color: var(--text); } .sugbox button b { color: var(--accent); font-weight: 700; }
 .sugbox button:hover, .sugbox button.is-active { background: var(--accent-tint); }
 .sugbox__h { margin: 6px 8px 2px; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: var(--text-3); }
+
+/* Sidebar: logo stays at the top, every nav item sits together at the bottom */
+.rail__logo { margin-bottom: auto; flex: none; }
+.rail { padding-bottom: 14px; }
