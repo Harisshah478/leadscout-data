@@ -13,7 +13,7 @@
     if (f !== "" || row.length) { row.push(f); out.push(row); } return out;
   }
   function step(n) { var s = document.querySelectorAll("#steps span"); Array.prototype.forEach.call(s, function (el, i) { el.className = i + 1 < n ? "is-done" : i + 1 === n ? "is-active" : ""; }); ["s1", "s2", "s3", "s4"].forEach(function (id, i) { $("#" + id).hidden = i + 1 > n; }); }
-  function err(m) { $("#err").innerHTML = m ? '<div class="alert alert--bad" style="margin-top:12px">' + esc(m) + "</div>" : ""; }
+  function err(m) { if (m) { rows = []; head = []; step(1); } $("#err").innerHTML = m ? '<div class="alert alert--bad" style="margin-top:12px">' + esc(m) + "</div>" : ""; }
   function load(file) {
     err(""); if (!file) return;
     if (file.size > MAX) return err("That file is over 5 MB. Please split it or email it to us instead.");

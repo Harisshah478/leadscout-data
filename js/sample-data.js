@@ -119,11 +119,12 @@
   function scoped(key) {
     if (!PER_USER[key]) return key;
     var u = null; try { u = JSON.parse(localStorage.getItem("lsd-user")); } catch (e) {}
-    return u && u.email ? "lsd-u|" + String(u.email).toLowerCase() + "|" + key.slice(4) : key;
+    return u && u.email ? "lsd-u|" + String(u.email).toLowerCase() + "|" + key.slice(4) : null; /* null = signed out: never touch shared keys */
   }
   function store(key, val) {
     try {
       var k = scoped(key);
+      if (k === null) return null;
       if (val === undefined) {
         var v = localStorage.getItem(k);
         if (v == null && k !== key) { v = localStorage.getItem(key); if (v != null) { localStorage.setItem(k, v); localStorage.removeItem(key); } } /* one-time move of pre-account data to the first account that reads it */
@@ -153,7 +154,7 @@
     savedPeople: function () { return store("lsd-fp-saved") || {}; },
     savedCompanies: function () { return store("lsd-fc-saved") || {}; },
     toCSV: function (cols, rows) {
-      function q(v) { v = String(v == null ? "" : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+      function q(v) { v = String(v == null ? "" : v); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; /* stop spreadsheet formula injection */ return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
       return [cols.map(function (c) { return q(c[1]); }).join(",")].concat(rows.map(function (r) { return cols.map(function (c) { return q(r[c[0]]); }).join(","); })).join("\n");
     },
     download: function (name, text, type) { var b = new Blob([text], { type: type || "text/csv;charset=utf-8" }), a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
@@ -161,6 +162,7 @@
 
   /* ---------------- Credits: Rs 1 = 2 credits, 1 credit per NET NEW record, saved/unlocked records are free ---------------- */
   var CREDITS_PER_RS = 2, COST_PER_NEW = 1, FREE_CREDITS = 100;
+  function okAmount(n) { return typeof n === "number" && isFinite(n) && n >= 0 && Math.floor(n) === n; } /* whole, non-negative credits only */
   var credits = {
     perRs: CREDITS_PER_RS, costPerNew: COST_PER_NEW,
     balance: function () { var c = store("lsd-credits"); if (c == null) { c = FREE_CREDITS; store("lsd-credits", c); credits.log("Welcome credits (free trial)", FREE_CREDITS, c); } return c; },
@@ -178,8 +180,8 @@
       l.unshift({ t: Date.now(), note: note, delta: delta, balance: bal }); store("lsd-ledger", l.slice(0, 500));
     },
     changed: function () { try { document.dispatchEvent(new CustomEvent("lsd-credits")); } catch (e) {} },
-    add: function (n, note) { var b = credits.balance() + n; store("lsd-credits", b); credits.log(note || "Credits added", n, b); credits.changed(); return b; },
-    spend: function (n, note) { var b = credits.balance(); if (n > b) return false; b -= n; store("lsd-credits", b); if (n) credits.log(note, -n, b); credits.changed(); return true; },
+    add: function (n, note) { if (!okAmount(n)) return false; var b = credits.balance() + n; store("lsd-credits", b); credits.log(note || "Credits added", n, b); credits.changed(); return b; },
+    spend: function (n, note) { if (!okAmount(n)) return false; var b = credits.balance(); if (n > b) return false; b -= n; store("lsd-credits", b); if (n) credits.log(note, -n, b); credits.changed(); return true; },
     forRs: function (rs) { return Math.floor(rs * CREDITS_PER_RS); }
   };
   /* A vault tracks which records are saved (a list you can view free) and which were ever unlocked (spent). */
@@ -216,8 +218,16 @@
     return new Promise(function (resolve) {
       var wrap = document.createElement("div"); wrap.className = "modal"; wrap.setAttribute("role", "dialog"); wrap.setAttribute("aria-modal", "true"); wrap.setAttribute("aria-label", o.title);
       wrap.innerHTML = '<div class="modal__box"><h2>' + o.title + "</h2><div class=\"modal__body\">" + o.html + '</div><div class="modal__act">' + o.actions.map(function (a, i) { return '<button type="button" class="btn ' + (a.primary ? "btn--primary" : "btn--ghost") + '" data-i="' + i + '">' + a.label + "</button>"; }).join("") + "</div></div>";
-      function close(v) { wrap.remove(); document.removeEventListener("keydown", esc); resolve(v); }
-      function esc(e) { if (e.key === "Escape") close(null); }
+      var opener = document.activeElement;
+      function close(v) { wrap.remove(); document.removeEventListener("keydown", esc); if (opener && opener.focus) try { opener.focus(); } catch (x) {} resolve(v); }
+      function esc(e) {
+        if (e.key === "Escape") return close(null);
+        if (e.key === "Tab") { /* keep keyboard focus inside the dialog */
+          var fs = Array.prototype.slice.call(wrap.querySelectorAll("button, a[href], input, select, textarea")); if (!fs.length) return;
+          var i = fs.indexOf(document.activeElement);
+          if (e.shiftKey && i <= 0) { e.preventDefault(); fs[fs.length - 1].focus(); } else if (!e.shiftKey && i === fs.length - 1) { e.preventDefault(); fs[0].focus(); }
+        }
+      }
       wrap.addEventListener("click", function (e) { var b = e.target.closest("[data-i]"); if (b) close(o.actions[+b.getAttribute("data-i")].value); else if (e.target === wrap) close(null); });
       document.addEventListener("keydown", esc); document.body.appendChild(wrap);
       var f = wrap.querySelector(".btn--primary") || wrap.querySelector("button"); if (f) f.focus();
@@ -229,6 +239,7 @@
   /* Ask before spending: resolves true if the user confirms (or nothing is spent). */
   function confirmSpend(title, newCount, freeCount, noun, verb) {
     if (!newCount) return Promise.resolve(true);
+    if (newCount > credits.balance()) return noCredits(newCount, credits.balance()).then(function () { return false; });
     return modal({ title: title, html: "<p>" + verb + " <b>" + (newCount + freeCount) + "</b> " + noun + (newCount + freeCount === 1 ? "" : "s") + ":</p><ul><li><b>" + newCount + " net new</b> use <b>" + newCount + " credit" + (newCount === 1 ? "" : "s") + "</b></li><li>" + freeCount + " already saved: <b>free</b></li></ul><p>Your balance: " + credits.balance() + " credits.</p>", actions: [{ label: "Cancel", value: false }, { label: "Use " + newCount + " credit" + (newCount === 1 ? "" : "s"), primary: true, value: true }] }).then(function (v) { return !!v; });
   }
   LSD.credits = credits; LSD.makeVault = makeVault; LSD.maskVal = maskVal; LSD.modal = modal; LSD.noCredits = noCredits; LSD.confirmSpend = confirmSpend;

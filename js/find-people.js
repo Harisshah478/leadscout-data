@@ -5,7 +5,8 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
-  function store(key, val) { try { if (val === undefined) { var v = localStorage.getItem(key); return v ? JSON.parse(v) : null; } localStorage.setItem(key, JSON.stringify(val)); } catch (e) { return null; } }
+  var store = window.LSD.store; /* account-scoped */
+  var LOCKED = { email: 1, phone: 1, liUrl: 1 };
 
   /* Shared sample dataset lives in js/sample-data.js */
   var L = window.LSD, PEOPLE = L.PEOPLE, COMPANIES = L.COMPANIES, COUNTRIES = L.COUNTRIES, GEO = L.GEO, INDUSTRIES = L.INDUSTRIES, BUCKETS = L.BUCKETS, ROLES = L.ROLES;
@@ -111,6 +112,7 @@
         if (p.t === "multi") { if (v.length && v.indexOf(String(val)) < 0) return false; }
         else if (p.t === "text") { if (v && lc(val).indexOf(lc(v)) < 0) return false; }
         else if (p.t === "texthas") {
+          if (v.t && LOCKED[p.k] && !vault.spent[r.id]) return false; /* hidden values are never searchable */
           if (v.t && lc(val).indexOf(lc(v.t)) < 0) return false;
           if (v.yes && !v.no && !val) return false;
           if (v.no && !v.yes && val) return false;
@@ -122,7 +124,7 @@
       }
     }
     if (q) {
-      var hay = COLS.map(function (c) { return r[c[0]]; }).join(" ").toLowerCase();
+      var hay = COLS.map(function (c) { return LOCKED[c[0]] && !vault.spent[r.id] ? "" : r[c[0]]; }).join(" ").toLowerCase();
       var words = lc(q).split(/\s+/).filter(Boolean);
       for (var w = 0; w < words.length; w++) if (hay.indexOf(words[w]) < 0) return false;
     }
@@ -156,21 +158,21 @@
     if (p.t === "multi") {
       var opts = distinct(p.k, p.order);
       h += '<p class="subhead">' + esc(p.l) + "</p>";
-      if (opts.length > 8) h += '<input class="field" data-optsearch="' + p.k + '" type="search" placeholder="Search ' + esc(p.l.toLowerCase()) + '" aria-label="Search ' + esc(p.l) + '">';
+      if (opts.length > 5) h += '<input class="field" data-optsearch="' + p.k + '" type="search" placeholder="Search ' + esc(p.l.toLowerCase()) + '" autocomplete="off" aria-label="Search ' + esc(p.l) + '">';
       h += '<div class="opts" data-opts="' + p.k + '">';
       opts.forEach(function (o) {
         h += '<label class="opt" data-label="' + esc(lc(o[0])) + '"><input type="checkbox" data-k="' + p.k + '" value="' + esc(o[0]) + '"' + (v.indexOf(o[0]) >= 0 ? " checked" : "") + "><span>" + esc(o[0]) + "</span><i>" + o[1] + "</i></label>";
       });
       h += "</div>";
     } else if (p.t === "text") {
-      h += '<p class="subhead">' + esc(p.l) + '</p><input class="field" data-k="' + p.k + '" data-text type="text" value="' + esc(v) + '" placeholder="Contains..." aria-label="' + esc(p.l) + '">';
+      h += '<p class="subhead">' + esc(p.l) + '</p><input class="field" data-k="' + p.k + '" data-text type="text" value="' + esc(v) + '" placeholder="Start typing for suggestions" autocomplete="off" aria-label="' + esc(p.l) + '">';
       if (p.k === "keywords") {
         h += '<div class="suggest">';
         ["saas", "ecommerce", "fintech", "seo", "freight", "edtech"].forEach(function (s) { h += '<button type="button" data-kwsuggest="' + s + '">' + s + "</button>"; });
         h += "</div>";
       }
     } else if (p.t === "texthas") {
-      h += '<p class="subhead">' + esc(p.l) + '</p><input class="field" data-k="' + p.k + '" data-texthas type="text" value="' + esc(v.t) + '" placeholder="Contains..." aria-label="' + esc(p.l) + '">';
+      h += '<p class="subhead">' + esc(p.l) + '</p><input class="field" data-k="' + p.k + '" data-texthas type="text" value="' + esc(v.t) + '" placeholder="Start typing for suggestions" autocomplete="off" aria-label="' + esc(p.l) + '">';
       h += '<label class="opt"><input type="checkbox" data-k="' + p.k + '" data-has="yes"' + (v.yes ? " checked" : "") + "><span>Has a value</span></label>";
       h += '<label class="opt"><input type="checkbox" data-k="' + p.k + '" data-has="no"' + (v.no ? " checked" : "") + "><span>Has no value</span></label>";
     } else if (p.t === "titles") {
@@ -240,64 +242,27 @@
     } else if (t.hasAttribute("data-text")) { state.f[t.getAttribute("data-k")] = t.value; state.page = 1; update(); }
     else if (t.hasAttribute("data-texthas")) { state.f[t.getAttribute("data-k")].t = t.value; state.page = 1; update(); }
   });
-  facetsEl.addEventListener("keydown", function (e) {
-    var t = e.target;
-    if (t.hasAttribute("data-titleinput")) {
-      var box = facetsEl.querySelector(".sugbox"), items = box ? Array.prototype.slice.call(box.querySelectorAll("[data-pick]")) : [], cur = items.filter(function (x) { return x.classList.contains("is-active"); })[0];
-      if (e.key === "ArrowDown" || e.key === "ArrowUp") { if (!items.length) return; e.preventDefault(); var i = items.indexOf(cur) + (e.key === "ArrowDown" ? 1 : -1); if (i < 0) i = items.length - 1; if (i >= items.length) i = 0; items.forEach(function (x) { x.classList.remove("is-active"); }); items[i].classList.add("is-active"); items[i].scrollIntoView({ block: "nearest" }); return; }
-      if (e.key === "Escape") { closeSuggest(); return; }
-      if (e.key === "Enter") { e.preventDefault(); addTitle(t.getAttribute("data-titleinput"), cur ? cur.getAttribute("data-pick") : t.value); }
-    }
-  });
-  /* ---------- Job title autocomplete: matches as you type, plus related titles ---------- */
-  var TITLE_GROUPS = [
-    ["founder", "co-founder", "owner", "co-owner", "ceo", "chief executive officer", "managing director", "president", "entrepreneur", "partner", "chairman"],
-    ["cto", "chief technology officer", "vp of engineering", "head of engineering", "engineering director", "it director", "it manager"],
-    ["sales director", "sales manager", "vp of sales", "head of sales", "business development manager", "account executive", "chief revenue officer"],
-    ["marketing director", "marketing manager", "head of growth", "chief marketing officer", "vp of marketing", "growth manager"],
-    ["operations manager", "operations director", "head of operations", "coo", "chief operating officer", "general manager"],
-    ["cfo", "chief financial officer", "finance director", "finance manager", "head of finance", "controller"],
-    ["hr manager", "hr director", "head of hr", "chief people officer", "talent acquisition manager"],
-    ["procurement lead", "procurement manager", "head of procurement", "purchasing manager", "supply chain director"]
-  ];
-  var TITLE_CATALOG = (function () {
-    var seen = {}, out = [];
-    function add(t) { t = String(t || "").trim().toLowerCase(); if (t && !seen[t]) { seen[t] = 1; out.push(t); } }
-    (L.ROLES || []).forEach(function (r) { add(r.t); }); TITLE_GROUPS.forEach(function (g) { g.forEach(add); }); TITLE_SUGGEST.forEach(add);
-    (L.PEOPLE || []).forEach(function (p) { add(p.title); });
-    return out;
-  })();
-  function wordStart(t, q) { return t.split(/[\s\-\/&,()]+/).some(function (w) { return w.indexOf(q) === 0; }); }
-  function titleMatches(q, taken) {
-    q = q.trim().toLowerCase(); if (!q) return { direct: [], related: [] };
-    var direct = TITLE_CATALOG.filter(function (t) { return taken.indexOf(t) < 0 && (t.indexOf(q) === 0 || wordStart(t, q) || (q.length > 2 && t.indexOf(q) >= 0)); })
-      .sort(function (a, b) { return (b.indexOf(q) === 0) - (a.indexOf(q) === 0) || a.length - b.length; }).slice(0, 6);
-    var related = [];
-    TITLE_GROUPS.forEach(function (g) {
-      if (g.some(function (t) { return t.indexOf(q) === 0 || wordStart(t, q); })) g.forEach(function (t) { if (direct.indexOf(t) < 0 && related.indexOf(t) < 0 && taken.indexOf(t) < 0) related.push(t); });
-    });
-    return { direct: direct, related: related.slice(0, Math.max(0, 10 - direct.length)) };
-  }
-  function hl(t, q) { var i = t.indexOf(q.trim().toLowerCase()); return i < 0 ? esc(t) : esc(t.slice(0, i)) + "<b>" + esc(t.slice(i, i + q.trim().length)) + "</b>" + esc(t.slice(i + q.trim().length)); }
-  function closeSuggest() { var o = facetsEl.querySelector(".sugbox"); if (o) o.remove(); }
-  function showSuggest(inp) {
-    closeSuggest(); var kind = inp.getAttribute("data-titleinput"), q = inp.value;
-    var m = titleMatches(q, state.f.title.inc.concat(state.f.title.exc)); if (!m.direct.length && !m.related.length) return;
-    var h = m.direct.map(function (t) { return '<button type="button" role="option" data-pick="' + esc(t) + '">' + hl(t, q) + "</button>"; }).join("");
-    if (m.related.length) h += '<p class="sugbox__h">Related titles</p>' + m.related.map(function (t) { return '<button type="button" role="option" data-pick="' + esc(t) + '">' + esc(t) + "</button>"; }).join("");
-    var box = document.createElement("div"); box.className = "sugbox"; box.setAttribute("role", "listbox"); box.setAttribute("data-kind", kind); box.innerHTML = h; inp.insertAdjacentElement("afterend", box);
-  }
-  facetsEl.addEventListener("input", function (e) { if (e.target.hasAttribute("data-titleinput")) showSuggest(e.target); });
-  facetsEl.addEventListener("focusin", function (e) { if (e.target.hasAttribute("data-titleinput") && e.target.value.trim()) showSuggest(e.target); });
-  facetsEl.addEventListener("mousedown", function (e) { var b = e.target.closest("[data-pick]"); if (b) { e.preventDefault(); addTitle(b.parentNode.getAttribute("data-kind"), b.getAttribute("data-pick")); } });
-  document.addEventListener("click", function (e) { if (!e.target.closest(".sugbox") && !(e.target.hasAttribute && e.target.hasAttribute("data-titleinput"))) closeSuggest(); });
-
   function addTitle(kind, val) {
     val = val.trim().toLowerCase(); if (!val) return;
     var arr = state.f.title[kind]; if (arr.indexOf(val) < 0) arr.push(val);
     state.open.titles = true; state.page = 1; renderFacets(); update();
     var inp = $('[data-titleinput="' + kind + '"]', facetsEl); if (inp) inp.focus();
   }
+  L.suggest({
+    root: facetsEl, rows: PEOPLE, titleKey: "title", locked: LOCKED, unlocked: function (r) { return !!vault.spent[r.id]; },
+    taken: function () { return state.f.title.inc.concat(state.f.title.exc); },
+    apply: function (mode, k, val, inp) {
+      if (mode === "title") return addTitle(k, val);
+      if (mode === "text") { state.f[k] = val; inp.value = val; }
+      else if (mode === "texthas") { state.f[k].t = val; inp.value = val; }
+      else if (mode === "opt") {
+        var cb = $('[data-opts="' + k + '"] input[type=checkbox][value="' + (window.CSS && CSS.escape ? CSS.escape(String(val)) : String(val).replace(/["\\]/g, "\\$&")) + '"]', facetsEl);
+        if (cb && !cb.checked) { cb.checked = true; cb.dispatchEvent(new Event("change", { bubbles: true })); }
+        inp.value = ""; $$('[data-opts="' + k + '"] .opt', facetsEl).forEach(function (o) { o.hidden = false; }); return;
+      }
+      state.page = 1; update();
+    }
+  });
 
   /* ------------------------------------------------------------------ */
   /* Results                                                             */

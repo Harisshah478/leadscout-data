@@ -7,17 +7,7 @@
 <meta name="description" content="Full project report for LeadScout Data: product validation, sourcing and operations plan, and brand identity, with a requirement checklist for all three course assignments.">
 <link rel="canonical" href="https://leadscout-data.vercel.app/project.html">
 <meta name="theme-color" content="#ffffff">
-<script>
-  (function () {
-    try {
-      var stored = localStorage.getItem("lsd-theme");
-      var theme = stored || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-      document.documentElement.setAttribute("data-theme", theme);
-      var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) meta.setAttribute("content", theme === "dark" ? "#0a0e14" : "#ffffff");
-    } catch (e) {}
-  })();
-</script>
+<script src="js/theme-init.js"></script>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="LeadScout Data">
 <meta property="og:title" content="Project report: validation, operations and branding | LeadScout Data">
@@ -114,11 +104,11 @@
 
 <h3 id="a1-B">B. Demand validation</h3>
 <h4>1. Trend analysis (Google Trends)</h4>
-<figure class="doc-fig"><img src="assets/evidence/google-trends.png" alt="Google Trends chart for B2B lead list search terms" onerror="var d=document.createElement('div');d.className='doc-slot';d.innerHTML='<b>Evidence needed</b>Google Trends chart for terms like buy leads list, B2B email list and lead generation data (worldwide, past 5 years).<br>Save your screenshot as <code>assets/evidence/google-trends.png</code> and this box is replaced by it.';this.replaceWith(d)"><figcaption>Google Trends: primary idea search terms.</figcaption></figure>
+<figure class="doc-fig"><img src="assets/evidence/google-trends.png" alt="Google Trends chart for B2B lead list search terms" data-evidence="&lt;b&gt;Evidence needed&lt;/b&gt;Google Trends chart for terms like buy leads list, B2B email list and lead generation data (worldwide, past 5 years).&lt;br&gt;Save your screenshot as &lt;code&gt;assets/evidence/google-trends.png&lt;/code&gt; and this box is replaced by it."><figcaption>Google Trends: primary idea search terms.</figcaption></figure>
 <div class="doc-scroll"><table class="doc-table"><tr><th>Demand is</th><td><span class="doc-fill">Increasing, Stable or Declining: choose from the chart</span></td></tr>
 <tr><th>Explanation</th><td><span class="doc-fill">one or two sentences describing the shape of the line, peaks and the last 12 months</span></td></tr></table></div>
 <h4>2. Keyword demand (Google Keyword Planner)</h4>
-<figure class="doc-fig"><img src="assets/evidence/keyword-planner.png" alt="Google Keyword Planner results table" onerror="var d=document.createElement('div');d.className='doc-slot';d.innerHTML='<b>Evidence needed</b>Keyword Planner results for your seed keywords.<br>Save your screenshot as <code>assets/evidence/keyword-planner.png</code> and this box is replaced by it.';this.replaceWith(d)"><figcaption>Google Keyword Planner: average monthly searches and competition.</figcaption></figure>
+<figure class="doc-fig"><img src="assets/evidence/keyword-planner.png" alt="Google Keyword Planner results table" data-evidence="&lt;b&gt;Evidence needed&lt;/b&gt;Keyword Planner results for your seed keywords.&lt;br&gt;Save your screenshot as &lt;code&gt;assets/evidence/keyword-planner.png&lt;/code&gt; and this box is replaced by it."><figcaption>Google Keyword Planner: average monthly searches and competition.</figcaption></figure>
 <div class="doc-scroll"><table class="doc-table"><thead><tr><th>Top keyword</th><th>Average monthly searches</th><th>Competition level</th></tr></thead><tbody>
 <tr><td><span class="doc-fill">keyword 1</span></td><td><span class="doc-fill">volume</span></td><td><span class="doc-fill">low, medium or high</span></td></tr>
 <tr><td><span class="doc-fill">keyword 2</span></td><td><span class="doc-fill">volume</span></td><td><span class="doc-fill">low, medium or high</span></td></tr>
@@ -126,28 +116,28 @@
 
 <h4>Backup idea validation (same tools)</h4>
 <p>The brief asks for both ideas to be validated. Repeat the two checks above for "LinkedIn outreach service" and related terms.</p>
-<div class="doc-grid2"><figure class="doc-fig"><img src="assets/evidence/trends-backup.png" alt="Google Trends chart for LinkedIn outreach service terms" onerror="var d=document.createElement('div');d.className='doc-slot';d.innerHTML='<b>Evidence needed</b>Google Trends chart for the backup idea terms.<br>Save your screenshot as <code>assets/evidence/trends-backup.png</code> and this box is replaced by it.';this.replaceWith(d)"><figcaption>Google Trends: backup idea.</figcaption></figure><figure class="doc-fig"><img src="assets/evidence/keyword-backup.png" alt="Keyword Planner table for LinkedIn outreach terms" onerror="var d=document.createElement('div');d.className='doc-slot';d.innerHTML='<b>Evidence needed</b>Keyword Planner results for the backup idea terms.<br>Save your screenshot as <code>assets/evidence/keyword-backup.png</code> and this box is replaced by it.';this.replaceWith(d)"><figcaption>Keyword Planner: backup idea.</figcaption></figure></div>
+<div class="doc-grid2"><figure class="doc-fig"><img src="assets/evidence/trends-backup.png" alt="Google Trends chart for LinkedIn outreach service terms" data-evidence="&lt;b&gt;Evidence needed&lt;/b&gt;Google Trends chart for the backup idea terms.&lt;br&gt;Save your screenshot as &lt;code&gt;assets/evidence/trends-backup.png&lt;/code&gt; and this box is replaced by it."><figcaption>Google Trends: backup idea.</figcaption></figure><figure class="doc-fig"><img src="assets/evidence/keyword-backup.png" alt="Keyword Planner table for LinkedIn outreach terms" data-evidence="&lt;b&gt;Evidence needed&lt;/b&gt;Keyword Planner results for the backup idea terms.&lt;br&gt;Save your screenshot as &lt;code&gt;assets/evidence/keyword-backup.png&lt;/code&gt; and this box is replaced by it."><figcaption>Keyword Planner: backup idea.</figcaption></figure></div>
 
 <h3 id="a1-C">C. Competitor and ads analysis</h3>
 <h4>1. Ads validation (Facebook Ads Library)</h4>
-<div class="doc-grid2"><figure class="doc-fig"><img src="assets/evidence/ads-library-1.png" alt="Facebook Ads Library competitor ad number 1" onerror="var d=document.createElement('div');d.className='doc-slot';d.innerHTML='<b>Evidence needed</b>A running competitor ad for B2B lead lists or lead generation, showing its start date.<br>Save your screenshot as <code>assets/evidence/ads-library-1.png</code> and this box is replaced by it.';this.replaceWith(d)"><figcaption>Running ad 1.</figcaption></figure><figure class="doc-fig"><img src="assets/evidence/ads-library-2.png" alt="Facebook Ads Library competitor ad number 2" onerror="var d=document.createElement('div');d.className='doc-slot';d.innerHTML='<b>Evidence needed</b>A second running competitor ad.<br>Save your screenshot as <code>assets/evidence/ads-library-2.png</code> and this box is replaced by it.';this.replaceWith(d)"><figcaption>Running ad 2.</figcaption></figure></div>
+<div class="doc-grid2"><figure class="doc-fig"><img src="assets/evidence/ads-library-1.png" alt="Facebook Ads Library competitor ad number 1" data-evidence="&lt;b&gt;Evidence needed&lt;/b&gt;A running competitor ad for B2B lead lists or lead generation, showing its start date.&lt;br&gt;Save your screenshot as &lt;code&gt;assets/evidence/ads-library-1.png&lt;/code&gt; and this box is replaced by it."><figcaption>Running ad 1.</figcaption></figure><figure class="doc-fig"><img src="assets/evidence/ads-library-2.png" alt="Facebook Ads Library competitor ad number 2" data-evidence="&lt;b&gt;Evidence needed&lt;/b&gt;A second running competitor ad.&lt;br&gt;Save your screenshot as &lt;code&gt;assets/evidence/ads-library-2.png&lt;/code&gt; and this box is replaced by it."><figcaption>Running ad 2.</figcaption></figure></div>
 <div class="doc-scroll"><table class="doc-table"><thead><tr><th>Ad</th><th>Advertiser</th><th>Offer</th><th>Creative type</th><th>Engagement indicators</th></tr></thead><tbody>
 <tr><td>1</td><td><span class="doc-fill">advertiser name</span></td><td><span class="doc-fill">for example a free sample list</span></td><td><span class="doc-fill">video or image</span></td><td><span class="doc-fill">start date, number of variations</span></td></tr>
 <tr><td>2</td><td><span class="doc-fill">advertiser name</span></td><td><span class="doc-fill">offer</span></td><td><span class="doc-fill">video or image</span></td><td><span class="doc-fill">start date, number of variations</span></td></tr></tbody></table></div>
 <h4>2. Social trend check (TikTok)</h4>
-<figure class="doc-fig"><img src="assets/evidence/tiktok-hashtags.png" alt="TikTok hashtag page showing view counts" onerror="var d=document.createElement('div');d.className='doc-slot';d.innerHTML='<b>Evidence needed</b>TikTok hashtag page with the view count visible, for example for lead generation or B2B sales hashtags.<br>Save your screenshot as <code>assets/evidence/tiktok-hashtags.png</code> and this box is replaced by it.';this.replaceWith(d)"><figcaption>TikTok hashtag results.</figcaption></figure>
+<figure class="doc-fig"><img src="assets/evidence/tiktok-hashtags.png" alt="TikTok hashtag page showing view counts" data-evidence="&lt;b&gt;Evidence needed&lt;/b&gt;TikTok hashtag page with the view count visible, for example for lead generation or B2B sales hashtags.&lt;br&gt;Save your screenshot as &lt;code&gt;assets/evidence/tiktok-hashtags.png&lt;/code&gt; and this box is replaced by it."><figcaption>TikTok hashtag results.</figcaption></figure>
 <div class="doc-scroll"><table class="doc-table"><tr><th>Is it trending?</th><td><span class="doc-fill">yes or no, with the reason</span></td></tr>
 <tr><th>Hashtag examples</th><td><span class="doc-fill">hashtags you confirmed on TikTok</span></td></tr>
 <tr><th>Engagement proof</th><td><span class="doc-fill">views and likes on the top videos</span></td></tr></table></div>
 
 <h3 id="a1-D">D. Marketplace validation (service: Fiverr or Upwork)</h3>
 <p>Search for "B2B lead generation list", "LinkedIn lead list" and "email list building".</p>
-<figure class="doc-fig"><img src="assets/evidence/fiverr-search.png" alt="Fiverr search results for B2B lead generation" onerror="var d=document.createElement('div');d.className='doc-slot';d.innerHTML='<b>Evidence needed</b>Fiverr or Upwork search results showing at least three competitor gigs with prices and review counts.<br>Save your screenshot as <code>assets/evidence/fiverr-search.png</code> and this box is replaced by it.';this.replaceWith(d)"><figcaption>Marketplace search results.</figcaption></figure>
+<figure class="doc-fig"><img src="assets/evidence/fiverr-search.png" alt="Fiverr search results for B2B lead generation" data-evidence="&lt;b&gt;Evidence needed&lt;/b&gt;Fiverr or Upwork search results showing at least three competitor gigs with prices and review counts.&lt;br&gt;Save your screenshot as &lt;code&gt;assets/evidence/fiverr-search.png&lt;/code&gt; and this box is replaced by it."><figcaption>Marketplace search results.</figcaption></figure>
 <div class="doc-scroll"><table class="doc-table"><thead><tr><th>Competitor</th><th>Price range and pricing model</th><th>Number of reviews</th><th>Strengths</th><th>Customer complaints</th></tr></thead><tbody>
 <tr><td><span class="doc-fill">seller 1</span></td><td><span class="doc-fill">price</span></td><td><span class="doc-fill">reviews</span></td><td><span class="doc-fill">strengths</span></td><td><span class="doc-fill">from 1 to 3 star reviews</span></td></tr>
 <tr><td><span class="doc-fill">seller 2</span></td><td><span class="doc-fill">price</span></td><td><span class="doc-fill">reviews</span></td><td><span class="doc-fill">strengths</span></td><td><span class="doc-fill">complaints</span></td></tr>
 <tr><td><span class="doc-fill">seller 3</span></td><td><span class="doc-fill">price</span></td><td><span class="doc-fill">reviews</span></td><td><span class="doc-fill">strengths</span></td><td><span class="doc-fill">complaints</span></td></tr></tbody></table></div>
-<figure class="doc-fig"><img src="assets/evidence/fiverr-negative-review.png" alt="A negative review on a competitor lead generation gig" onerror="var d=document.createElement('div');d.className='doc-slot';d.innerHTML='<b>Evidence needed</b>A 1 to 3 star review that names a problem (bad emails, wrong titles, late delivery). Customer complaints are the most important column.<br>Save your screenshot as <code>assets/evidence/fiverr-negative-review.png</code> and this box is replaced by it.';this.replaceWith(d)"><figcaption>A real customer complaint.</figcaption></figure>
+<figure class="doc-fig"><img src="assets/evidence/fiverr-negative-review.png" alt="A negative review on a competitor lead generation gig" data-evidence="&lt;b&gt;Evidence needed&lt;/b&gt;A 1 to 3 star review that names a problem (bad emails, wrong titles, late delivery). Customer complaints are the most important column.&lt;br&gt;Save your screenshot as &lt;code&gt;assets/evidence/fiverr-negative-review.png&lt;/code&gt; and this box is replaced by it."><figcaption>A real customer complaint.</figcaption></figure>
 <p><b>LeadScout's own pricing for comparison:</b> a flat Rs 1 per contact at any volume, no tiers, shown on the <a href="pricing.html">Pricing page</a>.</p>
 
 <h3 id="a1-E">E. Basic profitability estimate</h3>
@@ -249,7 +239,7 @@
 <div class="doc-wire" role="img" aria-label="Wireframe of the landing page: navigation, hero with sample records card, stats strip, source logos, three step process, free trial form, footer">
 <div class="w-nav"><b>LeadScout Data</b><span>Home, About, Services, Pricing, Categories, Samples, Contact, [Get Free Trial]</span></div>
 <div class="w-hero"><div><b>Build your pipeline with better data.</b><span>Sub-headline</span><em>[Get 100 Free Contacts]</em> See How It Works</div><div class="w-card">sample records card</div></div>
-<div class="w-row">27+ data fields, 13+ sources, 1 to 2 day turnaround</div>
+<div class="w-row">27 data fields, 13+ sources, 1 to 2 day turnaround</div>
 <div class="w-row">Source logos marquee</div>
 <div class="w-row">1 Define target, 2 Source and verify, 3 Receive data</div>
 <div class="w-row w-form"><b>Free trial form</b> (name, email, country, target, consent) [Submit]</div>
@@ -332,5 +322,6 @@
 
 <script src="js/consent.js" defer></script>
 <script src="js/animations.js" defer></script>
+<script src="js/evidence.js" defer></script>
 </body>
 </html>

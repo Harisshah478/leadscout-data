@@ -7,17 +7,7 @@
 <meta name="description" content="How LeadScout Data collects, uses, stores and protects personal information from website visitors, trial requests and the business contact data we supply.">
 <link rel="canonical" href="https://leadscout-data.vercel.app/privacy.html">
 <meta name="theme-color" content="#ffffff">
-<script>
-  (function () {
-    try {
-      var stored = localStorage.getItem("lsd-theme");
-      var theme = stored || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-      document.documentElement.setAttribute("data-theme", theme);
-      var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) meta.setAttribute("content", theme === "dark" ? "#0a0e14" : "#ffffff");
-    } catch (e) {}
-  })();
-</script>
+<script src="js/theme-init.js"></script>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="LeadScout Data">
 <meta property="og:title" content="Privacy Policy | LeadScout Data">
@@ -90,6 +80,8 @@
 <h3>From visitors and customers</h3>
 <ul><li><b>Free trial and quote requests:</b> your name, work email, company name, country and a description of the leads you want. You provide this through our form.</li>
 <li><b>Emails you send us:</b> the content of messages and any files you share.</li>
+<li><b>Member area (stored on your device):</b> if you create an account, your name, email, company, a salted hash of your password, credits and credit history, saved records, lists, billing details (name, company, email, address, tax number), order history and, if you choose to save a card, its brand, last four digits, expiry and cardholder name. We never store full card numbers or CVCs. At present this data is kept only in your browser and is not sent to us; see the <a href="cookies.html">Cookie Policy</a> for each item.</li>
+<li><b>Fonts:</b> pages load fonts from Google Fonts, which receives your IP address to deliver them.</li>
 <li><b>Usage data:</b> anonymous, aggregated page views and site performance measurements (see our <a href="cookies.html">Cookie Policy</a>).</li></ul>
 <h3>Business contact data we supply</h3>
 <p>Our core service is compiling business contact records (such as name, job title, business email, business phone, company details and public profile links) from publicly available sources and sales intelligence platforms. This data relates to people in their professional capacity. If your details are in our data and you want them removed, use our <a href="opt-out.html">opt-out page</a>.</p>
@@ -105,7 +97,7 @@
 <h2>6. International transfers</h2>
 <p>Our providers may process data in countries other than your own, including the United States. Where required, we rely on appropriate safeguards such as standard contractual clauses offered by those providers.</p>
 <h2>7. Retention</h2>
-<p>Trial and quote requests are kept while we are working with you and for up to 24 months afterwards, unless you ask us to delete them sooner. Delivered datasets are kept only as long as needed to support the order and replacements. Opt-out records are kept so that removed individuals are not added again.</p>
+<p>Member-area data stays on your device until you delete it under Account, Privacy and data (which removes only your own account's data) or clear your browser storage. Trial and quote requests are kept while we are working with you and for up to 24 months afterwards, unless you ask us to delete them sooner. Delivered datasets are kept only as long as needed to support the order and replacements. Opt-out records are kept so that removed individuals are not added again.</p>
 <h2>8. Your rights</h2>
 <p>Depending on where you live, you may have the right to access, correct, delete or export your personal information, to object to or restrict processing, to withdraw consent at any time and to complain to your data protection authority. Email <a href="mailto:leadscoutdata@gmail.com">leadscoutdata@gmail.com</a> or use the <a href="opt-out.html">opt-out form</a>. We aim to respond within 30 days. California residents may also ask us to disclose or delete personal information; we do not sell personal information collected through this website.</p>
 <h2>9. Security</h2>

@@ -475,3 +475,28 @@ body.authpage { overflow-x: hidden; }
   .stats { grid-template-columns: 1fr; }
   .creditpill { padding: 0 8px; }
 }
+
+/* Phone menu: the slide-out sidebar must sit ABOVE its dark overlay (it was at z-index 30, under the overlay at 55, so every tap landed on the overlay and just closed the menu) */
+@media (max-width: 900px) {
+  .rail { z-index: 70; height: 100%; height: 100dvh; width: 84px; }
+  .rail__item { width: 72px; }
+  .scrim { z-index: 55; }
+  .filters { z-index: 60; }
+}
+.sugbox button { display: flex; justify-content: space-between; gap: 8px; }
+
+/* ===== Audit fixes: contrast, focus, hidden drawers, reduced motion ===== */
+:root { --ok: #0b7a45; --warn: #92600e; }
+.pos { color: #0b7a45; }
+[data-theme="dark"] { --ok: #4ade80; --warn: #fbbf24; --bad: #f87171; }
+[data-theme="dark"] .alert--bad { color: #fca5a5; }
+[data-theme="dark"] .pos { color: #4ade80; } [data-theme="dark"] .neg { color: #fb923c; }
+[data-theme="dark"] .btn--primary, [data-theme="dark"] .co-pay { background: #1976d2; color: #fff; } /* white on #1976d2 = 4.6:1 */
+[data-theme="dark"] .btn--primary:hover { background: #1565c0; }
+.gsearch:focus-within, .tsearch:focus-within, .aibox:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-tint); }
+.field:focus, .form .field:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-tint); outline: 0; }
+@media (max-width: 900px) {
+  .rail { visibility: hidden; transition: transform .2s, visibility .2s; } .rail.is-open { visibility: visible; }
+  .filters { visibility: hidden; transition: transform .22s ease, visibility .22s; } .filters.is-open { visibility: visible; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; } }

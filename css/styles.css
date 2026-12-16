@@ -2931,20 +2931,37 @@ main {
 .nav__login { font-weight: 600; }
 .theme-toggle__label { display: none; }
 
-/* Phones: the header CTA is hidden under 520px, so a signed-in visitor gets an "Open app" link inside the mobile menu instead */
-.nav__mobile-app { display: none !important; }
-@media (max-width: 520px) {
-  .nav__mobile-app { display: flex !important; font-weight: 700; color: var(--accent); }
-}
 
 /* Phone menu: Log in / Account, a clear sign-up action and a labelled theme toggle (they were hidden on small screens) */
-.nav__mobile-signup { display: none; }
 @media (max-width: 900px) {
   .nav__toggle:checked ~ .nav__links .nav__login { display: block; }
-  .nav__links .nav__mobile-signup { display: block; margin: 14px 0 6px; padding: 14px 18px; border-radius: 14px; background: var(--accent); color: #fff; text-align: center; font-weight: 700; font-size: 18px; border-bottom: 0; }
   .nav__links .theme-toggle__label--light { display: inline; }
   .nav__links .theme-toggle__label--dark { display: none; }
   :root[data-theme="dark"] .nav__links .theme-toggle__label--light { display: none; }
   :root[data-theme="dark"] .nav__links .theme-toggle__label--dark { display: inline; }
   .nav__links .theme-toggle { gap: 10px; }
 }
+
+/* Phones and tablets: Log in / Sign up (or Account / Open app) sit in the top bar, next to the menu icon */
+.nav__quick { display: none; }
+@media (max-width: 900px) {
+  .nav__quick { display: flex; align-items: center; gap: 4px; margin-left: auto; margin-right: 8px; order: 1; position: relative; z-index: 2; }
+  .nav__burger { order: 2; }
+  .nav__quick a { white-space: nowrap; font-size: 14px; font-weight: 600; padding: 9px 11px; border-radius: 10px; color: var(--text); }
+  .nav__quick a.nav__quick-cta { background: var(--accent); color: #fff; }
+  .has-quick > .btn--primary { display: none !important; }
+}
+@media (max-width: 420px) {
+  .nav__inner .brand { font-size: 17px; gap: 6px; }
+  .nav__inner .brand svg { width: 22px; height: 22px; }
+  .nav__quick { gap: 2px; margin-right: 4px; }
+  .nav__quick a { font-size: 13px; padding: 8px 8px; }
+  .nav__burger { width: 38px; }
+}
+@media (max-width: 340px) { .nav__quick a:not(.nav__quick-cta) { display: none; } }
+
+/* ===== Audit fixes: dark-theme contrast and reduced motion ===== */
+:root[data-theme="dark"] { --text-muted: #8591a1; }
+:root[data-theme="dark"] .btn--primary, :root[data-theme="dark"] .nav__quick a.nav__quick-cta { background: #1976d2; color: #fff; }
+:root[data-theme="dark"] .btn--primary:hover { background: #1565c0; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto !important; } }

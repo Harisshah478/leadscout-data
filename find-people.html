@@ -4,18 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Find Contacts | LeadScout Data</title>
+<meta name="robots" content="noindex,follow">
 <meta name="description" content="Search and filter B2B contacts by job title, seniority, industry, company size, location and email status. Try the LeadScout Data people finder with illustrative sample records.">
 <link rel="canonical" href="https://leadscout-data.vercel.app/find-people.html">
 <meta name="theme-color" content="#ffffff">
-<script>
-  (function () {
-    try {
-      var stored = localStorage.getItem("lsd-theme");
-      var theme = stored || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-      document.documentElement.setAttribute("data-theme", theme);
-    } catch (e) {}
-  })();
-</script>
+<script src="js/theme-init.js"></script>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -73,7 +66,7 @@
             <h2>Use smart search to find the right prospects</h2>
             <form class="aibox" id="aibox">
               <svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>
-              <input id="ai-input" type="text" placeholder="Example: Search for directors in Pakistan" autocomplete="off">
+              <input id="ai-input" type="text" aria-label="Describe the people you want to find" placeholder="Example: Search for directors in Pakistan" autocomplete="off">
               <button class="aibox__go" type="submit" aria-label="Run search"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
             </form>
             <p class="hint">Smart search reads job titles, seniority, departments, industries and countries from your sentence and turns them into filters on the sample records. Every filter on the left maps to one of the 27 data fields. <button class="link" id="browse-all" type="button">Browse all 400 sample people</button></p>
@@ -108,7 +101,7 @@
                 <button class="tbtn tbtn--sm" id="col-btn" type="button" aria-haspopup="true">Columns</button>
                 <div class="colmenu" id="col-menu" hidden></div>
               </div>
-              <span class="results__count" id="results-count"></span>
+              <span class="results__count" id="results-count" aria-live="polite"></span>
               <button class="tbtn tbtn--sm" id="save-selected" type="button" disabled>Save selected</button>
               <button class="tbtn tbtn--sm" id="export-csv" type="button">Export CSV</button>
             </div>
@@ -145,6 +138,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <script src="js/sample-data.js"></script>
 <script src="js/app-shell.js"></script>
+<script src="js/suggest.js"></script>
 <script src="js/find-people.js"></script>
 <script src="js/consent.js" defer></script>
 </body>

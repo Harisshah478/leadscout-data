@@ -48,21 +48,23 @@
   document.addEventListener("click", function (e) { var t = e.target.closest && e.target.closest("[data-open-consent]"); if (t) { e.preventDefault(); show(true); } });
 })();
 
-/* Signed-in shortcut: on the public website, swap the header trial button for "Open app" */
+/* Public site header: swap the trial button for "Open app" when signed in, and show Log in / Sign up
+   (or Account / Open app) directly in the top bar on phones instead of hiding them in the menu. */
 (function () {
   "use strict";
   try {
-    var menu0 = document.querySelector("header.nav .nav__links");
-    if (!localStorage.getItem("lsd-user")) {
-      /* Signed out: the phone menu gets a clear sign-up action next to Log in (the header button is hidden on small screens) */
-      if (menu0 && !menu0.querySelector(".nav__mobile-signup")) { var su = document.createElement("a"); su.className = "nav__mobile-signup"; su.href = "signup.html"; su.textContent = "Create free account"; menu0.appendChild(su); }
-      return;
+    var signedIn = !!localStorage.getItem("lsd-user");
+    var inner = document.querySelector("header.nav .nav__inner");
+    if (inner && !inner.querySelector(".nav__quick")) {
+      var q = document.createElement("div"); q.className = "nav__quick";
+      q.innerHTML = signedIn
+        ? '<a href="account.html">Account</a><a class="nav__quick-cta" href="find-people.html">Open app</a>'
+        : '<a href="login.html">Log in</a><a class="nav__quick-cta" href="signup.html">Sign up</a>';
+      var burger = inner.querySelector(".nav__burger"); inner.insertBefore(q, burger || null); inner.classList.add("has-quick");
     }
+    if (!signedIn) return;
     var btn = document.querySelector("header.nav a.btn--primary");
-    if (!btn) return;
-    btn.textContent = "Open app"; btn.setAttribute("href", "find-people.html");
-    var menu = document.querySelector("header.nav .nav__links");
-    if (menu && !menu.querySelector(".nav__mobile-app")) { var ma = document.createElement("a"); ma.className = "nav__mobile-app"; ma.href = "find-people.html"; ma.textContent = "Open app"; menu.insertBefore(ma, menu.firstChild); }
+    if (btn) { btn.textContent = "Open app"; btn.setAttribute("href", "find-people.html"); }
     var li = document.querySelector("header.nav a.nav__login"); if (li) { li.textContent = "Account"; li.setAttribute("href", "account.html"); }
   } catch (e) {}
 })();

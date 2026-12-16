@@ -14,9 +14,10 @@
   var MAX_MS = 5000;  // failsafe: never trap a visitor behind the loader
   var start = Date.now();
   var root = document.documentElement;
+  var dark = root.getAttribute("data-theme") === "dark";
 
   var css =
-    "#ls-preloader{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:#fff;color:#171717;transition:opacity 400ms ease,visibility 400ms ease}" +
+    "#ls-preloader{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:" + (dark ? "#0a0e14" : "#fff") + ";color:" + (dark ? "#f5f7fa" : "#171717") + ";transition:opacity 400ms ease,visibility 400ms ease}" +
     "#ls-preloader.is-done{opacity:0;visibility:hidden}" +
     "#ls-preloader svg{width:56px;height:56px;fill:none;stroke:#0074e0;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}" +
     "#ls-preloader path{stroke-dasharray:1;stroke-dashoffset:1;animation:ls-draw 900ms cubic-bezier(.65,0,.35,1) forwards}" +
@@ -61,8 +62,9 @@
     setTimeout(finish, Math.max(0, MIN_MS - (Date.now() - start)));
   }
 
-  if (document.readyState === "complete") onLoaded();
-  else window.addEventListener("load", onLoaded);
+  /* reveal as soon as the HTML is ready (not after every image), so the page paints sooner */
+  if (document.readyState !== "loading") onLoaded();
+  else document.addEventListener("DOMContentLoaded", onLoaded);
 
   setTimeout(finish, MAX_MS);
 })();

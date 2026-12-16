@@ -7,17 +7,7 @@
 <meta name="description" content="Get 100 free verified contacts. LeadScout Data provides targeted business data, LinkedIn outreach and email marketing to help you reach the right prospects.">
 <link rel="canonical" href="https://leadscout-data.vercel.app/">
 <meta name="theme-color" content="#ffffff">
-<script>
-  (function () {
-    try {
-      var stored = localStorage.getItem("lsd-theme");
-      var theme = stored || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-      document.documentElement.setAttribute("data-theme", theme);
-      var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) meta.setAttribute("content", theme === "dark" ? "#0a0e14" : "#ffffff");
-    } catch (e) {}
-  })();
-</script>
+<script src="js/theme-init.js"></script>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="LeadScout Data">
 <meta property="og:title" content="LeadScout Data | B2B Lead Data, Outreach & Email Marketing">
@@ -132,7 +122,7 @@
 
             <div class="float-card float-card--a glass">
               <span class="float-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span>
-              <div><strong>27+</strong><span>data fields</span></div>
+              <div><strong>27</strong><span>data fields</span></div>
             </div>
             <div class="float-card float-card--b glass">
               <span class="float-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 4 5.7 4 9s-1.5 6.5-4 9c-2.5-2.5-4-5.7-4-9s1.5-6.5 4-9z"/></svg></span>
@@ -152,7 +142,7 @@
       <div class="container">
         <div class="stat-row">
           <div class="stat">
-            <div class="stat__num">27+</div>
+            <div class="stat__num">27</div>
             <div class="stat__label">Data Fields</div>
           </div>
           <div class="stat">
@@ -628,13 +618,6 @@
 <script src="js/consent.js" defer></script>
 <script src="js/animations.js" defer></script>
 <script src="js/trial-form.js" defer></script>
-<script>
-(function () {
-  var target = new URLSearchParams(location.search).get('target');
-  if (!target) return;
-  var input = document.getElementById('trial-target');
-  if (input) input.value = target;
-})();
-</script>
+<script src="js/home-target.js" defer></script>
 </body>
 </html>
