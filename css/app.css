@@ -385,3 +385,9 @@ svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; s
 .theme-btn__sun { display: none; } :root[data-theme="dark"] .theme-btn__sun { display: block; } :root[data-theme="dark"] .theme-btn__moon { display: none; }
 .topbar .btn.topbar__cta { right: 96px; }
 @media (max-width: 900px) { .theme-btn { position: static; margin-left: auto; } .usermenu { margin-left: 0; } }
+
+/* Sidebar spacing: keep every item reachable and grouped, no stranded gap */
+.rail { overflow-y: auto; overflow-x: hidden; scrollbar-width: none; justify-content: flex-start; } .rail::-webkit-scrollbar { display: none; }
+.rail__item { height: 52px; }
+.rail__spacer { flex: none; width: 36px; height: 1px; margin: 8px 0; background: var(--border); }
+@media (max-height: 640px) { .rail__item { height: 46px; } .rail__logo { margin-bottom: 2px; } }
