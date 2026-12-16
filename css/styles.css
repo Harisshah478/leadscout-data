@@ -2930,3 +2930,9 @@ main {
 
 .nav__login { font-weight: 600; }
 .theme-toggle__label { display: none; }
+
+/* Phones: the header CTA is hidden under 520px, so a signed-in visitor gets an "Open app" link inside the mobile menu instead */
+.nav__mobile-app { display: none !important; }
+@media (max-width: 520px) {
+  .nav__mobile-app { display: flex !important; font-weight: 700; color: var(--accent); }
+}
