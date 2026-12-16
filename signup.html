@@ -18,10 +18,10 @@
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body class="authpage">
-<div class="authcard">
+<main class="authcard">
   <a class="brandrow" href="index.html" aria-label="LeadScout Data home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M6 5 V17 A4 4 0 0 0 10 21 H14"/><path d="M18 5 A3.5 3.5 0 0 1 18 12 L14.5 12 L19.5 19"/></svg>LeadScout <b>Data</b></a>
   <h1>Create your account</h1><p class="sub">Free to start. Get 100 verified contacts to test the quality.</p>
-  <div id="msg"></div>
+  <div id="msg" role="alert" aria-live="assertive"></div>
   <form class="form" id="form" novalidate data-mode="signup">
     <label class="lbl">Full name<input class="field" id="name" name="name" type="text" autocomplete="name" required></label>
     <label class="lbl">Work email<input class="field" id="email" name="email" type="email" autocomplete="email" required></label>
@@ -33,7 +33,7 @@
   </form>
   <p class="alt">Already have an account? <a href="login.html">Log in</a></p>
   <p class="demo">Demo member area: accounts are stored only in this browser and no password is sent anywhere. <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></p>
-</div>
+</main>
 <script src="js/consent.js" defer></script>
 <script src="js/sample-data.js"></script>
 <script src="js/auth.js"></script>

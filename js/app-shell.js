@@ -15,7 +15,7 @@
   function ic(p) { return '<svg viewBox="0 0 24 24">' + I[p] + "</svg>"; }
   function item(id, href, icon, label) { return '<a class="rail__btn rail__item' + (page === id ? " is-active" : "") + '" href="' + href + '"' + (page === id ? ' aria-current="page"' : "") + ">" + ic(icon) + "<span>" + label + "</span></a>"; }
   var u = L.user();
-  if (!u) { location.replace("login.html?next=" + encodeURIComponent(location.pathname.split("/").pop())); return; }
+  if (!u) { location.replace("login.html?next=" + encodeURIComponent(location.pathname.split("/").pop() + location.search)); return; }
 
   var app = document.createElement("div"); app.className = "app";
   app.innerHTML =
@@ -59,7 +59,8 @@
     var t = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark"; document.documentElement.setAttribute("data-theme", t); try { localStorage.setItem("lsd-theme", t); } catch (e) {}
   });
   var rail = document.getElementById("rail"), scrim = document.getElementById("nav-scrim");
-  function closeNav() { rail.classList.remove("is-open"); scrim.hidden = true; }
-  document.getElementById("open-nav").addEventListener("click", function (e) { e.stopPropagation(); rail.classList.add("is-open"); scrim.hidden = false; });
+  var navBtn = document.getElementById("open-nav"); navBtn.setAttribute("aria-expanded", "false"); navBtn.setAttribute("aria-controls", "rail");
+  function closeNav() { rail.classList.remove("is-open"); scrim.hidden = true; navBtn.setAttribute("aria-expanded", "false"); }
+  document.getElementById("open-nav").addEventListener("click", function (e) { e.stopPropagation(); rail.classList.add("is-open"); scrim.hidden = false; navBtn.setAttribute("aria-expanded", "true"); var first = rail.querySelector("a"); if (first) first.focus(); });
   scrim.addEventListener("click", closeNav);
 })();

@@ -2966,3 +2966,9 @@ main {
   .nav__burger { width: 38px; }
 }
 @media (max-width: 340px) { .nav__quick a:not(.nav__quick-cta) { display: none; } }
+
+/* ===== Audit fixes: dark-theme contrast and reduced motion ===== */
+:root[data-theme="dark"] { --text-muted: #8591a1; }
+:root[data-theme="dark"] .btn--primary, :root[data-theme="dark"] .nav__quick a.nav__quick-cta { background: #1976d2; color: #fff; }
+:root[data-theme="dark"] .btn--primary:hover { background: #1565c0; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto !important; } }

@@ -42,6 +42,10 @@
       });
       return (cache[key] = Object.keys(m).map(function (k) { return { v: k, l: lc(k), n: m[k] }; }));
     }
+    function lockedVals(key) { /* never reveal hidden values: only from records already unlocked */
+      var m = {}; rows.forEach(function (r) { if (!cfg.unlocked || !cfg.unlocked(r)) return; var v = String(r[key] == null ? "" : r[key]).trim(); if (v) m[v] = (m[v] || 0) + 1; });
+      return Object.keys(m).map(function (k) { return { v: k, l: lc(k), n: m[k] }; });
+    }
     var titleBlob = titleKey ? "\n" + vals(titleKey).map(function (x) { return x.l; }).join("\n") : "";
     function titleExists(t) { return titleBlob.indexOf(t) >= 0; }
 
@@ -83,7 +87,7 @@
         }
       } else if (inp.hasAttribute("data-text") || inp.hasAttribute("data-texthas")) {
         mode = inp.hasAttribute("data-text") ? "text" : "texthas"; key = inp.getAttribute("data-k");
-        var pool = vals(key), cur = lc(inp.value).trim();
+        var pool = cfg.locked && cfg.locked[key] ? lockedVals(key) : vals(key), cur = lc(inp.value).trim();
         if (!q) { direct = pool.slice().sort(function (a, b) { return b.n - a.n; }).slice(0, 6).map(function (x) { return x.v; }); heading = key === "keywords" ? "Popular keywords" : "Suggestions"; if (pool.length > 40 && key !== "keywords") direct = []; }
         else {
           direct = rank(pool, q).filter(function (x) { return x.l !== cur; }).slice(0, 8).map(function (x) { return x.v; });
@@ -94,13 +98,16 @@
     }
 
     function hl(t, q) { q = lc(q).trim(); var i = q ? lc(t).indexOf(q) : -1; return i < 0 ? esc(t) : esc(t.slice(0, i)) + "<b>" + esc(t.slice(i, i + q.length)) + "</b>" + esc(t.slice(i + q.length)); }
-    function close() { var o = root.querySelector(".sugbox"); if (o) o.remove(); }
+    var sugN = 0;
+    function close() { var o = root.querySelector(".sugbox"); if (o) { var i = o.previousElementSibling; if (i) { i.setAttribute("aria-expanded", "false"); i.removeAttribute("aria-activedescendant"); } o.remove(); } }
     function show(inp) {
       close(); var c = candidates(inp); if (!c || (!c.direct.length && !c.related.length)) return;
       var h = c.heading ? '<p class="sugbox__h">' + esc(c.heading) + "</p>" : "";
       h += c.direct.map(function (t) { return '<button type="button" role="option" data-pick="' + esc(t) + '">' + hl(t, inp.value) + "</button>"; }).join("");
       if (c.related.length) h += '<p class="sugbox__h">Related</p>' + c.related.map(function (t) { return '<button type="button" role="option" data-pick="' + esc(t) + '">' + esc(t) + "</button>"; }).join("");
-      var box = document.createElement("div"); box.className = "sugbox"; box.setAttribute("role", "listbox"); box.setAttribute("data-mode", c.mode); box.setAttribute("data-k", c.key); box.innerHTML = h;
+      var box = document.createElement("div"); box.className = "sugbox"; box.setAttribute("role", "listbox"); box.id = "sugbox-" + (++sugN);
+      inp.setAttribute("role", "combobox"); inp.setAttribute("aria-autocomplete", "list"); inp.setAttribute("aria-expanded", "true"); inp.setAttribute("aria-controls", box.id); box.setAttribute("data-mode", c.mode); box.setAttribute("data-k", c.key); box.innerHTML = h;
+      Array.prototype.forEach.call(box.querySelectorAll("[data-pick]"), function (b, i) { b.id = box.id + "-o" + i; b.tabIndex = -1; });
       inp.insertAdjacentElement("afterend", box);
     }
     function pick(box, val) { cfg.apply(box.getAttribute("data-mode"), box.getAttribute("data-k"), val, box.previousElementSibling); close(); }
@@ -116,7 +123,7 @@
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         if (!items.length) return; e.preventDefault();
         var i = items.indexOf(cur) + (e.key === "ArrowDown" ? 1 : -1); if (i < 0) i = items.length - 1; if (i >= items.length) i = 0;
-        items.forEach(function (x) { x.classList.remove("is-active"); }); items[i].classList.add("is-active"); items[i].scrollIntoView({ block: "nearest" });
+        items.forEach(function (x) { x.classList.remove("is-active"); x.setAttribute("aria-selected", "false"); }); items[i].classList.add("is-active"); items[i].setAttribute("aria-selected", "true"); t.setAttribute("aria-activedescendant", items[i].id); items[i].scrollIntoView({ block: "nearest" });
       } else if (e.key === "Escape") close();
       else if (e.key === "Enter") {
         if (cur) { e.preventDefault(); pick(box, cur.getAttribute("data-pick")); }

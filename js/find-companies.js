@@ -26,6 +26,7 @@
   function fresh() { var f = {}; FACETS.forEach(function (fc) { fc.parts.forEach(function (p) { f[p.k] = p.t === "multi" ? [] : p.t === "text" ? "" : { t: "", yes: false, no: false }; }); }); return f; }
   var state = { f: fresh(), q: "", scope: "total", page: 1, showAll: false, cols: store("lsd-fc-cols") || DEFAULT_COLS.slice(), open: { industry: true }, selected: {} };
   var vault = L.makeVault("companies"), saved = vault.saved, PAGE = 25;
+  var LOCKED = { coLi: 1, fb: 1, tw: 1, coPhone: 1 };
 
   function parts(f) {
     var out = [];
@@ -44,9 +45,9 @@
       var p = FACETS[i].parts[j], v = f[p.k], val = r[p.k];
       if (p.t === "multi") { if (v.length && v.indexOf(String(val)) < 0) return false; }
       else if (p.t === "text") { if (v && lc(val).indexOf(lc(v)) < 0) return false; }
-      else { if (v.t && lc(val).indexOf(lc(v.t)) < 0) return false; if (v.yes && !v.no && !val) return false; if (v.no && !v.yes && val) return false; }
+      else { if (v.t && LOCKED[p.k] && !vault.spent[r.id]) return false; if (v.t && lc(val).indexOf(lc(v.t)) < 0) return false; if (v.yes && !v.no && !val) return false; if (v.no && !v.yes && val) return false; }
     }
-    var q = state.q.trim(); if (q) { var hay = COLS.map(function (c) { return r[c[0]]; }).join(" ").toLowerCase(); var w = lc(q).split(/\s+/); for (var k = 0; k < w.length; k++) if (hay.indexOf(w[k]) < 0) return false; }
+    var q = state.q.trim(); if (q) { var hay = COLS.map(function (c) { return LOCKED[c[0]] && !vault.spent[r.id] ? "" : r[c[0]]; }).join(" ").toLowerCase(); var w = lc(q).split(/\s+/); for (var k = 0; k < w.length; k++) if (hay.indexOf(w[k]) < 0) return false; }
     return true;
   }
   function distinct(key, order) {
@@ -93,12 +94,12 @@
     state.page = 1; update();
   });
   L.suggest({
-    root: facetsEl, rows: DATA,
+    root: facetsEl, rows: DATA, locked: LOCKED, unlocked: function (r) { return !!vault.spent[r.id]; },
     apply: function (mode, k, val, inp) {
       if (mode === "text") { state.f[k] = val; inp.value = val; }
       else if (mode === "texthas") { state.f[k].t = val; inp.value = val; }
       else if (mode === "opt") {
-        var cb = $('[data-opts="' + k + '"] input[type=checkbox][value="' + String(val).replace(/"/g, '\\"') + '"]', facetsEl);
+        var cb = $('[data-opts="' + k + '"] input[type=checkbox][value="' + (window.CSS && CSS.escape ? CSS.escape(String(val)) : String(val).replace(/["\\]/g, "\\$&")) + '"]', facetsEl);
         if (cb && !cb.checked) { cb.checked = true; cb.dispatchEvent(new Event("change", { bubbles: true })); }
         inp.value = ""; $$('[data-opts="' + k + '"] .opt', facetsEl).forEach(function (o) { o.hidden = false; }); return;
       }

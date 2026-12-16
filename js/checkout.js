@@ -4,7 +4,7 @@
   var PACKS = [50, 100, 250, 500, 1000], MAX_RS = 100000;
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function rsText(n) { return "Rs " + n.toLocaleString(); }
-  var qs = new URLSearchParams(location.search), f = $("#coform");
+  var qs = new URLSearchParams(location.search), f = $("#coform"), paying = false;
 
   /* ---------- Receipt view ---------- */
   function showReceipt(o, fresh) {
@@ -26,6 +26,7 @@
     var found = (L.billing.get().orders || []).filter(function (o) { return o.id === qs.get("receipt"); })[0];
     if (found) { showReceipt(found, false); } else { $("#checkout").hidden = false; }
     if (found) { $("#print").addEventListener("click", function () { window.print(); }); return; }
+    $("#comsg").innerHTML = '<div class="alert alert--bad" role="alert">We could not find that receipt in this account. Your orders are listed on the <a href="credits.html">Billing page</a>.</div>';
   }
   $("#print").addEventListener("click", function () { window.print(); });
 
@@ -66,6 +67,7 @@
   /* ---------- Pay ---------- */
   f.addEventListener("submit", function (e) {
     e.preventDefault();
+    if (paying) return; /* never charge twice for one click/Enter */
     var rs = amount(); if (rs < 1) return fail("Enter an amount of Rs 1 or more.", $("#rs"));
     if (!f.name.value.trim()) return fail("Enter your full name for the receipt.", f.name);
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email.value.trim())) return fail("Enter a valid email address for your receipt.", f.email);
@@ -78,11 +80,15 @@
       if (!m || +("20" + m[2]) < now.getFullYear() || (+("20" + m[2]) === now.getFullYear() && +m[1] < now.getMonth() + 1)) return fail("Enter a valid, unexpired date as MM/YY.", f.ccexp);
       if (!/^\d{3,4}$/.test(cvc)) return fail("Enter the 3 or 4 digit CVC.", f.cccvc);
       card = { id: "c" + Date.now().toString(36), brand: brandOf(num), last4: num.slice(-4), exp: exp, name: f.ccname.value.trim(), def: !billing.cards.length };
-    } else { card = billing.cards.filter(function (c) { return c.id === method; })[0]; if (!card) return fail("Choose a payment method.", null); }
+    } else {
+      card = billing.cards.filter(function (c) { return c.id === method; })[0]; if (!card) return fail("Choose a payment method.", null);
+      var cm = /^(\d{2})\/(\d{2})$/.exec(card.exp || ""), nw = new Date();
+      if (!cm || +("20" + cm[2]) < nw.getFullYear() || (+("20" + cm[2]) === nw.getFullYear() && +cm[1] < nw.getMonth() + 1)) return fail("That saved card has expired. Use a new card or remove it on the Billing page.", null);
+    }
     if (!f.agree_terms.checked) return fail("Please agree to the Terms, Privacy Policy and Refund Policy to continue.", f.agree_terms);
     if (!f.agree_digital.checked) return fail("Please confirm you understand how digital credits and refunds work.", f.agree_digital);
 
-    var btn = $("#paybtn"); btn.disabled = true; btn.textContent = "Processing\u2026"; $("#comsg").innerHTML = "";
+    paying = true; var btn = $("#paybtn"); btn.disabled = true; btn.textContent = "Processing\u2026"; $("#comsg").innerHTML = "";
     var saveIt = method === "new" && f.savecard.checked;
     f.cccvc.value = ""; f.ccnum.value = ""; /* the full number and CVC are never kept anywhere */
     setTimeout(function () { /* stands in for the payment provider round trip */
@@ -90,7 +96,7 @@
       var order = { id: id, t: Date.now(), rs: rs, credits: credits, brand: card.brand, last4: card.last4, name: f.name.value.trim(), company: f.company.value.trim(), email: f.email.value.trim(), address: f.address.value.trim(), city: f.city.value.trim(), country: f.country.value.trim(), tax: f.tax.value.trim() };
       var b = L.billing.get(); b.orders = b.orders || []; b.orders.unshift(order);
       ["name", "company", "email", "address", "city", "country", "tax"].forEach(function (k) { b.info[k] = order[k]; });
-      if (saveIt) b.cards.push(card);
+      if (saveIt && !b.cards.some(function (c) { return c.last4 === card.last4 && c.brand === card.brand && c.exp === card.exp; })) b.cards.push(card);
       L.billing.set(b);
       C.add(credits, "Bought " + credits + " credits (Rs " + rs + ", " + card.brand + " ending " + card.last4 + ", order " + id + ", demo)");
       history.replaceState(null, "", "checkout.html?receipt=" + encodeURIComponent(id));

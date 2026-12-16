@@ -5,7 +5,8 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
-  function store(key, val) { try { if (val === undefined) { var v = localStorage.getItem(key); return v ? JSON.parse(v) : null; } localStorage.setItem(key, JSON.stringify(val)); } catch (e) { return null; } }
+  var store = window.LSD.store; /* account-scoped */
+  var LOCKED = { email: 1, phone: 1, liUrl: 1 };
 
   /* Shared sample dataset lives in js/sample-data.js */
   var L = window.LSD, PEOPLE = L.PEOPLE, COMPANIES = L.COMPANIES, COUNTRIES = L.COUNTRIES, GEO = L.GEO, INDUSTRIES = L.INDUSTRIES, BUCKETS = L.BUCKETS, ROLES = L.ROLES;
@@ -111,6 +112,7 @@
         if (p.t === "multi") { if (v.length && v.indexOf(String(val)) < 0) return false; }
         else if (p.t === "text") { if (v && lc(val).indexOf(lc(v)) < 0) return false; }
         else if (p.t === "texthas") {
+          if (v.t && LOCKED[p.k] && !vault.spent[r.id]) return false; /* hidden values are never searchable */
           if (v.t && lc(val).indexOf(lc(v.t)) < 0) return false;
           if (v.yes && !v.no && !val) return false;
           if (v.no && !v.yes && val) return false;
@@ -122,7 +124,7 @@
       }
     }
     if (q) {
-      var hay = COLS.map(function (c) { return r[c[0]]; }).join(" ").toLowerCase();
+      var hay = COLS.map(function (c) { return LOCKED[c[0]] && !vault.spent[r.id] ? "" : r[c[0]]; }).join(" ").toLowerCase();
       var words = lc(q).split(/\s+/).filter(Boolean);
       for (var w = 0; w < words.length; w++) if (hay.indexOf(words[w]) < 0) return false;
     }
@@ -247,14 +249,14 @@
     var inp = $('[data-titleinput="' + kind + '"]', facetsEl); if (inp) inp.focus();
   }
   L.suggest({
-    root: facetsEl, rows: PEOPLE, titleKey: "title",
+    root: facetsEl, rows: PEOPLE, titleKey: "title", locked: LOCKED, unlocked: function (r) { return !!vault.spent[r.id]; },
     taken: function () { return state.f.title.inc.concat(state.f.title.exc); },
     apply: function (mode, k, val, inp) {
       if (mode === "title") return addTitle(k, val);
       if (mode === "text") { state.f[k] = val; inp.value = val; }
       else if (mode === "texthas") { state.f[k].t = val; inp.value = val; }
       else if (mode === "opt") {
-        var cb = $('[data-opts="' + k + '"] input[type=checkbox][value="' + String(val).replace(/"/g, '\\"') + '"]', facetsEl);
+        var cb = $('[data-opts="' + k + '"] input[type=checkbox][value="' + (window.CSS && CSS.escape ? CSS.escape(String(val)) : String(val).replace(/["\\]/g, "\\$&")) + '"]', facetsEl);
         if (cb && !cb.checked) { cb.checked = true; cb.dispatchEvent(new Event("change", { bubbles: true })); }
         inp.value = ""; $$('[data-opts="' + k + '"] .opt', facetsEl).forEach(function (o) { o.hidden = false; }); return;
       }
