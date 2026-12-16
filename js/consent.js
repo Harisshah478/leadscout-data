@@ -52,7 +52,12 @@
 (function () {
   "use strict";
   try {
-    if (!localStorage.getItem("lsd-user")) return;
+    var menu0 = document.querySelector("header.nav .nav__links");
+    if (!localStorage.getItem("lsd-user")) {
+      /* Signed out: the phone menu gets a clear sign-up action next to Log in (the header button is hidden on small screens) */
+      if (menu0 && !menu0.querySelector(".nav__mobile-signup")) { var su = document.createElement("a"); su.className = "nav__mobile-signup"; su.href = "signup.html"; su.textContent = "Create free account"; menu0.appendChild(su); }
+      return;
+    }
     var btn = document.querySelector("header.nav a.btn--primary");
     if (!btn) return;
     btn.textContent = "Open app"; btn.setAttribute("href", "find-people.html");
