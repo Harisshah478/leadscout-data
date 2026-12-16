@@ -839,3 +839,7 @@ Haris reported a light following the cursor in dark mode; removed it for the dar
 Haris asked for "1RS per contact" and a USD to PKR converter on the pricing page. Interpreted as a flat Rs 1 (PKR) per contact, replacing the three USD tiers ($0.35/$0.25/$0.15). **This is roughly 40 to 100 times cheaper than the old pricing; flagged to Haris to confirm it is intended.** Pricing page now has one flat-rate card and a converter card (`js/currency-converter.js`): editable PKR-per-USD rate (default 280, an estimate, NOT a live rate; saved in localStorage), PKR and USD fields that update each other, and a "Rs 1 = $X" line. Updated pricing.html meta/OG/Twitter/JSON-LD (Offer, PKR, price 1), index.html `priceRange`, and the marketing skill's pricing line. `content-audit.md` still shows the old tiers (frozen snapshot).
 
 **Still open:** confirm Rs 1 is the intended price and not a typo; update the default rate to the current market rate; everything from 2026-09-27.
+
+## 2026-12-16: Lead Finder landing page
+
+Added platform.html, a landing page for the self-serve app (hero with a built-in preview of the finder, features, how it works, credit pricing, privacy points, FAQ with FAQPage JSON-LD, sign-up/log-in CTAs). "Platform" added to the menu on every public page; footer "Lead Finder" now points to it; added to sitemap. Home page (done-for-you service) unchanged. 5 new tests; suite 108/108.

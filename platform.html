@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Find B2B Contacts Yourself: Search, Save, Export | LeadScout Data</title>
+<meta name="description" content="Search business contacts and companies by job title, location, industry and 24 more filters. Save the ones you want, build lists and export to CSV. Start with 100 free credits.">
+<link rel="canonical" href="https://leadscout-data.vercel.app/platform.html">
+<meta name="theme-color" content="#ffffff">
+<script src="js/theme-init.js"></script>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="LeadScout Data">
+<meta property="og:title" content="Find B2B Contacts Yourself: Search, Save, Export | LeadScout Data">
+<meta property="og:description" content="Search business contacts and companies by job title, location, industry and 24 more filters. Save the ones you want, build lists and export to CSV. Start with 100 free credits.">
+<meta property="og:url" content="https://leadscout-data.vercel.app/platform.html">
+<meta property="og:image" content="https://leadscout-data.vercel.app/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Find B2B Contacts Yourself: Search, Save, Export | LeadScout Data">
+<meta name="twitter:description" content="Search business contacts and companies by job title, location, industry and 24 more filters. Save the ones you want, build lists and export to CSV. Start with 100 free credits.">
+<meta name="twitter:image" content="https://leadscout-data.vercel.app/assets/og-image.png">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Outfit:wght@500;600;700;800&amp;family=Fustat:wght@800&amp;family=Geist+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      "name": "LeadScout Data Lead Finder",
+      "url": "https://leadscout-data.vercel.app/platform.html",
+      "applicationCategory": "BusinessApplication",
+      "operatingSystem": "Any (web browser)",
+      "description": "Search, save and export B2B contacts and companies with 27 data fields. Pay with credits: Rs 1 buys 2 credits and 1 credit unlocks one new record.",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "PKR", "description": "Free account with 100 credits to start" },
+      "publisher": { "@type": "Organization", "name": "LeadScout Data", "url": "https://leadscout-data.vercel.app/" }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://leadscout-data.vercel.app/" },
+        { "@type": "ListItem", "position": 2, "name": "Platform", "item": "https://leadscout-data.vercel.app/platform.html" }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        { "@type": "Question", "name": "How much does it cost?", "acceptedAnswer": { "@type": "Answer", "text": "Creating an account is free and includes 100 credits. After that, Rs 1 buys 2 credits. Unlocking one new contact or company uses 1 credit, and records you have already unlocked are free to save, view and export again." } },
+        { "@type": "Question", "name": "What is the difference between the app and your done-for-you service?", "acceptedAnswer": { "@type": "Answer", "text": "In the app you search, choose and export records yourself. With the done-for-you service you tell us your target audience and our team sources, verifies and delivers the list for Rs 1 per contact." } },
+        { "@type": "Question", "name": "Do I need a card to sign up?", "acceptedAnswer": { "@type": "Answer", "text": "No. You only need a name, work email and password. You add a card only when you decide to buy more credits." } },
+        { "@type": "Question", "name": "Can I export my data?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Saved contacts, companies and lists export to CSV, which opens in Excel and Google Sheets and imports into most CRMs." } }
+      ]
+    }
+  ]
+}
+</script>
+<script src="js/preloader.js"></script>
+</head>
+<body>
+
+  <header class="nav">
+    <div class="container nav__inner">
+      <a href="index.html" class="brand">
+        <svg class="icon icon--lg" viewBox="0 0 24 24"><path d="M6 5 V17 A4 4 0 0 0 10 21 H14"/><path d="M18 5 A3.5 3.5 0 0 1 18 12 L14.5 12 L19.5 19"/></svg>
+        <span>LeadScout <span class="brand__sub">Data</span></span>
+      </a>
+      <input type="checkbox" id="nav-toggle" class="nav__toggle">
+      <label for="nav-toggle" class="nav__burger" aria-label="Toggle menu">
+        <svg class="icon-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        <svg class="icon-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </label>
+      <nav class="nav__links">
+        <a href="index.html">Home</a>
+        <a href="about.html">About</a>
+        <a href="services.html">Services</a>
+        <a href="platform.html" class="is-active">Platform</a>
+        <a href="pricing.html">Pricing</a>
+        <a href="industries.html">Categories</a>
+        <a href="portfolio.html">Samples</a>
+        <a href="contact.html">Contact</a>
+        <a href="login.html" class="nav__login">Log in</a>
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false" aria-label="Switch to dark theme">
+          <svg class="theme-toggle__icon theme-toggle__icon--sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M3 12h2M19 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+          <svg class="theme-toggle__icon theme-toggle__icon--moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.38 8.38 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
+          <span class="theme-toggle__label theme-toggle__label--light">Light</span>
+          <span class="theme-toggle__label theme-toggle__label--dark">Dark</span>
+        </button>
+      </nav>
+      <a href="signup.html?next=find-people.html" class="btn btn--primary btn--sm">Sign up free</a>
+    </div>
+  </header>
+
+  <main>
+
+    <section class="plat-hero">
+      <div class="container plat-hero__grid">
+        <div class="plat-hero__copy">
+          <span class="pill"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>Lead Finder app</span>
+          <h1>Find the right contacts <span class="accent-text">yourself.</span></h1>
+          <p class="lead">Search business contacts and companies by job title, location, industry and 24 more filters. Save the people you want, build lists and export them to CSV, all in your browser.</p>
+          <div class="hero__actions">
+            <a href="signup.html?next=find-people.html" class="btn btn--primary btn--bead">Create free account <span class="btn__bead" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></a>
+            <a href="login.html?next=find-people.html" class="btn btn--ghost">Log in</a>
+          </div>
+          <ul class="plat-hero__facts">
+            <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>100 free credits</li>
+            <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>No card to sign up</li>
+            <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Works on phone and desktop</li>
+          </ul>
+        </div>
+
+        <div class="plat-mock" aria-label="Preview of the Lead Finder search screen" role="img">
+          <div class="plat-mock__bar"><i></i><i></i><i></i><span>Find people</span></div>
+          <div class="plat-mock__search"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>marketing directors in Pakistan</span></div>
+          <div class="plat-mock__chips"><span>Title: director</span><span>Department: marketing</span><span>Country: Pakistan</span></div>
+          <div class="plat-mock__table">
+            <div class="plat-mock__row plat-mock__row--head"><span>Name</span><span>Company</span><span>Email</span><span></span></div>
+            <div class="plat-mock__row"><span>Ayesha K.</span><span>Northwind Retail</span><span class="plat-mock__lock">a&bull;&bull;&bull;@northwind&hellip;</span><span class="plat-mock__btn">Save</span></div>
+            <div class="plat-mock__row"><span>Bilal R.</span><span>Cobalt Bay Software</span><span>bilal@cobaltbay&hellip;</span><span class="plat-mock__btn is-saved">Saved</span></div>
+            <div class="plat-mock__row"><span>Sara M.</span><span>Alder Marketing</span><span class="plat-mock__lock">s&bull;&bull;&bull;@alder&hellip;</span><span class="plat-mock__btn">Save</span></div>
+          </div>
+          <div class="plat-mock__foot"><span>3 of 400 people</span><span class="plat-mock__credits">99 credits</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="section__head">
+          <span class="eyebrow">What you can do</span>
+          <h2>Everything you need to build a prospect list</h2>
+        </div>
+        <div class="formats">
+          <div class="format-card">
+            <div class="format-card__icon-wrap"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></div>
+            <div class="format-card__label">Find people</div>
+            <p>Filter contacts by job title, seniority, department, country, city, company size, industry and keywords, or just type what you want in plain words.</p>
+          </div>
+          <div class="format-card">
+            <div class="format-card__icon-wrap"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V5l8-3 8 3v16"/><path d="M9 21v-5h6v5M8 9h2M14 9h2M8 13h2M14 13h2"/></svg></div>
+            <div class="format-card__label">Find companies</div>
+            <p>Search companies by industry, size, location and keywords, then jump straight to the people who work there.</p>
+          </div>
+          <div class="format-card">
+            <div class="format-card__icon-wrap"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></div>
+            <div class="format-card__label">Lists</div>
+            <p>Group saved contacts and companies into lists for each campaign, rename them and export any list on its own.</p>
+          </div>
+          <div class="format-card">
+            <div class="format-card__icon-wrap"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/></svg></div>
+            <div class="format-card__label">Export to CSV</div>
+            <p>Download saved records with the columns you choose. CSV opens in Excel and Google Sheets and imports into most CRMs.</p>
+          </div>
+          <div class="format-card">
+            <div class="format-card__icon-wrap"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M4 9h16M9 9v11"/></svg></div>
+            <div class="format-card__label">Enrich your own file</div>
+            <p>Upload a CSV of leads you already have, pick the fields you are missing, and send it to our team to fill in.</p>
+          </div>
+          <div class="format-card">
+            <div class="format-card__icon-wrap"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/></svg></div>
+            <div class="format-card__label">Credits and billing</div>
+            <p>See credits left and used, buy more at checkout, keep receipts and save billing details in your account.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="section__head">
+          <span class="eyebrow">How it works</span>
+          <h2>From sign up to export in minutes</h2>
+        </div>
+        <div class="steps">
+          <div class="step">
+            <div class="step__num">01</div>
+            <h3>Create a free account</h3>
+            <p>Sign up with your name, work email and a password. You get 100 credits straight away, with no card needed.</p>
+          </div>
+          <div class="step">
+            <div class="step__num">02</div>
+            <h3>Search and save</h3>
+            <p>Use filters or a plain-language search. Saving a new record unlocks its email, phone and profile links for 1 credit.</p>
+          </div>
+          <div class="step">
+            <div class="step__num">03</div>
+            <h3>Export and reach out</h3>
+            <p>Export saved records to CSV. Records you already unlocked stay free to save, view and export again.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container plat-split">
+        <div>
+          <div class="section__head">
+            <span class="eyebrow">Pricing</span>
+            <h2>Pay only for new records</h2>
+            <p>No subscription and no fixed package. Buy credits when you need them.</p>
+          </div>
+          <ul class="checklist">
+            <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>100 free credits when you sign up</li>
+            <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Rs 1 buys 2 credits</li>
+            <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>1 credit unlocks one new contact or company</li>
+            <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Already-unlocked records are free to save and export again</li>
+            <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>You see the cost and confirm before credits are used</li>
+          </ul>
+        </div>
+        <div class="plat-price">
+          <div class="plat-price__num">Rs 0.50</div>
+          <div class="plat-price__unit">per new record in the app</div>
+          <p>Prefer us to do the work? Our done-for-you service builds and verifies the list for you at Rs 1 per contact.</p>
+          <a href="pricing.html" class="link-bead"><span class="link-bead__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span>Compare with done-for-you pricing</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="section__head">
+          <span class="eyebrow">Your data</span>
+          <h2>Built with privacy and security in mind</h2>
+        </div>
+        <div class="value-props">
+          <div class="value-prop"><div class="value-prop__icon-wrap"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div><span>Passwords stored only as a salted hash</span></div>
+          <div class="value-prop"><div class="value-prop__icon-wrap"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/></svg></div><span>Full card numbers are never stored</span></div>
+          <div class="value-prop"><div class="value-prop__icon-wrap"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5M15 15c3 0 6 1.5 6 4"/></svg></div><span>Each account's data kept separate</span></div>
+          <div class="value-prop"><div class="value-prop__icon-wrap"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></div><span>Export or delete your data any time</span></div>
+        </div>
+        <p class="plat-note">The Lead Finder currently runs on sample records while the full database is being connected. Read more on our <a href="security.html">Security</a> and <a href="privacy.html">Privacy</a> pages.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container plat-faq">
+        <div class="section__head">
+          <span class="eyebrow">Questions</span>
+          <h2>Frequently asked questions</h2>
+        </div>
+        <details><summary>How much does it cost?</summary><p>Creating an account is free and includes 100 credits. After that, Rs 1 buys 2 credits. Unlocking one new contact or company uses 1 credit, and records you have already unlocked are free to save, view and export again.</p></details>
+        <details><summary>What is the difference between the app and your done-for-you service?</summary><p>In the app you search, choose and export records yourself. With the <a href="services.html">done-for-you service</a> you tell us your target audience and our team sources, verifies and delivers the list for Rs 1 per contact.</p></details>
+        <details><summary>Do I need a card to sign up?</summary><p>No. You only need a name, work email and password. You add a card only when you decide to buy more credits.</p></details>
+        <details><summary>Can I export my data?</summary><p>Yes. Saved contacts, companies and lists export to CSV, which opens in Excel and Google Sheets and imports into most CRMs.</p></details>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="cta">
+          <h2>Start finding contacts today</h2>
+          <p>Create a free account and get 100 credits to try the Lead Finder. Already have an account? <a href="login.html?next=find-people.html" class="plat-cta-link">Log in</a>.</p>
+          <a href="signup.html?next=find-people.html" class="btn btn--white">Create free account</a>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer__cta">
+        <h2 class="footer__cta-title">Find your next <span class="accent-text">customers.</span></h2>
+        <div class="footer__cta-actions">
+          <a href="signup.html?next=find-people.html" class="btn btn--primary">Create free account</a>
+          <button type="button" class="footer__top" aria-label="Back to top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+        </div>
+      </div>
+      <div class="footer__grid footer__grid--simple">
+        <div class="footer__brand">
+          <div class="brand">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M6 5 V17 A4 4 0 0 0 10 21 H14"/><path d="M18 5 A3.5 3.5 0 0 1 18 12 L14.5 12 L19.5 19"/></svg>
+            <span>LeadScout Data</span>
+          </div>
+          <p>Verified business and contact data, LinkedIn outreach and email marketing — built around the audience you want to reach.</p>
+        </div>
+        <div class="footer__col">
+          <div class="footer__title">Explore</div>
+          <a href="about.html">About</a>
+          <a href="services.html">Services</a>
+          <a href="pricing.html">Pricing</a>
+          <a href="industries.html">Categories</a>
+          <a href="portfolio.html">Samples</a>
+          <a href="how-we-work.html">How we work</a>
+          <a href="brand.html">Brand</a>
+          <a href="platform.html">Lead Finder app</a>
+          <a href="login.html">Log in</a>
+          <a href="project.html">Project report</a>
+        </div>
+        <div class="footer__col">
+          <div class="footer__title">Legal</div>
+          <a href="privacy.html">Privacy Policy</a>
+          <a href="terms.html">Terms of Service</a>
+          <a href="cookies.html">Cookie Policy</a>
+          <a href="acceptable-use.html">Acceptable Use</a>
+          <a href="refund-policy.html">Refunds</a>
+          <a href="security.html">Security</a>
+          <a href="data-sources.html">Data sources</a>
+          <a href="opt-out.html">Data opt-out</a>
+        </div>
+        </div>
+      <div class="footer__bottom">
+        <p>© 2026 LeadScout Data. All rights reserved.</p>
+        <p class="footer__legal"><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="cookies.html">Cookies</a> · <button type="button" data-open-consent>Cookie settings</button></p>
+      </div>
+    </div>
+  </footer>
+
+<script src="js/consent.js" defer></script>
+<script src="js/animations.js" defer></script>
+</body>
+</html>
