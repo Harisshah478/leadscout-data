@@ -475,3 +475,11 @@ body.authpage { overflow-x: hidden; }
   .stats { grid-template-columns: 1fr; }
   .creditpill { padding: 0 8px; }
 }
+
+/* Phone menu: the slide-out sidebar must sit ABOVE its dark overlay (it was at z-index 30, under the overlay at 55, so every tap landed on the overlay and just closed the menu) */
+@media (max-width: 900px) {
+  .rail { z-index: 70; height: 100%; height: 100dvh; width: 84px; }
+  .rail__item { width: 72px; }
+  .scrim { z-index: 55; }
+  .filters { z-index: 60; }
+}
