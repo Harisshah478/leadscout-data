@@ -363,3 +363,5 @@ svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; s
 .rules { padding-left: 18px; line-height: 1.7; color: var(--text-2); font-size: 14px; }
 .pos { color: #0a8f4f; font-weight: 600; } .neg { color: #c2410c; font-weight: 600; }
 @media (max-width: 700px) { .creditpill span { display: none; } .topbar__cta { display: none; } }
+
+.bar { height: 10px; border-radius: 99px; background: var(--surface); border: 1px solid var(--border); overflow: hidden; } .bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .4s; }

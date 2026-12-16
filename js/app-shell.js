@@ -21,7 +21,7 @@
   app.innerHTML =
     '<nav class="rail" id="rail" aria-label="Primary">' +
     '<a class="rail__logo" href="index.html" aria-label="LeadScout Data website"><svg viewBox="0 0 24 24"><path d="M6 5 V17 A4 4 0 0 0 10 21 H14"/><path d="M18 5 A3.5 3.5 0 0 1 18 12 L14.5 12 L19.5 19"/></svg></a>' +
-    item("home", "app.html", "home", "Home") + item("people", "find-people.html", "people", "Contacts") + item("companies", "find-companies.html", "companies", "Companies") + item("lists", "lists.html", "lists", "Lists") + item("enrich", "enrich.html", "enrich", "Enrich") + item("credits", "credits.html", "price", "Credits") +
+    item("home", "app.html", "home", "Home") + item("people", "find-people.html", "people", "Contacts") + item("companies", "find-companies.html", "companies", "Companies") + item("lists", "lists.html", "lists", "Lists") + item("enrich", "enrich.html", "enrich", "Enrich") + item("credits", "credits.html", "price", "Billing") +
     '<span class="rail__spacer"></span>' +
     
     '<button class="rail__btn rail__item" id="theme-toggle" type="button" title="Toggle theme" aria-label="Toggle theme">' + ic("sun") + "<span>Theme</span></button>" +

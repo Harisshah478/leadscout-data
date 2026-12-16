@@ -143,7 +143,18 @@
     perRs: CREDITS_PER_RS, costPerNew: COST_PER_NEW,
     balance: function () { var c = store("lsd-credits"); if (c == null) { c = FREE_CREDITS; store("lsd-credits", c); credits.log("Welcome credits (free trial)", FREE_CREDITS, c); } return c; },
     ledger: function () { return store("lsd-ledger") || []; },
-    log: function (note, delta, bal) { var l = credits.ledger(); l.unshift({ t: Date.now(), note: note, delta: delta, balance: bal }); store("lsd-ledger", l.slice(0, 200)); },
+    /* Lifetime totals survive the ledger cap. bought = credits paid for; free = welcome/other; spent = credits used. */
+    totals: function () {
+      var t = store("lsd-credit-totals");
+      if (!t) { t = { bought: 0, free: 0, spent: 0 }; credits.ledger().forEach(function (e) { if (e.delta < 0) t.spent -= e.delta; else if (/^Bought/.test(e.note)) t.bought += e.delta; else t.free += e.delta; }); store("lsd-credit-totals", t); }
+      return t;
+    },
+    log: function (note, delta, bal) {
+      var t = credits.totals(), l = credits.ledger();
+      if (delta < 0) t.spent -= delta; else if (/^Bought/.test(note)) t.bought += delta; else t.free += delta;
+      store("lsd-credit-totals", t);
+      l.unshift({ t: Date.now(), note: note, delta: delta, balance: bal }); store("lsd-ledger", l.slice(0, 500));
+    },
     changed: function () { try { document.dispatchEvent(new CustomEvent("lsd-credits")); } catch (e) {} },
     add: function (n, note) { var b = credits.balance() + n; store("lsd-credits", b); credits.log(note || "Credits added", n, b); credits.changed(); return b; },
     spend: function (n, note) { var b = credits.balance(); if (n > b) return false; b -= n; store("lsd-credits", b); if (n) credits.log(note, -n, b); credits.changed(); return true; },
