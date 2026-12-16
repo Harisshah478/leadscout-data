@@ -56,5 +56,6 @@
     var btn = document.querySelector("header.nav a.btn--primary");
     if (!btn) return;
     btn.textContent = "Open app"; btn.setAttribute("href", "find-people.html");
+    var li = document.querySelector("header.nav a.nav__login"); if (li) { li.textContent = "Account"; li.setAttribute("href", "account.html"); }
   } catch (e) {}
 })();

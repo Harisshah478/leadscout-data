@@ -343,3 +343,23 @@ svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; s
 .vtabs a:hover { color: var(--text); }
 .vtabs a.is-active { background: var(--bg); color: var(--accent); font-weight: 700; box-shadow: 0 1px 3px rgba(16,24,40,.12); }
 @media (max-width: 900px) { .rail { width: 80px; } .vtabs { margin-left: 0; } .pagehead { flex-wrap: wrap; } }
+
+/* Credits */
+.creditpill { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border: 1px solid var(--border); border-radius: 999px; font-size: 13px; color: var(--text-2); background: var(--surface); white-space: nowrap; }
+.creditpill svg { width: 16px; height: 16px; fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linecap: round; }
+.creditpill b { color: var(--text); font-family: "Geist Mono", monospace; }
+.creditpill:hover { border-color: var(--accent); }
+.locked { color: var(--text-2); letter-spacing: .02em; }
+.modal { position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(10,14,20,.5); }
+.modal__box { width: min(440px, 100%); background: var(--bg); color: var(--text); border-radius: 14px; padding: 22px; box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+.modal__box h2 { margin: 0 0 8px; font-size: 18px; }
+.modal__body p, .modal__body ul { margin: 6px 0; color: var(--text-2); font-size: 14px; line-height: 1.5; }
+.modal__body ul { padding-left: 20px; }
+.modal__act { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.packs { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+.pack { display: flex; flex-direction: column; gap: 2px; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); color: var(--text); cursor: pointer; text-align: left; }
+.pack span { font-size: 12px; color: var(--text-2); }
+.pack:hover, .pack.is-on { border-color: var(--accent); background: var(--accent-tint); }
+.rules { padding-left: 18px; line-height: 1.7; color: var(--text-2); font-size: 14px; }
+.pos { color: #0a8f4f; font-weight: 600; } .neg { color: #c2410c; font-weight: 600; }
+@media (max-width: 700px) { .creditpill span { display: none; } .topbar__cta { display: none; } }

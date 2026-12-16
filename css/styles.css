@@ -2884,3 +2884,6 @@ main {
 @media (max-width: 900px) { .nav__login { display: none; } }
 
 .legal-table th, .legal-table td { white-space: normal; }
+
+.nav__login { font-weight: 600; }
+.theme-toggle__label { display: none; }

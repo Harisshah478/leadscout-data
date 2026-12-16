@@ -136,5 +136,68 @@
     },
     download: function (name, text, type) { var b = new Blob([text], { type: type || "text/csv;charset=utf-8" }), a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
   };
+
+  /* ---------------- Credits: Rs 1 = 2 credits, 1 credit per NET NEW record, saved/unlocked records are free ---------------- */
+  var CREDITS_PER_RS = 2, COST_PER_NEW = 1, FREE_CREDITS = 100;
+  var credits = {
+    perRs: CREDITS_PER_RS, costPerNew: COST_PER_NEW,
+    balance: function () { var c = store("lsd-credits"); if (c == null) { c = FREE_CREDITS; store("lsd-credits", c); credits.log("Welcome credits (free trial)", FREE_CREDITS, c); } return c; },
+    ledger: function () { return store("lsd-ledger") || []; },
+    log: function (note, delta, bal) { var l = credits.ledger(); l.unshift({ t: Date.now(), note: note, delta: delta, balance: bal }); store("lsd-ledger", l.slice(0, 200)); },
+    changed: function () { try { document.dispatchEvent(new CustomEvent("lsd-credits")); } catch (e) {} },
+    add: function (n, note) { var b = credits.balance() + n; store("lsd-credits", b); credits.log(note || "Credits added", n, b); credits.changed(); return b; },
+    spend: function (n, note) { var b = credits.balance(); if (n > b) return false; b -= n; store("lsd-credits", b); if (n) credits.log(note, -n, b); credits.changed(); return true; },
+    forRs: function (rs) { return Math.floor(rs * CREDITS_PER_RS); }
+  };
+  /* A vault tracks which records are saved (a list you can view free) and which were ever unlocked (spent). */
+  function makeVault(kind) {
+    var sk = kind === "people" ? "lsd-fp-saved" : "lsd-fc-saved", uk = kind === "people" ? "lsd-fp-spent" : "lsd-fc-spent";
+    var saved = store(sk) || {}, spent = store(uk) || {};
+    Object.keys(saved).forEach(function (id) { spent[id] = spent[id] || saved[id]; });
+    function persist() { store(sk, saved); store(uk, spent); }
+    var noun = kind === "people" ? "contact" : "company";
+    return {
+      saved: saved, spent: spent, noun: noun,
+      netNew: function (ids) { return ids.filter(function (id) { return !spent[id]; }); },
+      /* Save (and unlock) records. Net new ones cost 1 credit each; already-unlocked ones are free. */
+      save: function (ids) {
+        var nn = this.netNew(ids), cost = nn.length * COST_PER_NEW;
+        if (cost > credits.balance()) return { ok: false, need: cost, have: credits.balance() };
+        if (cost) credits.spend(cost, cost + " net new " + noun + (cost === 1 ? "" : "s") + " unlocked");
+        var now = Date.now(); ids.forEach(function (id) { saved[id] = saved[id] || now; spent[id] = spent[id] || now; });
+        persist(); return { ok: true, cost: cost };
+      },
+      unsave: function (id) { delete saved[id]; persist(); }
+    };
+  }
+  function maskVal(key, v) {
+    if (v === "" || v == null) return v;
+    v = String(v);
+    if (key === "email") { var p = v.split("@"); return p[0].charAt(0) + "\u2022\u2022\u2022@" + (p[1] || ""); }
+    if (key === "phone" || key === "coPhone") return v.slice(0, v.length > 8 ? 6 : 3) + " \u2022\u2022\u2022 \u2022\u2022\u2022\u2022";
+    if (key === "liUrl" || key === "coLi" || key === "fb" || key === "tw") return v.split("/")[0] + "/\u2022\u2022\u2022\u2022\u2022\u2022";
+    return v;
+  }
+  /* Small promise-based modal used for spend confirmations and "not enough credits" */
+  function modal(o) {
+    return new Promise(function (resolve) {
+      var wrap = document.createElement("div"); wrap.className = "modal"; wrap.setAttribute("role", "dialog"); wrap.setAttribute("aria-modal", "true"); wrap.setAttribute("aria-label", o.title);
+      wrap.innerHTML = '<div class="modal__box"><h2>' + o.title + "</h2><div class=\"modal__body\">" + o.html + '</div><div class="modal__act">' + o.actions.map(function (a, i) { return '<button type="button" class="btn ' + (a.primary ? "btn--primary" : "btn--ghost") + '" data-i="' + i + '">' + a.label + "</button>"; }).join("") + "</div></div>";
+      function close(v) { wrap.remove(); document.removeEventListener("keydown", esc); resolve(v); }
+      function esc(e) { if (e.key === "Escape") close(null); }
+      wrap.addEventListener("click", function (e) { var b = e.target.closest("[data-i]"); if (b) close(o.actions[+b.getAttribute("data-i")].value); else if (e.target === wrap) close(null); });
+      document.addEventListener("keydown", esc); document.body.appendChild(wrap);
+      var f = wrap.querySelector(".btn--primary") || wrap.querySelector("button"); if (f) f.focus();
+    });
+  }
+  function noCredits(need, have) {
+    return modal({ title: "Not enough credits", html: "<p>This needs <b>" + need + "</b> credit" + (need === 1 ? "" : "s") + " (1 per net new record) and you have <b>" + have + "</b>. Rs 1 buys 2 credits. Records you already saved are always free.</p>", actions: [{ label: "Cancel", value: null }, { label: "Buy credits", primary: true, value: "buy" }] }).then(function (v) { if (v === "buy") location.href = "credits.html"; });
+  }
+  /* Ask before spending: resolves true if the user confirms (or nothing is spent). */
+  function confirmSpend(title, newCount, freeCount, noun, verb) {
+    if (!newCount) return Promise.resolve(true);
+    return modal({ title: title, html: "<p>" + verb + " <b>" + (newCount + freeCount) + "</b> " + noun + (newCount + freeCount === 1 ? "" : "s") + ":</p><ul><li><b>" + newCount + " net new</b> use <b>" + newCount + " credit" + (newCount === 1 ? "" : "s") + "</b></li><li>" + freeCount + " already saved: <b>free</b></li></ul><p>Your balance: " + credits.balance() + " credits.</p>", actions: [{ label: "Cancel", value: false }, { label: "Use " + newCount + " credit" + (newCount === 1 ? "" : "s"), primary: true, value: true }] }).then(function (v) { return !!v; });
+  }
+  LSD.credits = credits; LSD.makeVault = makeVault; LSD.maskVal = maskVal; LSD.modal = modal; LSD.noCredits = noCredits; LSD.confirmSpend = confirmSpend;
   window.LSD = LSD;
 })();

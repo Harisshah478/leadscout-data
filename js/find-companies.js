@@ -25,7 +25,7 @@
 
   function fresh() { var f = {}; FACETS.forEach(function (fc) { fc.parts.forEach(function (p) { f[p.k] = p.t === "multi" ? [] : p.t === "text" ? "" : { t: "", yes: false, no: false }; }); }); return f; }
   var state = { f: fresh(), q: "", scope: "total", page: 1, showAll: false, cols: store("lsd-fc-cols") || DEFAULT_COLS.slice(), open: { industry: true }, selected: {} };
-  var saved = store("lsd-fc-saved") || {}, PAGE = 25;
+  var vault = L.makeVault("companies"), saved = vault.saved, PAGE = 25;
 
   function parts(f) {
     var out = [];
@@ -107,20 +107,21 @@
     if (k === "employees") return esc(Number(v).toLocaleString());
     if (k === "contacts") return v ? '<a class="link" href="find-people.html?company=' + encodeURIComponent(r.name) + '">' + v + " people</a>" : '<span class="mono">0</span>';
     if (v === "" || v == null) return '<span class="mono">None</span>';
+    if (["coLi", "fb", "tw", "coPhone"].indexOf(k) >= 0 && !vault.spent[r.id]) return '<span class="mono locked" title="Save this company (1 credit) to reveal">&#128274; ' + esc(L.maskVal(k, v)) + "</span>";
     if (["website", "coLi", "fb", "tw", "coPhone"].indexOf(k) >= 0) return '<span class="mono">' + esc(v) + "</span>";
     return esc(v);
   }
   function update() {
     badges();
     var base = DATA.filter(matches), cs = base.filter(function (r) { return saved[r.id]; }).length;
-    $("#count-total").textContent = base.length; $("#count-new").textContent = base.length - cs; $("#count-saved").textContent = cs;
+    $("#count-total").textContent = base.length; $("#count-new").textContent = base.filter(function (r) { return !vault.spent[r.id]; }).length; $("#count-saved").textContent = cs;
     $$(".ftab").forEach(function (b) { var on = b.getAttribute("data-scope") === state.scope; b.classList.toggle("is-active", on); b.setAttribute("aria-selected", on); });
     var show = hasAny(); startEl.hidden = show; resultsEl.hidden = !show; if (!show) { renderStart(); return; }
-    var list = state.scope === "saved" ? base.filter(function (r) { return saved[r.id]; }) : state.scope === "new" ? base.filter(function (r) { return !saved[r.id]; }) : base;
+    var list = state.scope === "saved" ? base.filter(function (r) { return saved[r.id]; }) : state.scope === "new" ? base.filter(function (r) { return !vault.spent[r.id]; }) : base;
     var pages = Math.max(1, Math.ceil(list.length / PAGE)); if (state.page > pages) state.page = pages;
     var slice = list.slice((state.page - 1) * PAGE, state.page * PAGE), cols = COLS.filter(function (c) { return state.cols.indexOf(c[0]) >= 0; });
     $("#thead-row").innerHTML = '<th class="col-check"><input type="checkbox" id="check-all" aria-label="Select all on page"></th>' + cols.map(function (c) { return "<th>" + esc(c[1]) + "</th>"; }).join("") + '<th class="col-act">Action</th>';
-    rowsEl.innerHTML = slice.map(function (r) { return '<tr><td class="col-check"><input type="checkbox" data-sel="' + r.id + '"' + (state.selected[r.id] ? " checked" : "") + ' aria-label="Select ' + esc(r.name) + '"></td>' + cols.map(function (c) { return "<td>" + cell(r, c[0]) + "</td>"; }).join("") + '<td class="col-act"><button type="button" class="rowbtn' + (saved[r.id] ? " is-saved" : "") + '" data-save="' + r.id + '">' + (saved[r.id] ? "Saved" : "Save") + "</button></td></tr>"; }).join("");
+    rowsEl.innerHTML = slice.map(function (r) { return '<tr><td class="col-check"><input type="checkbox" data-sel="' + r.id + '"' + (state.selected[r.id] ? " checked" : "") + ' aria-label="Select ' + esc(r.name) + '"></td>' + cols.map(function (c) { return "<td>" + cell(r, c[0]) + "</td>"; }).join("") + '<td class="col-act"><button type="button" class="rowbtn' + (saved[r.id] ? " is-saved" : "") + '" data-save="' + r.id + '">' + (saved[r.id] ? "Saved" : vault.spent[r.id] ? "Save" : "Save &middot; 1 credit") + "</button></td></tr>"; }).join("");
     $("#empty").hidden = list.length > 0; $(".tablewrap").hidden = !list.length; $(".pager").hidden = !list.length;
     $("#results-count").textContent = list.length + " of " + DATA.length + " sample companies"; $("#pageinfo").textContent = "Page " + state.page + " of " + pages;
     $("#prev").disabled = state.page <= 1; $("#next").disabled = state.page >= pages;
@@ -130,10 +131,21 @@
     $("#activechips").innerHTML = chips.join("");
   }
   $("#activechips").addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; if (b.hasAttribute("data-clearq")) { state.q = ""; $("#people-search").value = ""; } else { var k = b.getAttribute("data-clearpart"); state.f[k] = fresh()[k]; renderFacets(); } state.page = 1; update(); });
-  rowsEl.addEventListener("click", function (e) { var b = e.target.closest("[data-save]"); if (!b) return; var id = b.getAttribute("data-save"); if (saved[id]) delete saved[id]; else saved[id] = Date.now(); store("lsd-fc-saved", saved); update(); toast(saved[id] ? "Company saved" : "Removed from saved"); });
+  rowsEl.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-save]"); if (!b) return; var id = +b.getAttribute("data-save");
+    if (saved[id]) { vault.unsave(id); update(); toast("Removed from saved (re-saving is free)"); return; }
+    var r = vault.save([id]); if (!r.ok) { L.noCredits(r.need, r.have); return; }
+    update(); toast(r.cost ? "Saved. 1 credit used, company details unlocked" : "Saved (already unlocked, free)");
+  });
   rowsEl.addEventListener("change", function (e) { var s = e.target.getAttribute("data-sel"); if (!s) return; if (e.target.checked) state.selected[s] = 1; else delete state.selected[s]; update(); });
   $("#thead-row").addEventListener("change", function (e) { if (e.target.id !== "check-all") return; $$("[data-sel]", rowsEl).forEach(function (c) { if (e.target.checked) state.selected[c.getAttribute("data-sel")] = 1; else delete state.selected[c.getAttribute("data-sel")]; }); update(); });
-  $("#save-selected").addEventListener("click", function () { var n = 0; Object.keys(state.selected).forEach(function (id) { saved[id] = Date.now(); n++; }); state.selected = {}; store("lsd-fc-saved", saved); update(); toast(n + " saved"); });
+  $("#save-selected").addEventListener("click", function () {
+    var ids = Object.keys(state.selected).map(Number), nn = vault.netNew(ids).length;
+    L.confirmSpend("Save selected companies", nn, ids.length - nn, "company", "Save").then(function (go) {
+      if (!go) return; var r = vault.save(ids); if (!r.ok) { L.noCredits(r.need, r.have); return; }
+      state.selected = {}; update(); toast(ids.length + " saved, " + r.cost + " credit" + (r.cost === 1 ? "" : "s") + " used");
+    });
+  });
   $("#prev").addEventListener("click", function () { state.page--; update(); });
   $("#next").addEventListener("click", function () { state.page++; update(); });
   $$(".ftab").forEach(function (b) { b.addEventListener("click", function () { state.scope = b.getAttribute("data-scope"); state.page = 1; state.showAll = state.showAll || state.scope !== "total"; update(); }); });
@@ -146,7 +158,14 @@
   document.addEventListener("click", function (e) { if (!colMenu.contains(e.target)) colMenu.hidden = true; });
   $("#col-all").addEventListener("click", function () { state.cols = COLS.map(function (c) { return c[0]; }); store("lsd-fc-cols", state.cols); sync(); update(); });
   $("#col-reset").addEventListener("click", function () { state.cols = DEFAULT_COLS.slice(); store("lsd-fc-cols", state.cols); sync(); update(); });
-  $("#export-csv").addEventListener("click", function () { var list = DATA.filter(matches); L.download("leadscout-sample-companies.csv", L.toCSV(COLS, list)); toast("Exported " + list.length + " sample companies"); });
+  $("#export-csv").addEventListener("click", function () {
+    var base = DATA.filter(matches), list = state.scope === "saved" ? base.filter(function (r) { return saved[r.id]; }) : state.scope === "new" ? base.filter(function (r) { return !vault.spent[r.id]; }) : base;
+    var ids = list.map(function (r) { return r.id; }), nn = vault.netNew(ids).length; if (!list.length) { toast("Nothing to export"); return; }
+    L.confirmSpend("Export companies", nn, ids.length - nn, "company", "Export").then(function (go) {
+      if (!go) return; var r = vault.save(ids); if (!r.ok) { L.noCredits(r.need, r.have); return; }
+      L.download("leadscout-companies.csv", L.toCSV(COLS, list)); update(); toast("Exported " + list.length + " companies. " + r.cost + " credit" + (r.cost === 1 ? "" : "s") + " used, all now saved");
+    });
+  });
 
   function renderStart() {
     var QUICK = { coCountry: ["United States", "Canada", "United Kingdom", "United Arab Emirates", "Pakistan"], industry: ["Information Technology & Services", "Marketing & Advertising", "Retail", "Financial Services"], empBucket: ["1-10", "11-50", "51-200", "201-500"] };

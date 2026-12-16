@@ -15,21 +15,23 @@
   function ic(p) { return '<svg viewBox="0 0 24 24">' + I[p] + "</svg>"; }
   function item(id, href, icon, label) { return '<a class="rail__btn rail__item' + (page === id ? " is-active" : "") + '" href="' + href + '"' + (page === id ? ' aria-current="page"' : "") + ">" + ic(icon) + "<span>" + label + "</span></a>"; }
   var u = L.user();
+  if (!u) { location.replace("login.html?next=" + encodeURIComponent(location.pathname.split("/").pop())); return; }
 
   var app = document.createElement("div"); app.className = "app";
   app.innerHTML =
     '<nav class="rail" id="rail" aria-label="Primary">' +
     '<a class="rail__logo" href="index.html" aria-label="LeadScout Data website"><svg viewBox="0 0 24 24"><path d="M6 5 V17 A4 4 0 0 0 10 21 H14"/><path d="M18 5 A3.5 3.5 0 0 1 18 12 L14.5 12 L19.5 19"/></svg></a>' +
-    item("home", "app.html", "home", "Home") + item("people", "find-people.html", "people", "Contacts") + item("companies", "find-companies.html", "companies", "Companies") + item("lists", "lists.html", "lists", "Lists") + item("enrich", "enrich.html", "enrich", "Enrich") +
+    item("home", "app.html", "home", "Home") + item("people", "find-people.html", "people", "Contacts") + item("companies", "find-companies.html", "companies", "Companies") + item("lists", "lists.html", "lists", "Lists") + item("enrich", "enrich.html", "enrich", "Enrich") + item("credits", "credits.html", "price", "Credits") +
     '<span class="rail__spacer"></span>' +
-    item("pricing", "pricing.html", "price", "Pricing") +
+    
     '<button class="rail__btn rail__item" id="theme-toggle" type="button" title="Toggle theme" aria-label="Toggle theme">' + ic("sun") + "<span>Theme</span></button>" +
     item("account", "account.html", "user", "Account") + item("site", "index.html", "web", "Website") + "</nav>" +
     '<div class="scrim" id="nav-scrim" hidden></div>' +
     '<div class="main"><header class="topbar">' +
     '<button class="icon-btn mobile-only" id="open-nav" type="button" aria-label="Open menu">' + ic("menu") + "</button>" +
     '<form class="gsearch" id="gform" role="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><input id="gsearch" type="search" placeholder="Search people, e.g. directors in Pakistan" autocomplete="off" aria-label="Search people"><kbd>Ctrl K</kbd></form>' +
-    '<a class="btn btn--dark topbar__cta" href="index.html#free-trial">Get 100 free contacts</a>' +
+    '<a class="creditpill" id="creditpill" href="credits.html" title="Credits: 1 per net new record. Saved records are free."><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5h4a1.8 1.8 0 0 1 0 3.6h-3a1.8 1.8 0 0 0 0 3.6h4.2"/></svg><b id="creditbal">0</b><span>credits</span></a>' +
+    '<a class="btn btn--dark topbar__cta" href="credits.html">Buy credits</a>' +
     '<div class="usermenu"><button class="avatar" id="user-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Account menu">' + (u ? esc((u.name || u.email || "U").trim().slice(0, 2).toUpperCase()) : "?") + "</button>" +
     '<div class="flyout flyout--right" id="user-menu" role="menu" hidden>' +
     (u ? '<p class="flyout__title">' + esc(u.email) + '</p><a role="menuitem" href="account.html">Account settings</a><a role="menuitem" href="pricing.html">Pricing and credits</a><a role="menuitem" href="opt-out.html">Data removal request</a><button role="menuitem" id="logout" type="button">Log out</button>'
@@ -46,6 +48,8 @@
     btn.addEventListener("click", function (e) { e.stopPropagation(); var open = box.hidden; closeAll(); box.hidden = !open; btn.setAttribute("aria-expanded", open); });
   }
   function closeAll() { ["user-menu"].forEach(function (id) { var b = document.getElementById(id); if (b) b.hidden = true; }); ["user-btn"].forEach(function (id) { var b = document.getElementById(id); if (b) b.setAttribute("aria-expanded", "false"); }); }
+  function showBal() { var e = document.getElementById("creditbal"); if (e) e.textContent = L.credits.balance().toLocaleString(); }
+  showBal(); document.addEventListener("lsd-credits", showBal); window.addEventListener("storage", showBal);
   menu(document.getElementById("user-btn"), document.getElementById("user-menu"));
   document.addEventListener("click", closeAll);
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") { closeAll(); closeNav(); } if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); document.getElementById("gsearch").focus(); } });

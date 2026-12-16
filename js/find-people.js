@@ -74,7 +74,7 @@
     return f;
   }
   var state = { f: freshFilters(), q: "", scope: "total", page: 1, showAll: false, cols: store("lsd-fp-cols") || DEFAULT_COLS.slice(), selected: {}, open: { titles: true } };
-  var saved = store("lsd-fp-saved") || {};
+  var vault = L.makeVault("people"), saved = vault.saved;
   var PAGE = 25;
 
   function activeParts(f) {
@@ -134,7 +134,7 @@
   }
   function scoped(list) {
     if (state.scope === "saved") return list.filter(function (r) { return saved[r.id]; });
-    if (state.scope === "new") return list.filter(function (r) { return !saved[r.id]; });
+    if (state.scope === "new") return list.filter(function (r) { return !vault.spent[r.id]; });
     return list;
   }
 
@@ -262,6 +262,7 @@
     if (k === "first") return '<div class="person"><i>' + esc(r.first[0] + r.last[0]) + "</i><b>" + esc(r.first) + "</b></div>";
     if (k === "employees") return esc(Number(v).toLocaleString());
     if (v === "" || v == null) return '<span class="mono">None</span>';
+    if ((k === "email" || k === "phone" || k === "liUrl") && !vault.spent[r.id]) return '<span class="mono locked" title="Save this contact (1 credit) to reveal">&#128274; ' + esc(L.maskVal(k, v)) + "</span>";
     if (k === "email" || k === "phone" || k === "liUrl" || k === "website" || k === "coLi" || k === "fb" || k === "tw" || k === "coPhone") return '<span class="mono">' + esc(v) + "</span>";
     return esc(v);
   }
@@ -270,7 +271,7 @@
     refreshBadges();
     var base = filtered();
     var cTotal = base.length, cSaved = base.filter(function (r) { return saved[r.id]; }).length;
-    $("#count-total").textContent = cTotal; $("#count-new").textContent = cTotal - cSaved; $("#count-saved").textContent = cSaved;
+    $("#count-total").textContent = cTotal; $("#count-new").textContent = base.filter(function (r) { return !vault.spent[r.id]; }).length; $("#count-saved").textContent = cSaved;
     $$(".ftab").forEach(function (b) { var on = b.getAttribute("data-scope") === state.scope; b.classList.toggle("is-active", on); b.setAttribute("aria-selected", on); });
 
     var show = hasAny();
@@ -286,7 +287,7 @@
     rowsEl.innerHTML = slice.map(function (r) {
       return '<tr><td class="col-check"><input type="checkbox" data-sel="' + r.id + '"' + (state.selected[r.id] ? " checked" : "") + ' aria-label="Select ' + esc(r.first + " " + r.last) + '"></td>' +
         cols.map(function (c) { return "<td>" + cell(r, c[0]) + "</td>"; }).join("") +
-        '<td class="col-act"><button type="button" class="rowbtn' + (saved[r.id] ? " is-saved" : "") + '" data-save="' + r.id + '">' + (saved[r.id] ? "Saved" : "Save") + "</button></td></tr>";
+        '<td class="col-act"><button type="button" class="rowbtn' + (saved[r.id] ? " is-saved" : "") + '" data-save="' + r.id + '">' + (saved[r.id] ? "Saved" : vault.spent[r.id] ? "Save" : "Save &middot; 1 credit") + "</button></td></tr>";
     }).join("");
     $("#empty").hidden = list.length > 0;
     $(".tablewrap").hidden = list.length === 0; $(".pager").hidden = list.length === 0;
@@ -309,8 +310,11 @@
   });
   rowsEl.addEventListener("click", function (e) {
     var b = e.target.closest("[data-save]"); if (!b) return;
-    var id = b.getAttribute("data-save"); if (saved[id]) delete saved[id]; else saved[id] = Date.now();
-    store("lsd-fp-saved", saved); update(); toast(saved[id] ? "Saved to your list" : "Removed from saved");
+    var id = +b.getAttribute("data-save");
+    if (saved[id]) { vault.unsave(id); update(); toast("Removed from saved (no credits refunded, re-saving is free)"); return; }
+    var r = vault.save([id]);
+    if (!r.ok) { L.noCredits(r.need, r.have); return; }
+    update(); toast(r.cost ? "Saved. 1 credit used, contact details unlocked" : "Saved (already unlocked, free)");
   });
   rowsEl.addEventListener("change", function (e) {
     var s = e.target.getAttribute("data-sel"); if (!s) return;
@@ -322,8 +326,12 @@
     update();
   });
   $("#save-selected").addEventListener("click", function () {
-    var n = 0; Object.keys(state.selected).forEach(function (id) { saved[id] = Date.now(); n++; }); state.selected = {};
-    store("lsd-fp-saved", saved); update(); toast(n + " saved");
+    var ids = Object.keys(state.selected).map(Number), nn = vault.netNew(ids).length;
+    L.confirmSpend("Save selected contacts", nn, ids.length - nn, "contact", "Save").then(function (go) {
+      if (!go) return; var r = vault.save(ids);
+      if (!r.ok) { L.noCredits(r.need, r.have); return; }
+      state.selected = {}; update(); toast(ids.length + " saved, " + r.cost + " credit" + (r.cost === 1 ? "" : "s") + " used");
+    });
   });
   $("#prev").addEventListener("click", function () { state.page--; update(); $("#content").scrollTop = 0; });
   $("#next").addEventListener("click", function () { state.page++; update(); $("#content").scrollTop = 0; });
@@ -349,13 +357,14 @@
 
   /* CSV export: all 27 fields */
   $("#export-csv").addEventListener("click", function () {
-    var list = scoped(filtered());
-    function q(v) { v = String(v == null ? "" : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
-    var lines = [COLS.map(function (c) { return q(c[1]); }).join(",")];
-    list.forEach(function (r) { lines.push(COLS.map(function (c) { return q(r[c[0]]); }).join(",")); });
-    var blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" }), a = document.createElement("a");
-    a.href = URL.createObjectURL(blob); a.download = "leadscout-sample-people.csv"; document.body.appendChild(a); a.click(); a.remove();
-    toast("Exported " + list.length + " sample records with all 27 fields");
+    var list = scoped(filtered()), ids = list.map(function (r) { return r.id; }), nn = vault.netNew(ids).length;
+    if (!list.length) { toast("Nothing to export"); return; }
+    L.confirmSpend("Export contacts", nn, ids.length - nn, "contact", "Export").then(function (go) {
+      if (!go) return; var r = vault.save(ids);
+      if (!r.ok) { L.noCredits(r.need, r.have); return; }
+      L.download("leadscout-contacts.csv", L.toCSV(COLS, list)); update();
+      toast("Exported " + list.length + " contacts with all 27 fields. " + r.cost + " credit" + (r.cost === 1 ? "" : "s") + " used, all now saved");
+    });
   });
 
   /* ------------------------------------------------------------------ */
