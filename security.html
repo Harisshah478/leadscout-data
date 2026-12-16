@@ -88,8 +88,9 @@
 <p>We keep the amount of personal information we hold small, use reputable providers, and limit who can access it.</p>
 <h2>Website and hosting</h2>
 <ul><li>The site is a static website served over HTTPS by Vercel, with security headers configured for the site.</li>
-<li>There is no customer database on the website itself. Form submissions are sent to us through Formspree and arrive by email.</li>
-<li>The Find people demo runs entirely in your browser on fictional records. Its history and saved items stay on your device.</li></ul>
+<li>There is no customer database on the website itself yet. Form submissions are sent to us through Formspree and arrive by email.</li>
+<li>The member area (accounts, credits, lists, saved cards and orders) currently runs in your browser on fictional sample records and is stored only on your device, separately for each account. Passwords are never stored: only a salted PBKDF2-SHA-256 hash is kept. Only the card brand, last four digits, expiry and name are kept; never the full card number or CVC.</li>
+<li>Pages are served with a Content Security Policy, HSTS, clickjacking protection (X-Frame-Options and frame-ancestors) and MIME-sniffing protection. CSV exports are protected against spreadsheet formula injection.</li></ul>
 <h2>Data we deliver</h2>
 <ul><li>Datasets are shared through access-controlled Google Sheets or files sent to the email address you gave us.</li>
 <li>Working files are kept only as long as needed to support the order and replacements, then deleted according to our <a href="privacy.html">retention rules</a>.</li>

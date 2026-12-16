@@ -2931,17 +2931,10 @@ main {
 .nav__login { font-weight: 600; }
 .theme-toggle__label { display: none; }
 
-/* Phones: the header CTA is hidden under 520px, so a signed-in visitor gets an "Open app" link inside the mobile menu instead */
-.nav__mobile-app { display: none !important; }
-@media (max-width: 520px) {
-  .nav__mobile-app { display: flex !important; font-weight: 700; color: var(--accent); }
-}
 
 /* Phone menu: Log in / Account, a clear sign-up action and a labelled theme toggle (they were hidden on small screens) */
-.nav__mobile-signup { display: none; }
 @media (max-width: 900px) {
   .nav__toggle:checked ~ .nav__links .nav__login { display: block; }
-  .nav__links .nav__mobile-signup { display: block; margin: 14px 0 6px; padding: 14px 18px; border-radius: 14px; background: var(--accent); color: #fff; text-align: center; font-weight: 700; font-size: 18px; border-bottom: 0; }
   .nav__links .theme-toggle__label--light { display: inline; }
   .nav__links .theme-toggle__label--dark { display: none; }
   :root[data-theme="dark"] .nav__links .theme-toggle__label--light { display: none; }

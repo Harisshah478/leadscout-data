@@ -91,7 +91,12 @@
 <tr><td><code>lsd-theme</code></td><td>Local storage (essential preference)</td><td>Remembers light or dark theme</td><td>Until you clear it</td></tr>
 <tr><td><code>lsd-consent</code></td><td>Local storage (essential)</td><td>Remembers that you saw this notice</td><td>12 months</td></tr>
 <tr><td><code>ls-preloaded</code></td><td>Session storage (essential)</td><td>Shows the loading animation once per visit</td><td>Until the tab closes</td></tr>
-<tr><td><code>lsd-fp-*</code></td><td>Local storage (feature)</td><td>Find people demo: your recent searches, saved sample people and chosen columns. Stays on your device and is never sent to us.</td><td>Until you clear it</td></tr>
+<tr><td><code>lsd-fp-*</code>, <code>lsd-fc-*</code></td><td>Local storage (feature)</td><td>Find people and Find companies: your recent searches, saved sample records and chosen columns. Stays on your device and is never sent to us.</td><td>Until you clear it or delete your account data</td></tr>
+<tr><td><code>lsd-user</code></td><td>Local storage (essential, member area)</td><td>Keeps you signed in: your name, email and company.</td><td>Until you log out</td></tr>
+<tr><td><code>lsd-users</code></td><td>Local storage (essential, member area)</td><td>Accounts created on this device: name, email, company, marketing choice and a salted hash of the password (never the password itself).</td><td>Until you delete your account data</td></tr>
+<tr><td><code>lsd-u|&lt;email&gt;|…</code></td><td>Local storage (feature, member area)</td><td>Your account's data, kept separately for each account: credits, credit history, saved records, lists, billing details (name, company, email, address, tax number), saved cards (brand, last four digits, expiry and name only) and orders.</td><td>Until you delete it under Account, Privacy and data</td></tr>
+<tr><td><code>lsd-auth-fail</code></td><td>Local storage (essential, security)</td><td>Counts wrong passwords to pause sign-in after five attempts.</td><td>About one minute</td></tr>
+<tr><td><code>lsd-trial-requested</code></td><td>Local storage (feature)</td><td>Remembers that you already sent the free trial form.</td><td>Until you clear it</td></tr>
 </tbody></table>
 <h2>Analytics and performance</h2>
 <p>We use <b>Vercel Web Analytics</b> and <b>Vercel Speed Insights</b> to count page views and measure loading speed. They do not use cookies to track you across sites and do not store personal profiles. See <a href="https://vercel.com/docs/analytics/privacy-policy" rel="noopener">Vercel's documentation</a> for details.</p>
