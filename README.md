@@ -8,10 +8,13 @@ A static landing page for a personal data-extraction / lead-sourcing service. Pu
 index.html           Home (hero, free-trial form, stats, sources, dashboard preview, process, CTA)
 about.html            About
 services.html         Services & pricing
+find-people.html      App-style people finder: 18 filters covering all 27 data fields, smart search, saved people, column picker, CSV export (400 fictional sample records)
 industries.html       Category directory — 37 main software categories, click through to 474 subcategories
 portfolio.html        Samples (illustrative example datasets)
 contact.html          Contact
-css/styles.css        All styling (shared across every page)
+css/styles.css        All styling (shared across every marketing page)
+css/app.css           Styling for find-people.html only (standalone app shell)
+js/find-people.js     Sample data, filter engine and UI for find-people.html
 js/animations.js      Scroll-reveal, entrance animation, stat count-up, cursor glow (vanilla JS, no dependencies)
 assets/favicon.svg    Site favicon
 robots.txt            Crawler rules + sitemap reference
