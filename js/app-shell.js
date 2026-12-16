@@ -24,7 +24,6 @@
     item("home", "app.html", "home", "Home") + item("people", "find-people.html", "people", "Contacts") + item("companies", "find-companies.html", "companies", "Companies") + item("lists", "lists.html", "lists", "Lists") + item("enrich", "enrich.html", "enrich", "Enrich") + item("credits", "credits.html", "price", "Billing") +
     '<span class="rail__spacer"></span>' +
     
-    '<button class="rail__btn rail__item" id="theme-toggle" type="button" title="Toggle theme" aria-label="Toggle theme">' + ic("sun") + "<span>Theme</span></button>" +
     item("account", "account.html", "user", "Account") + item("site", "index.html", "web", "Website") + "</nav>" +
     '<div class="scrim" id="nav-scrim" hidden></div>' +
     '<div class="main"><header class="topbar">' +
@@ -32,6 +31,7 @@
     '<form class="gsearch" id="gform" role="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><input id="gsearch" type="search" placeholder="Search people, e.g. directors in Pakistan" autocomplete="off" aria-label="Search people"><kbd>Ctrl K</kbd></form>' +
     '<a class="creditpill" id="creditpill" href="checkout.html" title="Credits: 1 per net new record. Saved records are free."><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5h4a1.8 1.8 0 0 1 0 3.6h-3a1.8 1.8 0 0 0 0 3.6h4.2"/></svg><b id="creditbal">0</b><span>credits</span></a>' +
     '<a class="btn btn--dark topbar__cta" href="checkout.html">Buy credits</a>' +
+    '<button class="icon-btn theme-btn" id="theme-toggle" type="button" title="Switch theme" aria-label="Switch theme"><svg class="theme-btn__moon" viewBox="0 0 24 24"><path d="M20.5 14.5A8.38 8.38 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg><svg class="theme-btn__sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4l1.4-1.4M17 7l1.4-1.4"/></svg></button>' +
     '<div class="usermenu"><button class="avatar" id="user-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Account menu">' + (u ? esc((u.name || u.email || "U").trim().slice(0, 2).toUpperCase()) : "?") + "</button>" +
     '<div class="flyout flyout--right" id="user-menu" role="menu" hidden>' +
     (u ? '<p class="flyout__title">' + esc(u.email) + '</p><a role="menuitem" href="account.html">Account settings</a><a role="menuitem" href="pricing.html">Pricing and credits</a><a role="menuitem" href="opt-out.html">Data removal request</a><button role="menuitem" id="logout" type="button">Log out</button>'
