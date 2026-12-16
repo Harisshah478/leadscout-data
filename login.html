@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Log in | LeadScout Data</title>
+<meta name="description" content="Log in to your LeadScout Data workspace.">
+<meta name="robots" content="noindex,follow">
+<link rel="canonical" href="https://leadscout-data.vercel.app/login.html">
+<meta name="theme-color" content="#ffffff">
+<script>
+  (function () { try { var s = localStorage.getItem("lsd-theme"); var t = s || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); document.documentElement.setAttribute("data-theme", t); } catch (e) {} })();
+</script>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Fustat:wght@800&amp;family=Geist+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body class="authpage">
+<div class="authcard">
+  <a class="brandrow" href="index.html" aria-label="LeadScout Data home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M6 5 V17 A4 4 0 0 0 10 21 H14"/><path d="M18 5 A3.5 3.5 0 0 1 18 12 L14.5 12 L19.5 19"/></svg>LeadScout <b>Data</b></a>
+  <h1>Welcome back</h1><p class="sub">Log in to find people and companies and manage your lists.</p>
+  <div id="msg"></div>
+  <form class="form" id="form" novalidate data-mode="login">
+    <label class="lbl">Work email<input class="field" id="email" name="email" type="email" autocomplete="email" required></label>
+    <label class="lbl">Password<span class="pw"><input class="field" id="pass" name="password" type="password" autocomplete="current-password" minlength="8" required><button type="button" id="showpw" aria-label="Show password">Show</button></span></label>
+    <div style="display:flex;justify-content:space-between;font-size:13px"><label class="chk"><input type="checkbox" id="remember" checked><span>Keep me signed in</span></label><a href="forgot.html" style="color:var(--accent)">Forgot password?</a></div>
+    <button class="btn btn--primary" type="submit">Log in</button>
+  </form>
+  <p class="alt">New here? <a href="signup.html">Create an account</a></p>
+  <p class="demo">Demo member area: accounts are stored only in this browser and no password is sent anywhere. <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></p>
+</div>
+<script src="js/consent.js" defer></script>
+<script src="js/sample-data.js"></script>
+<script src="js/auth.js"></script>
+</body>
+</html>

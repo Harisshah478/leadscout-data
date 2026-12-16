@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Find Companies | LeadScout Data</title>
+<meta name="description" content="Search and filter B2B companies by industry, size, location, website and social links using the LeadScout Data company finder (illustrative sample records).">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://leadscout-data.vercel.app/find-companies.html">
+<meta name="theme-color" content="#ffffff">
+<script>
+  (function () { try { var s = localStorage.getItem("lsd-theme"); var t = s || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); document.documentElement.setAttribute("data-theme", t); } catch (e) {} })();
+</script>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Fustat:wght@800&amp;family=Geist+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body data-page="companies">
+<main class="appmain appmain--tool" id="appmain">
+<div class="pagehead"><h1>Find companies</h1><span class="pill" title="Records on this page are fictional examples">Illustrative sample data</span></div>
+<div class="toolbar">
+  <div class="toolbar__left">
+    <button class="tbtn mobile-only" id="open-filters-bar" type="button"><svg viewBox="0 0 24 24"><path d="M4 7h16M7 12h10M10 17h4"/></svg>Filters</button>
+    <button class="tbtn" id="toggle-filters" type="button" aria-expanded="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M7 12h10M10 17h4"/></svg><span id="toggle-filters-label">Hide filters</span></button>
+    <label class="tsearch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><input id="people-search" type="search" placeholder="Search companies" autocomplete="off"></label>
+  </div>
+  <div class="toolbar__right"><a class="tbtn" href="find-people.html">Find people</a><a class="tbtn" href="contact.html">Request a list</a></div>
+</div>
+<div class="body">
+  <aside class="filters" id="filters" aria-label="Filters">
+    <div class="filters__tabs" role="tablist" aria-label="Result scope">
+      <button class="ftab is-active" role="tab" data-scope="total" aria-selected="true"><span>Total</span><b id="count-total">0</b></button>
+      <button class="ftab" role="tab" data-scope="new" aria-selected="false"><span>Net new</span><b id="count-new">0</b></button>
+      <button class="ftab" role="tab" data-scope="saved" aria-selected="false"><span>Saved</span><b id="count-saved">0</b></button>
+    </div>
+    <div class="filters__list" id="facets"></div>
+    <div class="filters__foot"><button class="link" id="clear-all" type="button">Clear all</button><button class="tbtn tbtn--sm mobile-only" id="close-drawer" type="button">Close</button><button class="tbtn tbtn--sm" id="view-all-fields" type="button">Expand all 13 fields</button></div>
+  </aside>
+  <div class="scrim" id="scrim" hidden></div>
+  <section class="content" id="content">
+    <div class="start" id="start"><div class="start__inner">
+      <h2>Find the companies you want to sell to</h2>
+      <p class="hint">Every filter on the left maps to one of the 13 company data fields. Pick a quick filter below, or <button class="link" id="browse-all" type="button">browse all sample companies</button>.</p>
+      <div class="card"><h3>Quick filters</h3><div class="quick">
+        <div><h4>Locations</h4><div class="chips" data-quick="countries"></div></div>
+        <div><h4>Company size</h4><div class="chips" data-quick="size"></div></div>
+        <div style="grid-column:1/-1"><h4>Industry</h4><div class="chips" data-quick="industries"></div></div>
+      </div></div>
+    </div></div>
+    <div class="results" id="results" hidden>
+      <div class="results__bar"><div class="activechips" id="activechips" aria-label="Active filters"></div>
+        <div class="results__actions"><div class="colwrap"><button class="tbtn tbtn--sm" id="col-btn" type="button" aria-haspopup="true">Columns</button><div class="colmenu" id="col-menu" hidden></div></div>
+        <span class="results__count" id="results-count"></span><button class="tbtn tbtn--sm" id="save-selected" type="button" disabled>Save selected</button><button class="tbtn tbtn--sm" id="export-csv" type="button">Export CSV</button></div></div>
+      <div class="tablewrap"><table class="table"><thead><tr id="thead-row"></tr></thead><tbody id="rows"></tbody></table></div>
+      <div class="pager"><button class="tbtn tbtn--sm" id="prev" type="button">Previous</button><span id="pageinfo"></span><button class="tbtn tbtn--sm" id="next" type="button">Next</button></div>
+      <div class="empty" id="empty" hidden><h3>No sample companies match these filters</h3><p>Loosen a filter, or tell us what you need and we will build the list for you.</p><a class="btn btn--dark" href="index.html#free-trial">Get 100 free contacts</a></div>
+      <aside class="cta"><div><h3>Want the real list for these filters?</h3><p>Sample records are fictional. Send us your filters and we deliver a verified dataset in CSV, Excel or Google Sheets in 1 to 2 days, at Rs 1 per contact.</p></div><a class="btn btn--primary" href="index.html#free-trial">Get 100 free contacts</a></aside>
+    </div>
+  </section>
+</div>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<script src="js/consent.js" defer></script>
+<script src="js/sample-data.js"></script>
+<script src="js/app-shell.js"></script>
+<script src="js/find-companies.js"></script>
+</body>
+</html>

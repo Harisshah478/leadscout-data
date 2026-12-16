@@ -36,15 +36,16 @@
         return res.json().catch(function () { return {}; }).then(function (data) {
           if (res.ok) {
             form.reset();
-            show("success", "Thanks, your request is in. We'll email your free contacts within 1 to 2 business days.");
+            try { localStorage.setItem("lsd-trial-requested", "1"); } catch (e) {}
+            show("success", form.getAttribute("data-success") || "Thanks, your request is in. We'll email your free contacts within 1 to 2 business days.");
           } else {
             var detail = data && data.errors && data.errors.length ? data.errors[0].message : "";
-            show("error", "We couldn't send your request" + (detail ? " (" + detail + ")" : "") + ". Please try again, or email us at harisshah478@gmail.com.");
+            show("error", "We couldn't send your request" + (detail ? " (" + detail + ")" : "") + ". Please try again, or email us at leadscoutdata@gmail.com.");
           }
         });
       })
       .catch(function () {
-        show("error", "We couldn't reach the server. Check your connection and try again, or email us at harisshah478@gmail.com.");
+        show("error", "We couldn't reach the server. Check your connection and try again, or email us at leadscoutdata@gmail.com.");
       })
       .then(function () {
         button.disabled = false;
