@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Data Enrichment | LeadScout Data</title>
+<meta name="description" content="Upload a CSV of contacts or companies and request the missing LeadScout Data fields, with an instant cost estimate.">
+<meta name="robots" content="noindex,follow">
+<link rel="canonical" href="https://leadscout-data.vercel.app/enrich.html">
+<meta name="theme-color" content="#ffffff">
+<script>
+  (function () { try { var s = localStorage.getItem("lsd-theme"); var t = s || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); document.documentElement.setAttribute("data-theme", t); } catch (e) {} })();
+</script>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Fustat:wght@800&amp;family=Geist+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body data-page="enrich">
+<main class="appmain" id="appmain"><div class="wrap">
+  <h1>Data enrichment</h1><p class="lede">Upload a CSV with emails, names or company websites and choose which of the 27 fields you want added. Your file is read in your browser; only the summary below is sent when you submit.</p>
+  <div class="steps" id="steps"><span class="is-active">1 Upload</span><span>2 Match columns</span><span>3 Choose fields</span><span>4 Review and request</span></div>
+  <div class="panel" id="s1"><h2>1. Upload your CSV</h2>
+    <div class="drop" id="drop"><p style="margin:0 0 10px"><b>Drag a CSV here</b> or choose a file (up to 5 MB, first row must be headers)</p><input type="file" id="file" accept=".csv,text/csv" aria-label="Choose CSV file"> <button class="btn btn--ghost" id="sample" type="button">Download a template</button></div>
+    <p class="note" style="margin-top:10px">Only upload data you have the right to use. See our <a href="acceptable-use.html">Acceptable Use Policy</a>.</p><div id="err"></div></div>
+  <div class="panel" id="s2" hidden><h2>2. Match your columns</h2><p class="note">Tell us which columns identify each row. At least one is needed.</p><div class="form" id="map"></div><h3 style="margin:16px 0 6px;font-size:13px">Preview (first 5 rows)</h3><div class="scroll"><table class="mini" id="preview"></table></div><p style="margin-top:12px"><button class="btn btn--primary" id="to3" type="button">Continue</button></p></div>
+  <div class="panel" id="s3" hidden><h2>3. Choose fields to add</h2><div class="fieldgrid" id="fields"></div><p style="margin-top:12px"><button class="btn btn--ghost" id="all" type="button">Select all 27</button> <button class="btn btn--ghost" id="none" type="button">Clear</button> <button class="btn btn--primary" id="to4" type="button">Continue</button></p></div>
+  <div class="panel" id="s4" hidden><h2>4. Review and request</h2>
+    <div class="est"><div><b id="e-rows">0</b><span>rows</span></div><div><b id="e-fields">0</b><span>fields</span></div><div><b id="e-cost">Rs 0</b><span>estimated at Rs 1 per contact</span></div></div>
+    <form class="form trial-form" id="req" action="https://formspree.io/f/mwlkyaoe" method="POST" data-success="Thanks, your enrichment request is in. We will reply by email with a firm quote and next steps.">
+      <input type="hidden" name="form_type" value="enrichment-request"><input type="hidden" name="rows" id="f-rows"><input type="hidden" name="fields" id="f-fields"><input type="hidden" name="match_columns" id="f-match">
+      <input class="field" type="text" name="name" placeholder="Full name" aria-label="Full name" required><input class="field" type="email" name="email" placeholder="Work email" aria-label="Work email" required>
+      <textarea class="field" name="notes" rows="3" placeholder="Anything we should know (target countries, deadline)" aria-label="Notes"></textarea>
+      <label class="chk"><input type="checkbox" name="consent" value="agreed" required><span>I have the right to share this data for enrichment, and I agree to the <a href="privacy.html">Privacy Policy</a> and <a href="terms.html">Terms</a>. We will email you to arrange the file transfer; no file is uploaded from this page.</span></label>
+      <button class="btn btn--primary" type="submit">Request enrichment quote</button></form>
+    <p class="note">The estimate is indicative. The firm quote depends on match rate, fields and volume.</p></div>
+</div></main>
+<script src="js/consent.js" defer></script>
+<script src="js/sample-data.js"></script>
+<script src="js/app-shell.js"></script>
+<script src="js/enrich.js"></script>
+<script src="js/trial-form.js"></script>
+</body>
+</html>

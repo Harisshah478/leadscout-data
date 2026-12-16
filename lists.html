@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lists | LeadScout Data</title>
+<meta name="description" content="Organise saved people and companies into lists and export them as CSV.">
+<meta name="robots" content="noindex,follow">
+<link rel="canonical" href="https://leadscout-data.vercel.app/lists.html">
+<meta name="theme-color" content="#ffffff">
+<script>
+  (function () { try { var s = localStorage.getItem("lsd-theme"); var t = s || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); document.documentElement.setAttribute("data-theme", t); } catch (e) {} })();
+</script>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Fustat:wght@800&amp;family=Geist+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body data-page="lists">
+<main class="appmain" id="appmain"><div class="wrap">
+  <h1>Lists</h1><p class="lede">Group people you saved into lists, rename them and export to CSV. Lists live in this browser.</p>
+  <div class="split">
+    <div class="panel"><h2>Your lists</h2><div class="listnav" id="listnav"></div>
+      <form class="form" id="newlist" style="margin-top:12px"><input class="field" id="newname" type="text" maxlength="60" placeholder="New list name" aria-label="New list name" required><button class="btn btn--primary" type="submit">Create list</button></form></div>
+    <div class="panel" id="detail"></div>
+  </div>
+</div></main>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<script src="js/consent.js" defer></script>
+<script src="js/sample-data.js"></script>
+<script src="js/app-shell.js"></script>
+<script src="js/lists.js"></script>
+</body>
+</html>

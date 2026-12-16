@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Project report: validation, operations and branding | LeadScout Data</title>
+<meta name="description" content="Full project report for LeadScout Data: product validation, sourcing and operations plan, and brand identity, with a requirement checklist for all three course assignments.">
+<link rel="canonical" href="https://leadscout-data.vercel.app/project.html">
+<meta name="theme-color" content="#ffffff">
+<script>
+  (function () {
+    try {
+      var stored = localStorage.getItem("lsd-theme");
+      var theme = stored || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      document.documentElement.setAttribute("data-theme", theme);
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute("content", theme === "dark" ? "#0a0e14" : "#ffffff");
+    } catch (e) {}
+  })();
+</script>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="LeadScout Data">
+<meta property="og:title" content="Project report: validation, operations and branding | LeadScout Data">
+<meta property="og:description" content="Full project report for LeadScout Data: product validation, sourcing and operations plan, and brand identity, with a requirement checklist for all three course assignments.">
+<meta property="og:url" content="https://leadscout-data.vercel.app/project.html">
+<meta property="og:image" content="https://leadscout-data.vercel.app/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Project report: validation, operations and branding | LeadScout Data">
+<meta name="twitter:description" content="Full project report for LeadScout Data: product validation, sourcing and operations plan, and brand identity, with a requirement checklist for all three course assignments.">
+<meta name="twitter:image" content="https://leadscout-data.vercel.app/assets/og-image.png">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Outfit:wght@500;600;700;800&amp;family=Fustat:wght@800&amp;family=Geist+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/doc.css">
+<meta name="robots" content="noindex, follow">
+
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "Project report: validation, operations and branding", "url": "https://leadscout-data.vercel.app/project.html", "isPartOf": {"@type": "WebSite", "name": "LeadScout Data", "url": "https://leadscout-data.vercel.app/"}}</script>
+<script src="js/preloader.js"></script>
+</head>
+<body>
+
+  <header class="nav">
+    <div class="container nav__inner">
+      <a href="index.html" class="brand">
+        <svg class="icon icon--lg" viewBox="0 0 24 24"><path d="M6 5 V17 A4 4 0 0 0 10 21 H14"/><path d="M18 5 A3.5 3.5 0 0 1 18 12 L14.5 12 L19.5 19"/></svg>
+        <span>LeadScout <span class="brand__sub">Data</span></span>
+      </a>
+      <input type="checkbox" id="nav-toggle" class="nav__toggle">
+      <label for="nav-toggle" class="nav__burger" aria-label="Toggle menu">
+        <svg class="icon-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        <svg class="icon-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </label>
+      <nav class="nav__links">
+        <a href="index.html">Home</a>
+        <a href="about.html">About</a>
+        <a href="services.html">Services</a>
+        <a href="pricing.html">Pricing</a>
+        <a href="industries.html">Categories</a>
+        <a href="portfolio.html">Samples</a>
+        <a href="contact.html">Contact</a>
+        <a href="login.html" class="nav__login">Log in</a>
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false" aria-label="Switch to dark theme">
+          <svg class="theme-toggle__icon theme-toggle__icon--sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M3 12h2M19 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+          <svg class="theme-toggle__icon theme-toggle__icon--moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.38 8.38 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
+          <span class="theme-toggle__label theme-toggle__label--light">Light</span>
+          <span class="theme-toggle__label theme-toggle__label--dark">Dark</span>
+        </button>
+      </nav>
+      <a href="index.html#free-trial" class="btn btn--primary btn--sm">Get Free Trial</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="page-hero">
+      <div class="container">
+        <div class="page-hero__inner">
+          <span class="eyebrow">Project report</span>
+          <h1>LeadScout Data project report</h1>
+          <p>Product validation, sourcing and operations, and branding for the LeadScout Data service, with a checklist that maps every assignment requirement to a section.</p>
+        </div>
+      </div>
+    </section>
+<section class="section doc-wrap"><div class="container doc-layout">
+<aside class="doc-toc" aria-label="Contents"><p class="doc-toc__title">Contents</p><ol><li><a href="#a1">Assignment 1: Discovery and validation</a><ul><li><a href="#a1-A">A. Product idea overview</a></li><li><a href="#a1-B">B. Demand validation</a></li><li><a href="#a1-C">C. Competitor and ads analysis</a></li><li><a href="#a1-D">D. Marketplace validation</a></li><li><a href="#a1-E">E. Profitability estimate</a></li><li><a href="#a1-F">F. Final decision</a></li></ul></li><li><a href="#a2">Assignment 2: Sourcing and operations</a><ul><li><a href="#a2-1">Part 1. Service overview</a></li><li><a href="#a2-2">Part 2. Sourcing strategy</a></li><li><a href="#a2-3">Part 3. Operations plan</a></li><li><a href="#a2-4">Part 4. Risk analysis</a></li></ul></li><li><a href="#a3">Assignment 3: Branding and digital presence</a><ul><li><a href="#a3-1">Part 1. Brand identity</a></li><li><a href="#a3-2">Part 2. Brand positioning</a></li><li><a href="#a3-3">Part 3. UI/UX and development</a></li><li><a href="#a3-4">Part 4. Branding justification</a></li></ul></li><li><a href="#checklist">Requirement checklist</a></li></ol>
+<p class="doc-toc__note">Yellow fields and dashed boxes are evidence only the project owner can capture from their own Google, Meta, TikTok and Fiverr sessions. Nothing here is invented.</p></aside>
+<div class="doc-body">
+<div class="doc-intro"><p><b>About this page.</b> This is the full project report for LeadScout Data. It answers the three course assignments (discovery and validation, sourcing and operations, branding) using the live website as the real project. Figures that appear on the site (Rs 1 per contact, 27 data fields, 1 to 2 day turnaround, 100 free contacts) are quoted from it. Cost figures are labelled assumptions.</p></div>
+
+<section id="a1" class="doc-part"><span class="doc-part__tag">Assignment 1</span><h2>Product and service discovery and validation</h2>
+<p class="doc-lede">Objective: identify and validate one product or service idea using structured research and real market data, with one primary idea, one backup idea, and a data-driven final choice.</p>
+
+<h3 id="a1-A">A. Product idea overview</h3>
+<div class="doc-scroll"><table class="doc-table">
+<tr><th>Primary idea</th><td><b>LeadScout Data</b>: custom, verified B2B contact lists with up to 27 data fields per record, delivered as CSV, Excel or Google Sheets in 1 to 2 days at a flat Rs 1 per contact. Live at leadscout-data.vercel.app.</td></tr>
+<tr><th>Category</th><td>Service (B2B data and lead generation). The niche is business contact data lists built to a buyer's exact industry, location, job title and company size, not a generic product.</td></tr>
+<tr><th>Target market</th><td>International: B2B sales teams, agencies and software vendors in the US, UK, UAE, Canada and Australia. Local: Pakistani agencies and software houses that sell abroad.</td></tr>
+<tr><th>Problem it solves</th><td>Finding the right prospects is harder than contacting them. Contact data is scattered across Google Maps, LinkedIn and sales intelligence tools, and subscriptions or messy exports waste a sales team's time. LeadScout delivers a clean, deduplicated list around the buyer's exact brief.</td></tr>
+<tr><th>Backup idea</th><td><b>Managed LinkedIn outreach for B2B software vendors</b>: a done-for-you prospecting and connection message service, already listed on the <a href="services.html">Services page</a>, sold per campaign.</td></tr>
+</table></div>
+
+<h4>Validation tools (at least 4 of 6 required)</h4>
+<div class="doc-scroll"><table class="doc-table"><thead><tr><th>Tool</th><th>Used for</th><th>Where the proof sits</th></tr></thead><tbody>
+<tr><td>Google Trends</td><td>Demand direction for the primary and backup idea</td><td><a href="#a1-B">Section B</a></td></tr>
+<tr><td>Google Keyword Planner</td><td>Monthly volume, top 3 keywords, competition</td><td><a href="#a1-B">Section B</a></td></tr>
+<tr><td>Facebook Ads Library</td><td>Two or more running competitor ads</td><td><a href="#a1-C">Section C</a></td></tr>
+<tr><td>TikTok</td><td>Hashtags, views and likes on lead generation content</td><td><a href="#a1-C">Section C</a></td></tr>
+<tr><td>Fiverr or Upwork (service marketplaces)</td><td>Competitor prices, reviews, complaints</td><td><a href="#a1-D">Section D</a></td></tr>
+</tbody></table></div>
+<p class="doc-note">Amazon and Daraz are for physical products, so they are not used for this service. The brief allows any four of the six tools, and this project plans four research tools plus a service marketplace search.</p>
+
+<h3 id="a1-B">B. Demand validation</h3>
+<h4>1. Trend analysis (Google Trends)</h4>
+<figure class="doc-fig"><img src="assets/evidence/google-trends.png" alt="Google Trends chart for B2B lead list search terms" onerror="var d=document.createElement('div');d.className='doc-slot';d.innerHTML='<b>Evidence needed</b>Google Trends chart for terms like buy leads list, B2B email list and lead generation data (worldwide, past 5 years).<br>Save your screenshot as <code>assets/evidence/google-trends.png</code> and this box is replaced by it.';this.replaceWith(d)"><figcaption>Google Trends: primary idea search terms.</figcaption></figure>
+<div class="doc-scroll"><table class="doc-table"><tr><th>Demand is</th><td><span class="doc-fill">Increasing, Stable or Declining: choose from the chart</span></td></tr>
+<tr><th>Explanation</th><td><span class="doc-fill">one or two sentences describing the shape of the line, peaks and the last 12 months</span></td></tr></table></div>
+<h4>2. Keyword demand (Google Keyword Planner)</h4>
+<figure class="doc-fig"><img src="assets/evidence/keyword-planner.png" alt="Google Keyword Planner results table" onerror="var d=document.createElement('div');d.className='doc-slot';d.innerHTML='<b>Evidence needed</b>Keyword Planner results for your seed keywords.<br>Save your screenshot as <code>assets/evidence/keyword-planner.png</code> and this box is replaced by it.';this.replaceWith(d)"><figcaption>Google Keyword Planner: average monthly searches and competition.</figcaption></figure>
+<div class="doc-scroll"><table class="doc-table"><thead><tr><th>Top keyword</th><th>Average monthly searches</th><th>Competition level</th></tr></thead><tbody>
+<tr><td><span class="doc-fill">keyword 1</span></td><td><span class="doc-fill">volume</span></td><td><span class="doc-fill">low, medium or high</span></td></tr>
+<tr><td><span class="doc-fill">keyword 2</span></td><td><span class="doc-fill">volume</span></td><td><span class="doc-fill">low, medium or high</span></td></tr>
+<tr><td><span class="doc-fill">keyword 3</span></td><td><span class="doc-fill">volume</span></td><td><span class="doc-fill">low, medium or high</span></td></tr></tbody></table></div>
+
+<h4>Backup idea validation (same tools)</h4>
+<p>The brief asks for both ideas to be validated. Repeat the two checks above for "LinkedIn outreach service" and related terms.</p>
+<div class="doc-grid2"><figure class="doc-fig"><img src="assets/evidence/trends-backup.png" alt="Google Trends chart for LinkedIn outreach service terms" onerror="var d=document.createElement('div');d.className='doc-slot';d.innerHTML='<b>Evidence needed</b>Google Trends chart for the backup idea terms.<br>Save your screenshot as <code>assets/evidence/trends-backup.png</code> and this box is replaced by it.';this.replaceWith(d)"><figcaption>Google Trends: backup idea.</figcaption></figure><figure class="doc-fig"><img src="assets/evidence/keyword-backup.png" alt="Keyword Planner table for LinkedIn outreach terms" onerror="var d=document.createElement('div');d.className='doc-slot';d.innerHTML='<b>Evidence needed</b>Keyword Planner results for the backup idea terms.<br>Save your screenshot as <code>assets/evidence/keyword-backup.png</code> and this box is replaced by it.';this.replaceWith(d)"><figcaption>Keyword Planner: backup idea.</figcaption></figure></div>
+
+<h3 id="a1-C">C. Competitor and ads analysis</h3>
+<h4>1. Ads validation (Facebook Ads Library)</h4>
+<div class="doc-grid2"><figure class="doc-fig"><img src="assets/evidence/ads-library-1.png" alt="Facebook Ads Library competitor ad number 1" onerror="var d=document.createElement('div');d.className='doc-slot';d.innerHTML='<b>Evidence needed</b>A running competitor ad for B2B lead lists or lead generation, showing its start date.<br>Save your screenshot as <code>assets/evidence/ads-library-1.png</code> and this box is replaced by it.';this.replaceWith(d)"><figcaption>Running ad 1.</figcaption></figure><figure class="doc-fig"><img src="assets/evidence/ads-library-2.png" alt="Facebook Ads Library competitor ad number 2" onerror="var d=document.createElement('div');d.className='doc-slot';d.innerHTML='<b>Evidence needed</b>A second running competitor ad.<br>Save your screenshot as <code>assets/evidence/ads-library-2.png</code> and this box is replaced by it.';this.replaceWith(d)"><figcaption>Running ad 2.</figcaption></figure></div>
+<div class="doc-scroll"><table class="doc-table"><thead><tr><th>Ad</th><th>Advertiser</th><th>Offer</th><th>Creative type</th><th>Engagement indicators</th></tr></thead><tbody>
+<tr><td>1</td><td><span class="doc-fill">advertiser name</span></td><td><span class="doc-fill">for example a free sample list</span></td><td><span class="doc-fill">video or image</span></td><td><span class="doc-fill">start date, number of variations</span></td></tr>
+<tr><td>2</td><td><span class="doc-fill">advertiser name</span></td><td><span class="doc-fill">offer</span></td><td><span class="doc-fill">video or image</span></td><td><span class="doc-fill">start date, number of variations</span></td></tr></tbody></table></div>
+<h4>2. Social trend check (TikTok)</h4>
+<figure class="doc-fig"><img src="assets/evidence/tiktok-hashtags.png" alt="TikTok hashtag page showing view counts" onerror="var d=document.createElement('div');d.className='doc-slot';d.innerHTML='<b>Evidence needed</b>TikTok hashtag page with the view count visible, for example for lead generation or B2B sales hashtags.<br>Save your screenshot as <code>assets/evidence/tiktok-hashtags.png</code> and this box is replaced by it.';this.replaceWith(d)"><figcaption>TikTok hashtag results.</figcaption></figure>
+<div class="doc-scroll"><table class="doc-table"><tr><th>Is it trending?</th><td><span class="doc-fill">yes or no, with the reason</span></td></tr>
+<tr><th>Hashtag examples</th><td><span class="doc-fill">hashtags you confirmed on TikTok</span></td></tr>
+<tr><th>Engagement proof</th><td><span class="doc-fill">views and likes on the top videos</span></td></tr></table></div>
+
+<h3 id="a1-D">D. Marketplace validation (service: Fiverr or Upwork)</h3>
+<p>Search for "B2B lead generation list", "LinkedIn lead list" and "email list building".</p>
+<figure class="doc-fig"><img src="assets/evidence/fiverr-search.png" alt="Fiverr search results for B2B lead generation" onerror="var d=document.createElement('div');d.className='doc-slot';d.innerHTML='<b>Evidence needed</b>Fiverr or Upwork search results showing at least three competitor gigs with prices and review counts.<br>Save your screenshot as <code>assets/evidence/fiverr-search.png</code> and this box is replaced by it.';this.replaceWith(d)"><figcaption>Marketplace search results.</figcaption></figure>
+<div class="doc-scroll"><table class="doc-table"><thead><tr><th>Competitor</th><th>Price range and pricing model</th><th>Number of reviews</th><th>Strengths</th><th>Customer complaints</th></tr></thead><tbody>
+<tr><td><span class="doc-fill">seller 1</span></td><td><span class="doc-fill">price</span></td><td><span class="doc-fill">reviews</span></td><td><span class="doc-fill">strengths</span></td><td><span class="doc-fill">from 1 to 3 star reviews</span></td></tr>
+<tr><td><span class="doc-fill">seller 2</span></td><td><span class="doc-fill">price</span></td><td><span class="doc-fill">reviews</span></td><td><span class="doc-fill">strengths</span></td><td><span class="doc-fill">complaints</span></td></tr>
+<tr><td><span class="doc-fill">seller 3</span></td><td><span class="doc-fill">price</span></td><td><span class="doc-fill">reviews</span></td><td><span class="doc-fill">strengths</span></td><td><span class="doc-fill">complaints</span></td></tr></tbody></table></div>
+<figure class="doc-fig"><img src="assets/evidence/fiverr-negative-review.png" alt="A negative review on a competitor lead generation gig" onerror="var d=document.createElement('div');d.className='doc-slot';d.innerHTML='<b>Evidence needed</b>A 1 to 3 star review that names a problem (bad emails, wrong titles, late delivery). Customer complaints are the most important column.<br>Save your screenshot as <code>assets/evidence/fiverr-negative-review.png</code> and this box is replaced by it.';this.replaceWith(d)"><figcaption>A real customer complaint.</figcaption></figure>
+<p><b>LeadScout's own pricing for comparison:</b> a flat Rs 1 per contact at any volume, no tiers, shown on the <a href="pricing.html">Pricing page</a>.</p>
+
+<h3 id="a1-E">E. Basic profitability estimate</h3>
+<p><b>Formula:</b> <code>Profit = Selling Price - Cost</code></p>
+<ul><li><b>Selling price:</b> Rs 1 per contact (from the Pricing page; about $0.0036 at the site's rate of Rs 280 per $1). A 10,000 contact order sells for Rs 10,000.</li>
+<li><b>Estimated cost (assumption, replace with real figures):</b> if tools, verification credits and internet cost Rs 15,000 per month and 30,000 contacts are delivered per month, cost is Rs 15,000 / 30,000 = <b>Rs 0.50 per contact</b>.</li>
+<li><b>Expected profit and margin:</b> Rs 1.00 minus Rs 0.50 = <b>Rs 0.50 per contact, a 50% margin</b>.</li></ul>
+<div class="doc-scroll"><table class="doc-table"><thead><tr><th>Assumed cost per contact</th><th>Selling price</th><th>Profit per contact</th><th>Margin</th><th>Profit on a 10,000 order</th></tr></thead><tbody><tr><td>Rs 0.25</td><td>Rs 1.00</td><td>Rs 0.75</td><td>75%</td><td>Rs 7,500</td></tr><tr><td>Rs 0.50</td><td>Rs 1.00</td><td>Rs 0.50</td><td>50%</td><td>Rs 5,000</td></tr><tr><td>Rs 0.75</td><td>Rs 1.00</td><td>Rs 0.25</td><td>25%</td><td>Rs 2,500</td></tr></tbody></table></div>
+<p class="doc-note">The flat Rs 1 price is deliberately low to build trust and volume, so margin depends on keeping cost per contact under about Rs 0.50 through automation and bulk tool credits.</p>
+
+<h3 id="a1-F">F. Final decision justification</h3>
+<div class="doc-grid2"><div class="doc-card"><h4>Why this idea?</h4><p>It is already built and live: a multi-page site, a free trial form, 27 field datasets, published pricing and a 1 to 2 day turnaround. It needs almost no capital and uses skills already in hand (sourcing from Google Maps, LinkedIn and sales intelligence tools), and it can be sold abroad from Pakistan.</p></div>
+<div class="doc-card"><h4>What makes it a good opportunity?</h4><ul><li>Recurring need: sales teams refresh lists every month.</li><li>Low risk entry: 100 free contacts let buyers test quality first.</li><li>Clear difference from subscription tools: custom lists, no seat licence, pay per contact.</li><li>The backup idea reuses the same prospect data.</li></ul></div></div>
+<div class="doc-card"><h4>Decision matrix: primary versus backup</h4>
+<div class="doc-scroll"><table class="doc-table"><thead><tr><th>Criterion</th><th>Primary: B2B data lists</th><th>Backup: LinkedIn outreach</th></tr></thead><tbody>
+<tr><td>Already built and live</td><td>Yes: site, pricing, trial form</td><td>Listed as a service, no dedicated offer page</td></tr>
+<tr><td>Hours per client</td><td>Low: one list per order</td><td>Higher: ongoing campaign management</td></tr>
+<tr><td>Delivery time</td><td>1 to 2 days</td><td>Weeks per campaign</td></tr>
+<tr><td>Platform dependence</td><td>Several interchangeable sources</td><td>Depends on LinkedIn account limits</td></tr>
+<tr><td>Search demand</td><td><span class="doc-fill">from Keyword Planner</span></td><td><span class="doc-fill">from Keyword Planner</span></td></tr>
+<tr><td>Trend direction</td><td><span class="doc-fill">from Google Trends</span></td><td><span class="doc-fill">from Google Trends</span></td></tr>
+<tr><td>Competitor complaints to beat</td><td><span class="doc-fill">from Fiverr or Upwork reviews</span></td><td><span class="doc-fill">from Fiverr or Upwork reviews</span></td></tr></tbody></table></div>
+<p class="doc-note">The first four rows come from the live project. The last three rows complete the data-driven justification once the evidence figures above are added.</p></div>
+<div class="doc-card"><h4>Risk factors</h4><ul><li><b>Data accuracy:</b> bounced emails or wrong titles damage trust. Mitigation: verify emails, deduplicate, replace bad records (see the <a href="refund-policy.html">Refund and Replacement Policy</a>).</li><li><b>Legal and platform rules:</b> GDPR, CAN-SPAM and each platform's terms. Mitigation: public business data only, stated sources, opt-out page (see <a href="data-sources.html">Data sources</a> and <a href="opt-out.html">Data opt-out</a>).</li><li><b>Thin margin at Rs 1:</b> tool costs can erase profit. Mitigation: track cost per contact monthly and add premium tiers.</li><li><b>Cheap marketplace competitors:</b> compete on verified quality, speed and custom fields.</li></ul></div>
+</section>
+
+<section id="a2" class="doc-part"><span class="doc-part__tag">Assignment 2</span><h2>Sourcing and business operations</h2>
+<p class="doc-lede">Continuation of Assignment 1: the researched idea becomes a practical sourcing and operations model. Model chosen: <b>digital service</b>.</p>
+
+<h3 id="a2-1">Part 1. Service overview</h3>
+<div class="doc-scroll"><table class="doc-table">
+<tr><th>Service name</th><td>LeadScout Data</td></tr>
+<tr><th>Category</th><td>Digital service: B2B data and lead generation</td></tr>
+<tr><th>Target audience</th><td>Sales teams, agencies and software vendors that sell to businesses: founders, sales managers, marketing directors and procurement leads in the US, UK, UAE, Canada, Australia and Pakistan.</td></tr>
+<tr><th>Problem solved</th><td>Buyers lose time finding and cleaning prospect data. LeadScout delivers a ready-to-use list built around their exact industry, location, title and company size.</td></tr></table></div>
+
+<h3 id="a2-2">Part 2. Sourcing strategy (service model)</h3>
+<div class="doc-grid2">
+<div class="doc-card"><h4>In-house or outsourced</h4><p><b>In-house.</b> One operator researches, verifies and delivers every order, so quality is controlled and there are no agency margins. Outsourcing to part-time researchers is the planned scale-up step, with final quality checks kept in-house.</p></div>
+<div class="doc-card"><h4>Required skills and resources</h4><ul><li>Prospecting on Google Maps, LinkedIn and Sales Navigator</li><li>Data cleaning in spreadsheets, deduplication</li><li>Email verification and deliverability checks</li><li>Client communication in English</li></ul></div></div>
+<h4>Tools and platforms</h4>
+<div class="doc-scroll"><table class="doc-table"><thead><tr><th>Type</th><th>Platforms (as published on the <a href="about.html">About page</a>)</th></tr></thead><tbody>
+<tr><td>Public listings</td><td>Google Maps, Facebook business pages, company websites</td></tr>
+<tr><td>Professional networks</td><td>LinkedIn, Sales Navigator</td></tr>
+<tr><td>Sales intelligence tools</td><td>Apollo.io, ZoomInfo, Clay, Lead411, UpLead, Seamless.AI, RocketReach, Hunter.io</td></tr></tbody></table></div>
+<h4>Service workflow</h4>
+<ol class="doc-flow"><li><b>1. Scope</b>Client sends industry, location, volume and fields</li><li><b>2. Source</b>Collect records from the platforms above</li><li><b>3. Verify</b>Cross reference, verify emails, deduplicate</li><li><b>4. Package</b>Format 27 fields, quality check a sample</li><li><b>5. Deliver</b>CSV, Excel or Google Sheets in 1 to 2 days</li></ol>
+<h4>Service packaging strategy</h4>
+<div class="doc-scroll"><table class="doc-table"><thead><tr><th>Package</th><th>What the client gets</th><th>Price</th></tr></thead><tbody>
+<tr><td>Free trial</td><td>100 verified contacts to test quality</td><td>Free</td></tr>
+<tr><td>Standard list</td><td>Up to 27 fields per contact, any volume, verified email deliverability</td><td>Rs 1 per contact (flat)</td></tr>
+<tr><td>Custom quote</td><td>Special niches, large volumes, LinkedIn outreach or email marketing</td><td>Quoted per project</td></tr></tbody></table></div>
+<p><b>The 27 fields:</b> 14 contact fields (First Name, Last Name, Title, Seniority, Departments, Sub Departments, Email, Email Status, Phone Number, Person LinkedIn URL, Address, City, State, Country) and 13 company fields (Company Name, Industry, Keywords, # Employees, Website, Company LinkedIn URL, Facebook URL, Twitter URL, Company Address, City, State, Country, Company Phone). Try them in the <a href="find-people.html">Find people</a> demo.</p>
+
+<h3 id="a2-3">Part 3. Business operations plan</h3>
+<div class="doc-scroll"><table class="doc-table">
+<tr><th>Sales channel</th><td>Primary: the LeadScout Data website and its free trial form. Secondary: Fiverr and Upwork gigs, LinkedIn outreach to sales and marketing leaders, and email or WhatsApp follow up to trial leads.</td></tr>
+<tr><th>Customer support process</th><td>Email (leadscoutdata@gmail.com). First reply within 24 hours. Bounced or wrong records reported within 7 days are reviewed and replaced where valid.</td></tr>
+<tr><th>Delivery and workflow model</th><td>Trial form (emailed to us), scope check, 100 contact sample, client approval, full list built and verified, delivered as CSV, Excel or a shared Google Sheet within 1 to 2 days, then feedback and the replacement window.</td></tr>
+<tr><th>Payment collection method</th><td>Payment details are confirmed in the written quote for each order. Proposed methods: bank transfer, JazzCash or Easypaisa for Pakistani clients; Wise, Payoneer or PayPal for international clients; payment on approval of the sample for new clients and upfront for large orders. Marketplace orders are paid through Fiverr or Upwork escrow. No payment processor is connected to the website yet.</td></tr>
+<tr><th>Scalability considerations</th><td><ol><li>Automate sourcing and cleaning with reusable templates and scripts.</li><li>Pre-build category datasets (the site already organises 37 categories and 474 subcategories on the <a href="industries.html">Categories page</a>).</li><li>Add part-time researchers and keep final quality control in-house.</li><li>Offer a monthly refreshed list subscription.</li><li>Grow the <a href="find-people.html">Find people</a> demo into a client portal once demand justifies it.</li></ol></td></tr></table></div>
+<p>See the customer-facing version on <a href="how-we-work.html">How we work</a>.</p>
+
+<h3 id="a2-4">Part 4. Risk analysis</h3>
+<div class="doc-scroll"><table class="doc-table"><thead><tr><th>Risk</th><th>Why it matters</th><th>Mitigation</th></tr></thead><tbody>
+<tr><td><b>1. Data quality</b></td><td>Bounced emails, outdated titles and duplicates destroy trust and cause refunds.</td><td>Verify every email, deduplicate, sample check 5 percent of rows, replace bad records free, publish an accuracy policy.</td></tr>
+<tr><td><b>2. Legal and platform compliance</b></td><td>GDPR, CAN-SPAM and platform terms limit what is collected and how it is used.</td><td>Public business contact data only, stated sources, opt-out guidance, privacy policy and terms. See <a href="privacy.html">Privacy</a>, <a href="terms.html">Terms</a> and <a href="acceptable-use.html">Acceptable use</a>.</td></tr>
+<tr><td><b>3. Thin margin and single operator capacity</b></td><td>At Rs 1 per contact, tool costs or a few large orders can erase profit and delay delivery.</td><td>Track cost per contact monthly, set a minimum order, add premium tiers, batch tool credits, add part-time researchers before capacity is exceeded.</td></tr>
+<tr><td><b>4. Tool dependency</b></td><td>Subscription tools can change limits or pricing.</td><td>Keep several interchangeable sources (13 listed) and reuse stored datasets.</td></tr></tbody></table></div>
+</section>
+
+<section id="a3" class="doc-part"><span class="doc-part__tag">Assignment 3</span><h2>Branding and digital presence strategy</h2>
+<p class="doc-lede">Extends Assignments 1 and 2: the service becomes a complete brand identity and digital presence. Brand type: <b>service brand</b>. Full rules are published on the <a href="brand.html">Brand guidelines</a> page.</p>
+
+<h3 id="a3-1">Part 1. Brand identity</h3>
+<div class="doc-grid2">
+<div class="doc-card"><h4>Brand name</h4><p class="doc-wordmark"><svg viewBox="0 0 24 24" class="doc-mark" aria-hidden="true"><path d="M6 5 V17 A4 4 0 0 0 10 21 H14"/><path d="M18 5 A3.5 3.5 0 0 1 18 12 L14.5 12 L19.5 19"/></svg><span>LeadScout <b>Data</b></span></p><p>"Lead" says what is delivered, "Scout" says how: we go out, find the right prospects and bring them back. "Data" keeps it clear and credible.</p></div>
+<div class="doc-card"><h4>Logo concept</h4><div class="doc-logo-row"><svg viewBox="0 0 24 24" class="doc-mark doc-mark--xl" aria-hidden="true"><path d="M6 5 V17 A4 4 0 0 0 10 21 H14"/><path d="M18 5 A3.5 3.5 0 0 1 18 12 L14.5 12 L19.5 19"/></svg><p>A monoline monogram: an <b>L</b> that curves into a trail, beside a looped stroke that reads as <b>S</b> and as a map pin, suggesting a scout following a path to a target. Single colour, scales down to a favicon.</p></div></div></div>
+<h4>Brand colours (from the live stylesheet)</h4>
+<div class="doc-swatches"><div class="doc-sw"><span style="background:#0074E0"></span><b>Scout Blue</b><code>#0074E0</code><small>primary, buttons, links</small></div><div class="doc-sw"><span style="background:#0084FF"></span><b>Bright Blue</b><code>#0084FF</code><small>highlights, icon</small></div><div class="doc-sw"><span style="background:#EAF4FF"></span><b>Sky Tint</b><code>#EAF4FF</code><small>soft backgrounds</small></div><div class="doc-sw"><span style="background:#171717"></span><b>Ink</b><code>#171717</code><small>text, dark buttons</small></div><div class="doc-sw"><span style="background:#F7F8FA"></span><b>Surface</b><code>#F7F8FA</code><small>cards, sections</small></div><div class="doc-sw"><span style="background:#0A0E14"></span><b>Night</b><code>#0A0E14</code><small>dark theme base</small></div></div>
+<h4>Typography style</h4>
+<div class="doc-scroll"><table class="doc-table"><thead><tr><th>Role</th><th>Font</th><th>Why</th></tr></thead><tbody>
+<tr><td>Wordmark</td><td class="doc-f-brand">Fustat ExtraBold</td><td>Confident, compact, memorable at small sizes</td></tr>
+<tr><td>Headings</td><td class="doc-f-display">Outfit</td><td>Modern geometric, friendly but professional</td></tr>
+<tr><td>Body and interface</td><td>Inter</td><td>Highly legible in tables and forms</td></tr>
+<tr><td>Data labels</td><td class="doc-f-mono">Geist Mono</td><td>Signals data: emails, counts, field names</td></tr></tbody></table></div>
+<div class="doc-card doc-tagline"><h4>Tagline</h4><p class="doc-tag">Build your pipeline <span>with better data.</span></p><p class="doc-note">Supporting line: Verified business and contact data, LinkedIn outreach and email marketing, built around the audience you want to reach.</p></div>
+
+<h3 id="a3-2">Part 2. Brand positioning</h3>
+<div class="doc-scroll"><table class="doc-table">
+<tr><th>Target audience</th><td>Sales leaders, founders, agency owners and growth marketers at small and mid-size B2B companies who need accurate prospect lists but do not want an expensive per-seat database subscription.</td></tr>
+<tr><th>USP</th><td>Custom, verified lists built around your exact audience, up to 27 fields per contact, a flat Rs 1 per contact with no tiers or contracts, delivered in 1 to 2 days, with 100 contacts free to test.</td></tr>
+<tr><th>Competitor differentiation</th><td>Versus subscription databases (Apollo, ZoomInfo): pay per contact, no seat licence, lists tailored to the brief. Versus marketplace freelancers: a consistent 27 field structure, deduplication, verified emails and a professional site and process. Versus generic lists: nothing pre-packaged, everything scoped to the client.</td></tr>
+<tr><th>Brand personality and tone</th><td>Direct, precise and helpful. Plain language, short sentences, concrete numbers, no hype or filler. Confident without being pushy: "Tell us who you want to reach."</td></tr></table></div>
+
+<h3 id="a3-3">Part 3. UI/UX and development planning</h3>
+<h4>Basic wireframe and the built result</h4>
+<div class="doc-grid2">
+<div class="doc-wire" role="img" aria-label="Wireframe of the landing page: navigation, hero with sample records card, stats strip, source logos, three step process, free trial form, footer">
+<div class="w-nav"><b>LeadScout Data</b><span>Home, About, Services, Pricing, Categories, Samples, Contact, [Get Free Trial]</span></div>
+<div class="w-hero"><div><b>Build your pipeline with better data.</b><span>Sub-headline</span><em>[Get 100 Free Contacts]</em> See How It Works</div><div class="w-card">sample records card</div></div>
+<div class="w-row">27+ data fields, 13+ sources, 1 to 2 day turnaround</div>
+<div class="w-row">Source logos marquee</div>
+<div class="w-row">1 Define target, 2 Source and verify, 3 Receive data</div>
+<div class="w-row w-form"><b>Free trial form</b> (name, email, country, target, consent) [Submit]</div>
+<div class="w-row">Footer, contact, legal links</div></div>
+<figure class="doc-fig "><img src="assets/brand/home-desktop.png" alt="Built LeadScout Data landing page on desktop" loading="lazy"><figcaption>The built landing page (desktop, light theme).</figcaption></figure></div>
+<h4>Landing page concept</h4>
+<p>One page that moves a visitor from "what is this" to "send me the free sample" in a single scroll: a one-line promise and primary call to action, three proof numbers, the sources used, a three step process, then the trial form. Supporting pages (<a href="services.html">Services</a>, <a href="pricing.html">Pricing</a>, <a href="industries.html">Categories</a>, <a href="portfolio.html">Samples</a>) answer the next question without leaving the funnel. A product demo, <a href="find-people.html">Find people</a>, lets buyers try the filters on fictional records.</p>
+<h4>CTA strategy</h4>
+<ul><li><b>Primary CTA:</b> "Get 100 Free Contacts" in the hero, on the pricing page and in the closing banner. It is the lowest risk first step and goes to the trial form.</li>
+<li><b>Persistent CTA:</b> "Get Free Trial" in the navigation on every page.</li>
+<li><b>Secondary CTAs:</b> "See How It Works" (education), "Get a Custom Quote" (large buyers), "Request a list" in the Find people tool.</li>
+<li><b>Trust support beside every CTA:</b> open pricing, the Rs 1 per contact calculator, sample records and the 1 to 2 day turnaround.</li></ul>
+<h4>Mobile responsiveness considerations</h4>
+<div class="doc-split"><figure class="doc-fig doc-fig--phone"><img src="assets/brand/home-mobile.png" alt="Built LeadScout Data landing page on a 390 pixel wide phone" loading="lazy"><figcaption>Mobile view at 390 pixels wide.</figcaption></figure>
+<ul><li>Single column layout on small screens, with a burger menu replacing the navigation bar.</li><li>Tap targets at least 32 pixels high, and the primary button stays prominent in the hero.</li><li>Tables scroll horizontally inside their own container instead of breaking the page.</li><li>Filters in the Find people tool become a slide-in drawer.</li><li>Light and dark themes are both supported and remembered.</li><li>Checked at 390 pixels wide: no horizontal overflow on the marketing pages.</li></ul></div>
+<figure class="doc-fig "><img src="assets/brand/pricing-desktop.png" alt="Built LeadScout Data pricing page" loading="lazy"><figcaption>More mockups: the pricing page with its one flat rate and calculator.</figcaption></figure>
+
+<h3 id="a3-4">Part 4. Branding justification</h3>
+<div class="doc-grid3">
+<div class="doc-card"><h4>Why it matches the audience</h4><p>B2B buyers want speed and certainty. A clean white interface, one strong blue, monospace data labels and plain, number-led copy say the product is precise and ready to use, without agency-style decoration.</p></div>
+<div class="doc-card"><h4>Why the colours and design fit the niche</h4><p>Blue is the colour of trust in B2B and fintech, and one accent keeps attention on the call to action. Monospace type and table-like sample cards say "structured data". The dark theme matches how many sales and growth operators work.</p></div>
+<div class="doc-card"><h4>How it builds trust and retention</h4><p>Open pricing, real contact details and honest "illustrative sample" labels build credibility. A consistent 27 field structure makes each delivery familiar. Free contacts, fast turnaround and the demo give proof before payment and a reason to return.</p></div></div>
+</section>
+
+<section id="checklist" class="doc-part"><span class="doc-part__tag">Review</span><h2>Requirement checklist</h2>
+<p class="doc-lede">Every bullet in the three assignment briefs, and where this page answers it. "Needs your screenshot" means the section is built and waiting for evidence from your own Google, Meta, TikTok and Fiverr accounts (see <code>assets/evidence/README.txt</code>).</p>
+<div class="doc-scroll"><table class="doc-table doc-table--check"><thead><tr><th>Brief</th><th>Requirement</th><th>Where</th><th>Status</th></tr></thead><tbody><tr><td>Assignment 1</td><td>Identify 1 primary product or service</td><td><a href="#a1-A">#a1-A</a></td><td><span class="doc-badge doc-badge--ok">Done</span></td></tr><tr><td>Assignment 1</td><td>Identify 1 backup idea</td><td><a href="#a1-A">#a1-A</a></td><td><span class="doc-badge doc-badge--ok">Done</span></td></tr><tr><td>Assignment 1</td><td>Validate both ideas with the tools taught</td><td><a href="#a1-B">#a1-B</a></td><td><span class="doc-badge doc-badge--need">Needs your screenshot</span></td></tr><tr><td>Assignment 1</td><td>Use at least 4 of the 6 mandatory tools</td><td><a href="#a1">#a1</a></td><td><span class="doc-badge doc-badge--need">Needs your screenshot</span></td></tr><tr><td>Assignment 1</td><td>Select the final idea with data-driven justification</td><td><a href="#a1-F">#a1-F</a></td><td><span class="doc-badge doc-badge--ok">Done</span></td></tr><tr><td>Assignment 1 A</td><td>Product or service name, category, target market, problem solved</td><td><a href="#a1-A">#a1-A</a></td><td><span class="doc-badge doc-badge--ok">Done</span></td></tr><tr><td>Assignment 1 B1</td><td>Google Trends screenshot and explanation; demand increasing, stable or declining</td><td><a href="#a1-B">#a1-B</a></td><td><span class="doc-badge doc-badge--need">Needs your screenshot</span></td></tr><tr><td>Assignment 1 B2</td><td>Keyword Planner: monthly search volume, top 3 keywords, competition level</td><td><a href="#a1-B">#a1-B</a></td><td><span class="doc-badge doc-badge--need">Needs your screenshot</span></td></tr><tr><td>Assignment 1 C1</td><td>At least 2 running ads: offer, creative type, engagement indicators</td><td><a href="#a1-C">#a1-C</a></td><td><span class="doc-badge doc-badge--need">Needs your screenshot</span></td></tr><tr><td>Assignment 1 C2</td><td>Social trend check: trending, hashtag examples, engagement proof</td><td><a href="#a1-C">#a1-C</a></td><td><span class="doc-badge doc-badge--need">Needs your screenshot</span></td></tr><tr><td>Assignment 1 D</td><td>Marketplace validation: price range, reviews, strengths, customer complaints, pricing</td><td><a href="#a1-D">#a1-D</a></td><td><span class="doc-badge doc-badge--need">Needs your screenshot</span></td></tr><tr><td>Assignment 1 E</td><td>Selling price, estimated cost, expected margin, formula Profit = Selling Price - Cost</td><td><a href="#a1-E">#a1-E</a></td><td><span class="doc-badge doc-badge--ok">Done</span></td></tr><tr><td>Assignment 1 F</td><td>Why selected, why a good opportunity, risk factors</td><td><a href="#a1-F">#a1-F</a></td><td><span class="doc-badge doc-badge--ok">Done</span></td></tr><tr><td>Assignment 1 format</td><td>Screenshots as proof, no theory without data, niche product, no copy paste</td><td><a href="#a1">#a1</a></td><td><span class="doc-badge doc-badge--need">Needs your screenshot</span></td></tr><tr><td>Assignment 2 Part 1</td><td>Name, category, target audience, problem solved</td><td><a href="#a2-1">#a2-1</a></td><td><span class="doc-badge doc-badge--ok">Done</span></td></tr><tr><td>Assignment 2 Part 2</td><td>Service sourcing: in-house or outsourced, skills and resources, tools and platforms, packaging</td><td><a href="#a2-2">#a2-2</a></td><td><span class="doc-badge doc-badge--ok">Done</span></td></tr><tr><td>Assignment 2 Part 3</td><td>Sales channel, support process, delivery workflow, payment collection, scalability</td><td><a href="#a2-3">#a2-3</a></td><td><span class="doc-badge doc-badge--ok">Done</span></td></tr><tr><td>Assignment 2 Part 4</td><td>Three or more risks with mitigation strategies</td><td><a href="#a2-4">#a2-4</a></td><td><span class="doc-badge doc-badge--ok">Done</span></td></tr><tr><td>Assignment 2 format</td><td>PDF or slides, 5 to 7 pages (PDF supplied separately)</td><td><a href="#a2">#a2</a></td><td><span class="doc-badge doc-badge--ok">Done</span></td></tr><tr><td>Assignment 3 Part 1</td><td>Brand name, logo concept, colours, typography, tagline</td><td><a href="#a3-1">#a3-1</a></td><td><span class="doc-badge doc-badge--ok">Done</span></td></tr><tr><td>Assignment 3 Part 2</td><td>Target audience, USP, competitor differentiation, personality and tone</td><td><a href="#a3-2">#a3-2</a></td><td><span class="doc-badge doc-badge--ok">Done</span></td></tr><tr><td>Assignment 3 Part 3</td><td>Wireframe, landing page concept, CTA strategy, mobile responsiveness</td><td><a href="#a3-3">#a3-3</a></td><td><span class="doc-badge doc-badge--ok">Done</span></td></tr><tr><td>Assignment 3 Part 4</td><td>Audience fit, colour and design fit, trust and retention</td><td><a href="#a3-4">#a3-4</a></td><td><span class="doc-badge doc-badge--ok">Done</span></td></tr><tr><td>Assignment 3 format</td><td>Visuals and mockups included, 6 to 8 pages (PDF supplied separately)</td><td><a href="#a3-3">#a3-3</a></td><td><span class="doc-badge doc-badge--ok">Done</span></td></tr></tbody></table></div>
+</section>
+</div></div></section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer__cta">
+        <h2 class="footer__cta-title">Ready for <span class="accent-text">better data?</span></h2>
+        <div class="footer__cta-actions">
+          <a href="index.html#free-trial" class="btn btn--primary">Get 100 Free Contacts</a>
+          <button type="button" class="footer__top" aria-label="Back to top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+        </div>
+      </div>
+      <div class="footer__grid footer__grid--simple">
+        <div class="footer__brand">
+          <div class="brand">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M6 5 V17 A4 4 0 0 0 10 21 H14"/><path d="M18 5 A3.5 3.5 0 0 1 18 12 L14.5 12 L19.5 19"/></svg>
+            <span>LeadScout Data</span>
+          </div>
+          <p>Verified business and contact data, LinkedIn outreach and email marketing — built around the audience you want to reach.</p>
+        </div>
+        <div class="footer__col">
+          <div class="footer__title">Explore</div>
+          <a href="about.html">About</a>
+          <a href="services.html">Services</a>
+          <a href="pricing.html">Pricing</a>
+          <a href="industries.html">Categories</a>
+          <a href="portfolio.html">Samples</a>
+          <a href="how-we-work.html">How we work</a>
+          <a href="brand.html">Brand</a>
+          <a href="find-people.html">Lead Finder</a>
+          <a href="login.html">Log in</a>
+          <a href="project.html">Project report</a>
+        </div>
+        <div class="footer__col">
+          <div class="footer__title">Legal</div>
+          <a href="privacy.html">Privacy Policy</a>
+          <a href="terms.html">Terms of Service</a>
+          <a href="cookies.html">Cookie Policy</a>
+          <a href="acceptable-use.html">Acceptable Use</a>
+          <a href="refund-policy.html">Refunds</a>
+          <a href="security.html">Security</a>
+          <a href="data-sources.html">Data sources</a>
+          <a href="opt-out.html">Data opt-out</a>
+        </div>
+        </div>
+      <div class="footer__bottom">
+        <p>© 2026 LeadScout Data. All rights reserved.</p>
+        <p class="footer__legal"><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="cookies.html">Cookies</a> · <button type="button" data-open-consent>Cookie settings</button></p>
+      </div>
+    </div>
+  </footer>
+
+<script src="js/consent.js" defer></script>
+<script src="js/animations.js" defer></script>
+</body>
+</html>

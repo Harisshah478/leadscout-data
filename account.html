@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Account | LeadScout Data</title>
+<meta name="description" content="Manage your LeadScout Data profile, plan, privacy choices and local data.">
+<meta name="robots" content="noindex,follow">
+<link rel="canonical" href="https://leadscout-data.vercel.app/account.html">
+<meta name="theme-color" content="#ffffff">
+<script>
+  (function () { try { var s = localStorage.getItem("lsd-theme"); var t = s || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); document.documentElement.setAttribute("data-theme", t); } catch (e) {} })();
+</script>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Fustat:wght@800&amp;family=Geist+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body data-page="account">
+<main class="appmain" id="appmain"><div class="wrap">
+  <h1>Account</h1><p class="lede" id="who">Manage your profile, plan and privacy choices.</p>
+  <div class="tabs" role="tablist" id="tabs"><button class="is-active" data-t="profile">Profile</button><button data-t="plan">Plan and credits</button><button data-t="privacy">Privacy and data</button><button data-t="prefs">Preferences</button></div>
+  <section data-p="profile"><div class="panel"><h2>Profile</h2><div id="pmsg"></div><form class="form" id="profile"><label class="lbl">Full name<input class="field" name="name" type="text" required></label><label class="lbl">Work email<input class="field" name="email" type="email" required></label><label class="lbl">Company<input class="field" name="company" type="text"></label><button class="btn btn--primary" type="submit">Save profile</button></form></div></section>
+  <section data-p="plan" hidden><div class="panel"><h2>Plan</h2><div class="stats" id="planstats"></div><p style="color:var(--text-2)">You are on <b>pay as you go</b>: Rs 1 per verified contact, any volume. Every new business gets 100 contacts free. Manage credits, cards and billing details on the <a href="credits.html">Billing page</a>. Card details are saved per account and never include your full number or CVC.</p><a class="btn btn--primary" href="index.html#free-trial">Request free contacts</a> <a class="btn btn--ghost" href="pricing.html">See pricing</a> <a class="btn btn--ghost" href="refund-policy.html">Refund policy</a></div></section>
+  <section data-p="privacy" hidden>
+    <div class="panel"><h2>Your data on this device</h2><p style="color:var(--text-2)">Searches, saved people and companies, lists and your profile are stored only in this browser. Nothing is sent to us until you submit a form.</p><button class="btn btn--ghost" id="export" type="button">Download my data (JSON)</button> <button class="btn btn--danger" id="wipe" type="button">Delete all data on this device</button><div id="wmsg" style="margin-top:12px"></div></div>
+    <div class="panel"><h2>Consent and policies</h2><p style="color:var(--text-2)">Analytics: <b id="an">off</b>.</p><button class="btn btn--ghost" data-open-consent type="button">Change cookie preferences</button><p style="margin-top:12px"><a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms</a> · <a href="cookies.html">Cookie Policy</a> · <a href="acceptable-use.html">Acceptable use</a> · <a href="data-sources.html">Data sources</a></p></div>
+    <div class="panel"><h2>Remove information about you from our datasets</h2><p style="color:var(--text-2)">If your business contact details appear in data we supply, ask us to delete, correct or suppress them.</p><a class="btn btn--primary" href="opt-out.html">Open the data removal form</a></div>
+  </section>
+  <section data-p="prefs" hidden><div class="panel"><h2>Preferences</h2><label class="chk" style="margin-bottom:10px"><input type="checkbox" id="dark"><span>Use dark theme</span></label><button class="btn btn--ghost" id="resetcols" type="button">Reset table columns to defaults</button><div id="rmsg" style="margin-top:12px"></div></div><button class="btn btn--ghost" id="logout2" type="button">Log out</button></section>
+</div></main>
+<script src="js/consent.js" defer></script>
+<script src="js/sample-data.js"></script>
+<script src="js/app-shell.js"></script>
+<script src="js/account.js"></script>
+</body>
+</html>
