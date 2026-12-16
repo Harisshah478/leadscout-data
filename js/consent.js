@@ -56,6 +56,8 @@
     var btn = document.querySelector("header.nav a.btn--primary");
     if (!btn) return;
     btn.textContent = "Open app"; btn.setAttribute("href", "find-people.html");
+    var menu = document.querySelector("header.nav .nav__links");
+    if (menu && !menu.querySelector(".nav__mobile-app")) { var ma = document.createElement("a"); ma.className = "nav__mobile-app"; ma.href = "find-people.html"; ma.textContent = "Open app"; menu.insertBefore(ma, menu.firstChild); }
     var li = document.querySelector("header.nav a.nav__login"); if (li) { li.textContent = "Account"; li.setAttribute("href", "account.html"); }
   } catch (e) {}
 })();
