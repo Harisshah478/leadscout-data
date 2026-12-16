@@ -47,3 +47,14 @@
   }
   document.addEventListener("click", function (e) { var t = e.target.closest && e.target.closest("[data-open-consent]"); if (t) { e.preventDefault(); show(true); } });
 })();
+
+/* Signed-in shortcut: on the public website, swap the header trial button for "Open app" */
+(function () {
+  "use strict";
+  try {
+    if (!localStorage.getItem("lsd-user")) return;
+    var btn = document.querySelector("header.nav a.btn--primary");
+    if (!btn) return;
+    btn.textContent = "Open app"; btn.setAttribute("href", "find-people.html");
+  } catch (e) {}
+})();
