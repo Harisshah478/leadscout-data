@@ -330,3 +330,16 @@ svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; s
 .appmain--tool .pagehead { padding-top: 14px; }
 .applegal--bar { margin: 0; padding: 6px 16px; border-top: 1px solid var(--border); }
 .hist { text-decoration: none; color: inherit; }
+
+/* Labelled rail and Contacts | Companies tabs */
+:root { --rail-w: 76px; }
+.rail { width: var(--rail-w); gap: 2px; padding: 10px 0; }
+.rail__item { width: 64px; height: 56px; flex-direction: column; gap: 3px; display: flex; align-items: center; justify-content: center; border-radius: 10px; font-size: 10.5px; font-weight: 500; line-height: 1; }
+.rail__item span { display: block; }
+.rail__item.is-active { background: var(--accent-tint); color: var(--accent); }
+.rail__item.is-active span { font-weight: 700; }
+.vtabs { display: inline-flex; padding: 3px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); margin-left: 6px; }
+.vtabs a { padding: 6px 16px; border-radius: 8px; font-size: 13.5px; font-weight: 500; color: var(--text-2); }
+.vtabs a:hover { color: var(--text); }
+.vtabs a.is-active { background: var(--bg); color: var(--accent); font-weight: 700; box-shadow: 0 1px 3px rgba(16,24,40,.12); }
+@media (max-width: 900px) { .rail { width: 80px; } .vtabs { margin-left: 0; } .pagehead { flex-wrap: wrap; } }

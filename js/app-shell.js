@@ -6,27 +6,25 @@
   if (!main) return;
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   var I = {
-    home: '<path d="M4 11l8-7 8 7v9H4z"/>', search: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>', price: '<path d="M12 3v18M16 7.5C15 6.5 13.7 6 12 6c-2.2 0-4 1-4 3s1.8 2.6 4 3 4 1 4 3-1.8 3-4 3c-1.8 0-3.2-.6-4.2-1.7"/>',
+    home: '<path d="M4 11l8-7 8 7v9H4z"/>', people: '<circle cx="9" cy="8" r="3.5"/><path d="M2 20c.7-3.5 3.3-5.5 7-5.5s6.3 2 7 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2 .6 3.4 2.4 4 5.2"/>',
+    companies: '<path d="M5 21V4h9v17M14 9h5v12M8 8h3M8 12h3M8 16h3"/>', lists: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>', enrich: '<path d="M12 15V4M8 8l4-4 4 4M5 15v5h14v-5"/>',
+    price: '<path d="M12 3v18M16 7.5C15 6.5 13.7 6 12 6c-2.2 0-4 1-4 3s1.8 2.6 4 3 4 1 4 3-1.8 3-4 3c-1.8 0-3.2-.6-4.2-1.7"/>',
     user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/>',
     web: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>', menu: '<path d="M4 7h16M4 12h16M4 17h16"/>'
   };
   function ic(p) { return '<svg viewBox="0 0 24 24">' + I[p] + "</svg>"; }
-  var prospect = ["people", "companies", "lists", "enrich"].indexOf(page) >= 0;
+  function item(id, href, icon, label) { return '<a class="rail__btn rail__item' + (page === id ? " is-active" : "") + '" href="' + href + '"' + (page === id ? ' aria-current="page"' : "") + ">" + ic(icon) + "<span>" + label + "</span></a>"; }
   var u = L.user();
 
   var app = document.createElement("div"); app.className = "app";
   app.innerHTML =
     '<nav class="rail" id="rail" aria-label="Primary">' +
     '<a class="rail__logo" href="index.html" aria-label="LeadScout Data website"><svg viewBox="0 0 24 24"><path d="M6 5 V17 A4 4 0 0 0 10 21 H14"/><path d="M18 5 A3.5 3.5 0 0 1 18 12 L14.5 12 L19.5 19"/></svg></a>' +
-    '<a class="rail__btn' + (page === "home" ? " is-active" : "") + '" href="app.html" title="Home" aria-label="Home">' + ic("home") + "</a>" +
-    '<div class="rail__group"><button class="rail__btn' + (prospect ? " is-active" : "") + '" id="prospect-btn" type="button" aria-label="Prospect and enrich" aria-haspopup="true" aria-expanded="false" title="Prospect and enrich">' + ic("search") + "</button>" +
-    '<div class="flyout" id="prospect-menu" role="menu" hidden><p class="flyout__title">Prospect and enrich</p>' +
-    [["people", "find-people.html", "People"], ["companies", "find-companies.html", "Companies"], ["lists", "lists.html", "Lists"], ["enrich", "enrich.html", "Data enrichment"]].map(function (x) { return '<a role="menuitem" class="' + (page === x[0] ? "is-active" : "") + '" href="' + x[1] + '">' + x[2] + "</a>"; }).join("") + "</div></div>" +
-    '<a class="rail__btn" href="pricing.html" title="Pricing" aria-label="Pricing">' + ic("price") + "</a>" +
+    item("home", "app.html", "home", "Home") + item("people", "find-people.html", "people", "Contacts") + item("companies", "find-companies.html", "companies", "Companies") + item("lists", "lists.html", "lists", "Lists") + item("enrich", "enrich.html", "enrich", "Enrich") +
     '<span class="rail__spacer"></span>' +
-    '<button class="rail__btn" id="theme-toggle" type="button" title="Toggle theme" aria-label="Toggle theme">' + ic("sun") + "</button>" +
-    '<a class="rail__btn' + (page === "account" ? " is-active" : "") + '" href="account.html" title="Account" aria-label="Account">' + ic("user") + "</a>" +
-    '<a class="rail__btn" href="index.html" title="Back to website" aria-label="Back to website">' + ic("web") + "</a></nav>" +
+    item("pricing", "pricing.html", "price", "Pricing") +
+    '<button class="rail__btn rail__item" id="theme-toggle" type="button" title="Toggle theme" aria-label="Toggle theme">' + ic("sun") + "<span>Theme</span></button>" +
+    item("account", "account.html", "user", "Account") + item("site", "index.html", "web", "Website") + "</nav>" +
     '<div class="scrim" id="nav-scrim" hidden></div>' +
     '<div class="main"><header class="topbar">' +
     '<button class="icon-btn mobile-only" id="open-nav" type="button" aria-label="Open menu">' + ic("menu") + "</button>" +
@@ -47,8 +45,7 @@
   function menu(btn, box) {
     btn.addEventListener("click", function (e) { e.stopPropagation(); var open = box.hidden; closeAll(); box.hidden = !open; btn.setAttribute("aria-expanded", open); });
   }
-  function closeAll() { ["prospect-menu", "user-menu"].forEach(function (id) { var b = document.getElementById(id); if (b) b.hidden = true; }); ["prospect-btn", "user-btn"].forEach(function (id) { var b = document.getElementById(id); if (b) b.setAttribute("aria-expanded", "false"); }); }
-  menu(document.getElementById("prospect-btn"), document.getElementById("prospect-menu"));
+  function closeAll() { ["user-menu"].forEach(function (id) { var b = document.getElementById(id); if (b) b.hidden = true; }); ["user-btn"].forEach(function (id) { var b = document.getElementById(id); if (b) b.setAttribute("aria-expanded", "false"); }); }
   menu(document.getElementById("user-btn"), document.getElementById("user-menu"));
   document.addEventListener("click", closeAll);
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") { closeAll(); closeNav(); } if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); document.getElementById("gsearch").focus(); } });

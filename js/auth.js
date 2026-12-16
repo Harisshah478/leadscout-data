@@ -3,7 +3,7 @@
   var L = window.LSD, form = document.getElementById("form"), mode = form.getAttribute("data-mode"), msg = document.getElementById("msg");
   function say(t, bad) { msg.innerHTML = '<div class="alert ' + (bad ? "alert--bad" : "alert--ok") + '">' + t + "</div>"; }
   var d = document.querySelector(".demo"); if (d && mode !== "forgot") d.insertAdjacentHTML("afterbegin", "Demo sign-in: any valid email and a password of 8+ characters works. ");
-  var nextUrl = new URLSearchParams(location.search).get("next"); if (!/^[a-z0-9-]+\.html$/i.test(nextUrl || "")) nextUrl = "app.html";
+  var nextUrl = new URLSearchParams(location.search).get("next"); if (!/^[a-z0-9-]+\.html$/i.test(nextUrl || "")) nextUrl = "find-people.html";
   if (L.user() && mode !== "forgot") { location.replace(nextUrl); return; }
   var pw = document.getElementById("pass"), show = document.getElementById("showpw");
   if (show) show.addEventListener("click", function () { var t = pw.type === "password"; pw.type = t ? "text" : "password"; show.textContent = t ? "Hide" : "Show"; });
