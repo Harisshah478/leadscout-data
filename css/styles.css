@@ -2663,7 +2663,16 @@ main {
   overflow: visible;
 }
 
-@media (min-width: 901px) and (max-width: 1200px) {
+/* Wider bar so the full link set (incl. Account + Open app) sits inside the glass pill */
+.nav__inner {
+  max-width: 1240px;
+}
+
+.nav__links {
+  margin-left: auto;
+}
+
+@media (min-width: 901px) and (max-width: 1320px) {
   .nav__inner {
     gap: 12px;
     padding: 8px 14px;
@@ -2689,6 +2698,29 @@ main {
 
   .nav .btn--primary {
     padding: 9px 14px;
+  }
+}
+
+/* Tightest desktop range: just above the mobile-menu breakpoint */
+@media (min-width: 901px) and (max-width: 1060px) {
+  .nav__inner {
+    gap: 8px;
+    padding: 8px 10px;
+  }
+
+  .brand {
+    font-size: 17px;
+  }
+
+  .nav__links a,
+  .theme-toggle {
+    padding: 8px 6px;
+    font-size: 13px;
+  }
+
+  .nav .btn--primary {
+    padding: 8px 10px;
+    font-size: 13px;
   }
 }
 
