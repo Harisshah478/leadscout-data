@@ -114,7 +114,24 @@
 
 
   /* local storage helpers shared by every app page */
-  function store(key, val) { try { if (val === undefined) { var v = localStorage.getItem(key); return v ? JSON.parse(v) : null; } if (val === null) localStorage.removeItem(key); else localStorage.setItem(key, JSON.stringify(val)); } catch (e) { return null; } }
+  /* Per-account storage: these keys are saved under the signed-in user's email, so two people on one browser never share credits, cards, lists or saved records. */
+  var PER_USER = { "lsd-credits": 1, "lsd-ledger": 1, "lsd-credit-totals": 1, "lsd-billing": 1, "lsd-lists": 1, "lsd-fp-saved": 1, "lsd-fc-saved": 1, "lsd-fp-spent": 1, "lsd-fc-spent": 1, "lsd-fp-history": 1, "lsd-fp-cols": 1, "lsd-fc-cols": 1 };
+  function scoped(key) {
+    if (!PER_USER[key]) return key;
+    var u = null; try { u = JSON.parse(localStorage.getItem("lsd-user")); } catch (e) {}
+    return u && u.email ? "lsd-u|" + String(u.email).toLowerCase() + "|" + key.slice(4) : key;
+  }
+  function store(key, val) {
+    try {
+      var k = scoped(key);
+      if (val === undefined) {
+        var v = localStorage.getItem(k);
+        if (v == null && k !== key) { v = localStorage.getItem(key); if (v != null) { localStorage.setItem(k, v); localStorage.removeItem(key); } } /* one-time move of pre-account data to the first account that reads it */
+        return v ? JSON.parse(v) : null;
+      }
+      if (val === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(val));
+    } catch (e) { return null; }
+  }
   var LSD = {
     PEOPLE: PEOPLE, COMPANIES: COMPANIES, COUNTRIES: COUNTRIES, GEO: GEO, INDUSTRIES: INDUSTRIES, BUCKETS: BUCKETS, ROLES: ROLES, bucketOf: bucketOf, store: store,
     PEOPLE_COLS: [
@@ -126,6 +143,11 @@
     user: function () { return store("lsd-user"); },
     setUser: function (u) { store("lsd-user", u); },
     logout: function () { store("lsd-user", null); },
+    /* Billing profile + cards on file, per account. Only the brand, last 4 digits, expiry and cardholder name are ever kept: never the full number or CVC. */
+    billing: {
+      get: function () { var b = store("lsd-billing") || {}; b.cards = b.cards || []; b.info = b.info || {}; return b; },
+      set: function (b) { store("lsd-billing", b); }
+    },
     lists: function () { return store("lsd-lists") || []; },
     setLists: function (l) { store("lsd-lists", l); },
     savedPeople: function () { return store("lsd-fp-saved") || {}; },

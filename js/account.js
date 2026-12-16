@@ -14,7 +14,7 @@
   $("#planstats").innerHTML = [["Rs 1", "per verified contact"], ["100", "free contacts for new businesses"], [sp, "records saved on this device"]].map(function (s) { return '<div class="stat"><b>' + s[0] + "</b><span>" + s[1] + "</span></div>"; }).join("");
   var c = window.lsdConsent && window.lsdConsent.get(); $("#an").textContent = c && c.analytics ? "on" : "off";
   $("#export").addEventListener("click", function () {
-    var out = {}; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (/^lsd-/.test(k) && k !== "lsd-user") { try { out[k] = JSON.parse(localStorage.getItem(k)); } catch (e) { out[k] = localStorage.getItem(k); } } }
+    var out = {}; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (/^lsd-/.test(k) && k !== "lsd-user" && (!/^lsd-u\|/.test(k) || k.indexOf("lsd-u|" + String(u.email).toLowerCase() + "|") === 0)) { try { out[k] = JSON.parse(localStorage.getItem(k)); } catch (e) { out[k] = localStorage.getItem(k); } } }
     out.profile = { name: u.name, email: u.email, company: u.company }; L.download("leadscout-my-data.json", JSON.stringify(out, null, 2), "application/json");
   });
   $("#wipe").addEventListener("click", function () {
