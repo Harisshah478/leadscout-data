@@ -70,9 +70,9 @@
       { key: "plan", label: "Plan", render: function (o) { return '<span class="badge ' + (o.plan === "Business" ? "badge--info" : o.plan === "Growth" ? "badge--brand" : "") + '">' + esc(o.plan) + "</span>"; } },
       { key: "mrr", label: "MRR", cls: "c-num", render: function (o) { return o.mrr ? LS.rs(o.mrr) : '<span class="muted">–</span>'; } },
       { key: "credits", label: "Credits", cls: "c-num hide-sm", render: function (o) { return LS.n(o.credits); } },
-      { key: "used30", label: "Used 30d", cls: "c-num hide-sm", render: function (o) { return LS.n(o.used30); } },
-      { key: "health", label: "Health", cls: "hide-sm", render: function (o) { return '<div class="progress ' + (o.health < 40 ? "progress--warn" : "progress--ok") + '" style="width:70px" title="' + o.health + '"><i style="width:' + o.health + '%"></i></div>'; } },
-      { key: "country", label: "Country", cls: "hide-sm", render: function (o) { return esc(o.country); } },
+      { key: "used30", label: "Used 30d", cls: "c-num hide-sm hide-md", render: function (o) { return LS.n(o.used30); } },
+      { key: "health", label: "Health", cls: "hide-sm hide-md", render: function (o) { return '<div class="progress ' + (o.health < 40 ? "progress--warn" : "progress--ok") + '" style="width:70px" title="' + o.health + '"><i style="width:' + o.health + '%"></i></div>'; } },
+      { key: "country", label: "Country", cls: "hide-sm hide-md", render: function (o) { return esc(o.country); } },
       { key: "status", label: "Status", render: function (o) { return LS.statusBadge(o.status); } }
     ] });
     $("#q", el).addEventListener("input", LS.debounce(function () { f.q = this.value; t.draw(); }, 150));
@@ -110,7 +110,7 @@
       { key: "kind", label: "Type", cls: "hide-sm", render: function (o) { return esc(o.kind); } },
       { key: "method", label: "Method", cls: "hide-sm", render: function (o) { return esc(o.method); } },
       { key: "amount", label: "Amount", cls: "c-num", render: function (o) { return LS.rs(o.amount); } },
-      { key: "ts", label: "Date", cls: "hide-sm", render: function (o) { return LS.date(o.ts); } },
+      { key: "ts", label: "Date", cls: "hide-sm hide-md", render: function (o) { return LS.date(o.ts); } },
       { key: "status", label: "Status", render: function (o) { return LS.statusBadge(o.status); } },
       { key: "x", label: "", sortable: false, cls: "c-num", render: function (o) { return compact ? "" : '<button class="btn btn--ghost btn--icon btn--sm" type="button" data-om="' + o.id + '" aria-label="Actions for ' + o.id + '">' + I("dots") + "</button>"; } }
     ] });
