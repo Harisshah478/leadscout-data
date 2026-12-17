@@ -235,10 +235,10 @@
         cols: [
           { key: "name", label: "Name", render: function (p) { return '<div class="person">' + LS.av(p.name) + '<div style="min-width:0"><b class="ellipsis">' + esc(p.name) + (p.changedJob ? ' <span class="badge badge--info" style="height:18px">New role</span>' : "") + '</b><span class="ellipsis">' + esc(p.title) + "</span></div></div>"; } },
           { key: "company", label: "Company", cls: "hide-sm", render: function (p) { return "<b style=\"font-weight:550\">" + esc(p.company) + '</b><div class="muted" style="font-size:12.5px">' + esc(p.industry) + "</div>"; } },
-          { key: "city", label: "Location", cls: "hide-sm", render: function (p) { return esc(p.city) + ", " + esc(p.cc); } },
+          { key: "city", label: "Location", cls: "hide-sm hide-md", render: function (p) { return esc(p.city) + ", " + esc(p.cc); } },
           { key: "email", label: "Contact", sortable: false, render: function (p) { return S.unlocked[p.id] ? '<div class="mono" style="font-size:12.5px">' + esc(p.email) + '</div><div class="row" style="gap:4px;margin-top:2px">' + LS.statusBadge(p.emailStatus) + (p.hasWhatsApp ? '<span class="badge badge--ok">WA</span>' : "") + "</div>" : '<button class="btn btn--secondary btn--sm" type="button" data-unlock="' + p.id + '">' + I("eye", "ico--sm") + "Unlock · 1 credit</button>"; } },
           { key: "verifiedDays", label: "Verified", cls: "hide-sm", render: function (p) { return '<span class="verified" style="color:' + (p.verifiedDays > 60 ? "var(--warn)" : "var(--ok)") + '">' + I("check", "ico--sm") + LS.ago(p.verifiedDays) + "</span>"; } },
-          { key: "confidence", label: "Score", cls: "c-num hide-sm", render: function (p) { return '<span class="tip" data-tip="Confidence from recency, source agreement and checks">' + p.confidence + "</span>"; } }
+          { key: "confidence", label: "Score", cls: "c-num hide-sm hide-md", render: function (p) { return '<span class="tip" data-tip="Confidence from recency, source agreement and checks">' + p.confidence + "</span>"; } }
         ],
         after: function (st) {
           var ids = Object.keys(st.sel), need = ids.filter(function (id) { return !S.unlocked[id]; }).length;
@@ -287,8 +287,8 @@
         { key: "industry", label: "Industry", cls: "hide-sm", render: function (c) { return esc(c.industry); } },
         { key: "size", label: "Employees", cls: "hide-sm", render: function (c) { return esc(c.size); } },
         { key: "city", label: "HQ", render: function (c) { return esc(c.city) + ", " + esc(c.cc); } },
-        { key: "revenue", label: "Revenue", cls: "hide-sm", render: function (c) { return esc(c.revenue); } },
-        { key: "signals", label: "Signals", sortable: false, cls: "hide-sm", render: function (c) { return (c.hiring ? '<span class="badge badge--info">Hiring</span> ' : "") + (c.funding ? '<span class="badge badge--brand">' + esc(c.funding) + "</span>" : ""); } },
+        { key: "revenue", label: "Revenue", cls: "hide-sm hide-md", render: function (c) { return esc(c.revenue); } },
+        { key: "signals", label: "Signals", sortable: false, cls: "hide-sm hide-md", render: function (c) { return (c.hiring ? '<span class="badge badge--info">Hiring</span> ' : "") + (c.funding ? '<span class="badge badge--brand">' + esc(c.funding) + "</span>" : ""); } },
         { key: "people", label: "Contacts", cls: "c-num", sortable: false, render: function (c) { return LS.n(D.people.filter(function (p) { return p.companyId === c.id; }).length); } }
       ] });
     $("#cq", el).addEventListener("input", LS.debounce(function () { f.q = this.value; t.draw(); }, 150));

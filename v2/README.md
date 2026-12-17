@@ -140,3 +140,19 @@ This is the order of work.
 - Show only coverage figures that are true. The admin "Data quality" and "Overview" numbers are samples.
 - Have the owner or a lawyer approve the bounce-back, rollover and refund wording.
 - If v2 replaces v1, move the pages to the site root and update `sitemap.xml`. They are `noindex` for now.
+
+## Device support
+
+| Width | Layout |
+|---|---|
+| 320–600 px (phones) | Slide-in sidebar, bottom nav, data tables shown as stacked cards, bottom-sheet dialogs, sticky CTA |
+| 601–1023 px (tablets, landscape phones) | Icon rail centred vertically, all columns that fit, filters as a slide-in panel |
+| 1024 px and up (laptops, iPad Pro, desktops) | Full sidebar with labels; wider content on 1600 px+ screens |
+
+**Browser and OS details:**
+- **iOS:** inputs use 16 px on touch screens so the page doesn't auto-zoom; safe areas for notches; `100dvh` with a `100vh` fallback.
+- **Safari:** prefixed `backdrop-filter`, and a solid fallback where `color-mix` is unsupported.
+- **Touch screens:** 44 px tap targets, and no hover-only tooltips.
+- **Mac:** shows ⌘K instead of Ctrl K.
+
+Checked by screenshot at 320, 390, 768, 820, 844×390, 1024, 1024×1366 and 1920 px.

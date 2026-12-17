@@ -5,6 +5,7 @@
   "use strict";
   var LS = window.LS, $ = LS.$, $$ = LS.$$, esc = LS.esc;
 
+  LS.modKey = /Mac|iPhone|iPad|iPod/.test(navigator.platform || navigator.userAgent) ? "⌘" : "Ctrl";
   LS.shell = function (cfg) {
     var root = document.getElementById("root");
     root.innerHTML =
@@ -15,13 +16,13 @@
       (cfg.workspace || "") +
       '<nav class="nav" aria-label="' + esc(cfg.navLabel || "Main") + '">' + cfg.nav.map(function (n) {
         if (n.group) return '<div class="nav__group">' + esc(n.group) + "</div>";
-        return '<a href="#/' + n.id + '" data-nav="' + n.id + '">' + LS.icon(n.icon) + "<span>" + esc(n.text) + "</span>" + (n.badge ? '<span class="badge ' + (n.badgeCls || "") + '">' + esc(n.badge) + "</span>" : "") + "</a>";
+        return '<a href="#/' + n.id + '" data-nav="' + n.id + '" title="' + esc(n.text) + '" aria-label="' + esc(n.text) + (n.badge ? " (" + esc(n.badge) + ")" : "") + '">' + LS.icon(n.icon) + "<span>" + esc(n.text) + "</span>" + (n.badge ? '<span class="badge ' + (n.badgeCls || "") + '">' + esc(n.badge) + "</span>" : "") + "</a>";
       }).join("") + "</nav>" +
       '<div class="side__foot" id="side-foot">' + (cfg.foot || "") + "</div></aside>" +
       '<div class="main"><header class="top">' +
       '<button class="btn btn--ghost btn--icon menu-btn" type="button" id="menu-btn" aria-label="Open navigation" aria-controls="side" aria-expanded="false">' + LS.icon("menu") + "</button>" +
       '<div class="crumbs" id="crumbs"></div>' +
-      '<button class="search-trigger" type="button" id="cmdk-btn" aria-label="Search and commands">' + LS.icon("search", "ico--sm") + "<span>Search or jump to…</span><span class=\"kbd\">Ctrl K</span></button>" +
+      '<button class="search-trigger" type="button" id="cmdk-btn" aria-label="Search and commands">' + LS.icon("search", "ico--sm") + "<span>Search or jump to…</span><span class=\"kbd\">" + LS.modKey + " K</span></button>" +
       (cfg.topExtra || "") +
       '<button class="btn btn--ghost btn--icon tip" type="button" id="notif-btn" data-tip="Notifications" aria-label="Notifications" style="position:relative">' + LS.icon("bell") + '<span class="notif-dot" id="notif-dot"></span></button>' +
       '<button class="btn btn--ghost btn--icon tip hide-sm" type="button" id="theme-btn" data-tip="Theme" aria-label="Switch colour theme"></button>' +
@@ -45,7 +46,7 @@
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); if (!$(".cmdk")) LS.palette(cfg.commands()); return; }
       if (typing || e.ctrlKey || e.metaKey || e.altKey || $(".modal,.drawer")) return;
       if (e.key === "/") { var s = $("[data-primary-search]"); if (s) { e.preventDefault(); s.focus(); } }
-      else if (e.key === "?") { e.preventDefault(); LS.modal({ title: "Keyboard shortcuts", cancel: "Close", body: '<table class="table table--compact"><tbody>' + [["Ctrl K", "Search pages and actions"], ["/", "Focus the search box"], ["g then h", "Go home"]].concat(cfg.shortcuts || []).concat([["?", "Show this list"], ["Esc", "Close dialogs and menus"]]).map(function (r) { return '<tr><td style="width:120px"><span class="kbd">' + esc(r[0]) + "</span></td><td>" + esc(r[1]) + "</td></tr>"; }).join("") + "</tbody></table>" }); }
+      else if (e.key === "?") { e.preventDefault(); LS.modal({ title: "Keyboard shortcuts", cancel: "Close", body: '<table class="table table--compact"><tbody>' + [[LS.modKey + " K", "Search pages and actions"], ["/", "Focus the search box"], ["g then h", "Go home"]].concat(cfg.shortcuts || []).concat([["?", "Show this list"], ["Esc", "Close dialogs and menus"]]).map(function (r) { return '<tr><td style="width:120px"><span class="kbd">' + esc(r[0]) + "</span></td><td>" + esc(r[1]) + "</td></tr>"; }).join("") + "</tbody></table>" }); }
       else if (e.key === "g") { gWait = true; setTimeout(function () { gWait = false; }, 900); }
       else if (gWait && cfg.goKeys && cfg.goKeys[e.key]) { gWait = false; location.hash = "#/" + cfg.goKeys[e.key]; }
     });
@@ -97,9 +98,9 @@
       var pages = Math.max(1, Math.ceil(rows.length / per)); if (st.page >= pages) st.page = pages - 1;
       var view = rows.slice(st.page * per, st.page * per + per);
       var allSel = o.select && view.length && view.every(function (r) { return st.sel[r.id]; });
-      host.innerHTML = '<div class="table-wrap"><table class="table' + (o.compact ? " table--compact" : "") + '"><thead><tr>' + (o.select ? '<th class="c-check"><input type="checkbox" class="check" data-all aria-label="Select all on this page"' + (allSel ? " checked" : "") + "></th>" : "") +
+      host.innerHTML = '<div class="table-wrap"><table class="table table--auto' + (o.compact ? " table--compact" : "") + '"><thead><tr>' + (o.select ? '<th class="c-check"><input type="checkbox" class="check" data-all aria-label="Select all on this page"' + (allSel ? " checked" : "") + "></th>" : "") +
         o.cols.map(function (c) { var s = st.sort === c.key; return '<th class="' + (c.cls || "") + '"' + (s ? ' aria-sort="' + (st.dir > 0 ? "ascending" : "descending") + '"' : "") + ">" + (c.sortable === false || !c.key ? esc(c.label) : '<button type="button" data-sort="' + c.key + '">' + esc(c.label) + (s ? (st.dir > 0 ? " ↑" : " ↓") : "") + "</button>") + "</th>"; }).join("") + "</tr></thead><tbody>" +
-        (view.length ? view.map(function (r) { return '<tr data-id="' + esc(r.id) + '"' + (st.sel[r.id] ? ' class="is-sel"' : "") + (o.onRow ? ' style="cursor:pointer"' : "") + ">" + (o.select ? '<td class="c-check"><input type="checkbox" data-sel aria-label="Select ' + esc(r.name || r.id) + '"' + (st.sel[r.id] ? " checked" : "") + "></td>" : "") + o.cols.map(function (c) { return '<td class="' + (c.cls || "") + '">' + c.render(r) + "</td>"; }).join("") + "</tr>"; }).join("")
+        (view.length ? view.map(function (r) { return '<tr data-id="' + esc(r.id) + '"' + (st.sel[r.id] ? ' class="is-sel"' : "") + (o.onRow ? ' style="cursor:pointer"' : "") + ">" + (o.select ? '<td class="c-check"><input type="checkbox" data-sel aria-label="Select ' + esc(r.name || r.id) + '"' + (st.sel[r.id] ? " checked" : "") + "></td>" : "") + o.cols.map(function (c, i) { return '<td class="' + (c.cls || "") + (i === 0 ? " c-first" : "") + '" data-label="' + esc(c.label) + '">' + c.render(r) + "</td>"; }).join("") + "</tr>"; }).join("")
           : '<tr><td colspan="' + (o.cols.length + (o.select ? 1 : 0)) + '">' + (o.empty || LS.empty("search", "Nothing here yet", "Try changing your filters.")) + "</td></tr>") +
         "</tbody></table></div>" +
         (rows.length > per || o.alwaysPager ? '<div class="pager"><span class="grow">' + LS.n(st.page * per + 1) + "–" + LS.n(Math.min(rows.length, st.page * per + per)) + " of " + LS.n(rows.length) + '</span><button class="btn btn--secondary btn--sm" type="button" data-pg="-1"' + (st.page ? "" : " disabled") + '>Previous</button><button class="btn btn--secondary btn--sm" type="button" data-pg="1"' + (st.page < pages - 1 ? "" : " disabled") + ">Next</button></div>" : "");
