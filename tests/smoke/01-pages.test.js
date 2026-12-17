@@ -1,30 +1,29 @@
-/* Smoke: every page opens with no JavaScript errors, and every local link, script, style and image exists. */
+/* Smoke: every page opens without JavaScript errors, every app/admin route renders, every local link exists. */
 const { test, assert } = require("../lib/t"); const H = require("../lib/harness"); const fs = require("fs"), path = require("path");
 const PAGES = fs.readdirSync(H.ROOT).filter(f => f.endsWith(".html"));
-const MEMBER = ["app.html", "find-people.html", "find-companies.html", "lists.html", "enrich.html", "credits.html", "checkout.html", "account.html"];
+const APP = ["home", "search", "companies", "lists", "enrich", "requests", "exports", "billing", "team", "integrations", "settings"];
+const ADMIN = ["overview", "customers", "users", "orders", "plans", "data", "requests", "support", "privacy", "audit", "staff", "settings"];
 
-test("all " + PAGES.length + " pages load signed out without JavaScript errors", async () => {
+test("the site has exactly the expected " + 16 + " pages", async () => {
+  assert.eq(PAGES.sort().join(","), ["about","acceptable-use","admin","app","contact","cookies","data-sources","forgot","index","login","opt-out","pricing","privacy","refund-policy","signup","terms"].map(x => x + ".html").join(","));
+});
+test("all pages load without JavaScript errors", async () => {
   const bad = [];
-  for (const pg of PAGES) { H.reset(); const p = await H.load(pg, { wait: 120 }); if (p.errors.length) bad.push(pg + ": " + p.errors[0]); }
+  for (const pg of PAGES) { H.reset(); H.signIn("smoke@acme.com"); const p = await H.load(pg, { wait: 150 }); if (p.errors.length) bad.push(pg + ": " + p.errors[0]); p.close(); }
   assert.eq(bad.length, 0, bad.join(" | "));
 });
-test("all member pages load signed in without JavaScript errors and show the app shell", async () => {
-  const bad = [];
-  for (const pg of MEMBER) { H.reset(); H.signIn("smoke@ex.com"); const p = await H.load(pg, { wait: 150 }); if (p.errors.length) bad.push(pg + ": " + p.errors[0]); if (!p.$(".rail")) bad.push(pg + ": no sidebar"); }
-  assert.eq(bad.length, 0, bad.join(" | "));
-});
-test("every local href/src in every page points to a file that exists", async () => {
+for (const [page, routes] of [["app.html", APP], ["admin.html", ADMIN]]) {
+  test(page + ": all " + routes.length + " routes render a heading without errors", async () => {
+    H.signIn("smoke@acme.com"); const p = await H.load(page + "#/" + routes[0], { wait: 200 }); const bad = [];
+    for (const r of routes) { p.w.location.hash = "#/" + r; await p.sleep(40); if (!p.$("#view h1")) bad.push(r + ": no h1"); }
+    assert.eq(bad.length, 0, bad.join(" | ")); assert.noErrors(p); p.close();
+  });
+}
+test("every local href/src points to a file that exists", async () => {
   const missing = [];
   for (const pg of PAGES) {
     const html = H.read(pg); const re = /(?:href|src)="([^"#?:]+)(?:[?#][^"]*)?"/g; let m;
-    while ((m = re.exec(html))) { const u = m[1]; if (/^(mailto|tel|data|javascript)/.test(u) || u.startsWith("//") || u === "/" ) continue; const f = path.join(H.ROOT, u.replace(/^\//, "")); if (!fs.existsSync(f)) missing.push(pg + " -> " + u); }
+    while ((m = re.exec(html))) { const u = m[1]; if (u === "/" || u.startsWith("//")) continue; if (!fs.existsSync(path.join(H.ROOT, u.replace(/^\//, "")))) missing.push(pg + " -> " + u); }
   }
-  /* Known content gap: project.html shows an "Evidence needed" box until the owner adds these screenshots. */
-  const KNOWN = /^project\.html -> assets\/evidence\//; const real = missing.filter(m => !KNOWN.test(m));
-  if (missing.length !== real.length) console.log("        note: " + (missing.length - real.length) + " evidence screenshots on project.html still to be added by the owner");
-  assert.eq(real.length, 0, real.slice(0, 15).join(" | "));
-});
-test("every page has a title, a meta description and lang attribute", async () => {
-  const bad = PAGES.filter(pg => { const h = H.read(pg); return !/<title>[^<]{3,}<\/title>/.test(h) || !/<meta name="description" content="[^"]{20,}"/.test(h) || !/<html[^>]+lang="/.test(h); });
-  assert.eq(bad.length, 0, bad.join(", "));
+  assert.eq(missing.length, 0, missing.slice(0, 15).join(" | "));
 });

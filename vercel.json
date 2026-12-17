@@ -38,5 +38,92 @@
         }
       ]
     }
+  ],
+  "redirects": [
+    {
+      "source": "/platform.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/services.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/portfolio.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/project.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/brand.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/how-we-work.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/industries.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/security.html",
+      "destination": "/#trust",
+      "permanent": true
+    },
+    {
+      "source": "/find-people.html",
+      "destination": "/app.html#/search",
+      "permanent": true
+    },
+    {
+      "source": "/find-companies.html",
+      "destination": "/app.html#/companies",
+      "permanent": true
+    },
+    {
+      "source": "/lists.html",
+      "destination": "/app.html#/lists",
+      "permanent": true
+    },
+    {
+      "source": "/enrich.html",
+      "destination": "/app.html#/enrich",
+      "permanent": true
+    },
+    {
+      "source": "/credits.html",
+      "destination": "/app.html#/billing",
+      "permanent": true
+    },
+    {
+      "source": "/checkout.html",
+      "destination": "/pricing.html",
+      "permanent": true
+    },
+    {
+      "source": "/account.html",
+      "destination": "/app.html#/settings",
+      "permanent": true
+    },
+    {
+      "source": "/v2/:path*",
+      "destination": "/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/design-mockup/:path*",
+      "destination": "/",
+      "permanent": true
+    }
   ]
 }
