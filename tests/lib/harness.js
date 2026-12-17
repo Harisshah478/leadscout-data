@@ -33,7 +33,7 @@ async function load(page, opts) {
     const m = e.detail && e.detail.stack ? String(e.detail.stack).split("\n").slice(0, 2).join(" | ") : e.message;
     if (!/navigation|Not implemented: window\.(print|alert|confirm|prompt)|Could not parse CSS/i.test(m)) errors.push(m);
   });
-  const file = page.split("?")[0];
+  const file = page.split(/[?#]/)[0];
   const html = inlineScripts(read(file), opts);
   const dom = new JSDOM(html, {
     url: "http://localhost/" + page, runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc,
@@ -83,8 +83,8 @@ function setStorage(o) { LS = Object.assign({}, o); }
 function getStorage() { return Object.assign({}, LS); }
 
 /* sign a test user in the way the app does, without the UI */
-function signIn(email, name) { LS["lsd-user"] = JSON.stringify({ name: name || "Test User", email: email, company: "" }); }
-function signOut() { delete LS["lsd-user"]; }
+function signIn(email, name) { LS["ls2-user"] = JSON.stringify({ name: name || "Test User", email: email, company: "Acme", plan: "free" }); }
+function signOut() { delete LS["ls2-user"]; }
 
 module.exports = { ROOT, read, load, reset, setStorage, getStorage, signIn, signOut, sleep };
 

@@ -92,7 +92,7 @@
           if (state.annual) { was = '<span class="was">' + money(p.monthly) + "</span>"; per = "Billed yearly · you save " + money(p.monthly * LS.ANNUAL_OFF * 12) + " a year"; }
           else per = (state.cur === "USD" ? LS.usd(m / p.credits / LS.PKR_PER_USD) : "Rs " + (m / p.credits).toFixed(2)) + " per credit · billed monthly";
         }
-        var href = p.id === "business" ? "../contact.html" : "signup.html?plan=" + p.id + (state.annual ? "&billing=annual" : "");
+        var href = p.id === "business" ? "contact.html" : "signup.html?plan=" + p.id + (state.annual ? "&billing=annual" : "");
         return '<article class="ptier' + (p.popular ? " is-pop" : "") + '" aria-label="' + esc(p.name) + ' plan">' + (p.popular ? '<span class="ptier__tag">Most popular</span>' : "") +
           "<h3>" + esc(p.name) + '</h3><p class="for">' + esc(p.for) + "</p>" + was + '<div class="price">' + price + '</div><div class="per">' + per + "</div>" +
           '<a class="btn ' + (p.popular ? "btn--primary" : "btn--secondary") + ' btn--block" href="' + href + '">' + esc(p.cta) + "</a>" +

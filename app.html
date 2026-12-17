@@ -2,39 +2,24 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Home | LeadScout Data</title>
-<meta name="description" content="Your LeadScout Data workspace: shortcuts, progress and recent activity.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Workspace | LeadScout</title>
+<meta name="description" content="Your LeadScout workspace: search verified contacts, build lists, enrich files and manage credits.">
 <meta name="robots" content="noindex,follow">
-<link rel="canonical" href="https://leadscout-data.vercel.app/app.html">
-<meta name="theme-color" content="#ffffff">
-<script src="js/theme-init.js"></script>
+<meta name="theme-color" content="#0a6cdf">
+<script src="js/theme.js"></script>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Fustat:wght@800&amp;family=Geist+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Fustat:wght@800&amp;family=Geist+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/ui.css">
 </head>
-<body data-page="home">
-<main class="appmain" id="appmain"><div class="wrap">
-  <h1 id="hello">Welcome</h1>
-  <p class="lede">Find the right prospects, build lists and request verified data. Everything below runs on fictional sample records until you request a real list.</p>
-  <div class="stats" id="stats"></div>
-  <div class="cards">
-    <a class="acard" href="find-people.html"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c.7-3.5 3.3-5.5 7-5.5s6.3 2 7 5.5M16 4.5a3.5 3.5 0 0 1 0 7"/></svg><b>Find people</b><span>18 filters across all 27 data fields, smart search and CSV export.</span></a>
-    <a class="acard" href="find-companies.html"><svg viewBox="0 0 24 24"><path d="M5 21V4h9v17M14 9h5v12M8 8h3M8 12h3M8 16h3"/></svg><b>Find companies</b><span>Filter by industry, size, location, website and social profiles.</span></a>
-    <a class="acard" href="lists.html"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><b>Lists</b><span>Organise saved people and companies, then export them.</span></a>
-    <a class="acard" href="enrich.html"><svg viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M5 15v5h14v-5"/></svg><b>Data enrichment</b><span>Upload your CSV and request the missing fields.</span></a>
-  </div>
-  <div class="two">
-    <div class="panel"><h2>Recent searches</h2><div id="recent"></div></div>
-    <div class="panel"><h2>Getting started</h2><div class="bar"><i id="bar" style="width:0"></i></div><ul class="checklist" id="check"></ul></div>
-  </div>
-  <div class="panel"><h2>How pricing works</h2><p style="margin:0 0 10px;color:var(--text-2)">Rs 1 per verified contact, any volume, with 100 contacts free to test. Real lists are delivered in CSV, Excel or Google Sheets in 1 to 2 days.</p><a class="btn btn--primary" href="index.html#free-trial">Get 100 free contacts</a> <a class="btn btn--ghost" href="how-we-work.html">How we work</a> <a class="btn btn--ghost" href="pricing.html">Pricing</a></div>
-</div></main>
-<script src="js/consent.js" defer></script>
-<script src="js/sample-data.js"></script>
-<script src="js/app-shell.js"></script>
-<script src="js/app-home.js"></script>
+<body data-page="app">
+<div id="root"></div>
+<noscript><p style="padding:24px">LeadScout needs JavaScript turned on.</p></noscript>
+<script src="js/core.js"></script>
+<script src="js/plans.js"></script>
+<script src="js/shell.js"></script>
+<script src="js/app.js"></script>
 </body>
 </html>

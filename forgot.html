@@ -2,33 +2,38 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Reset password | LeadScout Data</title>
-<meta name="description" content="Request a password reset link for your LeadScout Data account.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reset password | LeadScout</title>
+<meta name="description" content="Reset your LeadScout password.">
 <meta name="robots" content="noindex,follow">
-<link rel="canonical" href="https://leadscout-data.vercel.app/forgot.html">
-<meta name="theme-color" content="#ffffff">
-<script src="js/theme-init.js"></script>
+<meta name="theme-color" content="#0a6cdf">
+<script src="js/theme.js"></script>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Fustat:wght@800&amp;family=Geist+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Fustat:wght@800&amp;family=Geist+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/ui.css">
 </head>
-<body class="authpage">
-<main class="authcard">
-  <a class="brandrow" href="index.html" aria-label="LeadScout Data home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M6 5 V17 A4 4 0 0 0 10 21 H14"/><path d="M18 5 A3.5 3.5 0 0 1 18 12 L14.5 12 L19.5 19"/></svg>LeadScout <b>Data</b></a>
-  <h1>Reset your password</h1><p class="sub">Enter your work email and we will send a reset link.</p>
-  <div id="msg" role="alert" aria-live="assertive"></div>
-  <form class="form" id="form" novalidate data-mode="forgot">
-    <label class="lbl">Work email<input class="field" id="email" name="email" type="email" autocomplete="email" required></label>
-    <button class="btn btn--primary" type="submit">Send reset link</button>
-  </form>
-  <p class="alt"><a href="login.html">Back to log in</a></p>
-  <p class="demo">Demo member area: accounts are stored only in this browser and no password is sent anywhere. <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a></p>
-</main>
-<script src="js/consent.js" defer></script>
-<script src="js/sample-data.js"></script>
+<body data-page="forgot">
+<div class="auth">
+  <main class="auth__form" id="main">
+    <form class="auth__box" id="forgot" novalidate>
+      <a class="brand" href="index.html"><span data-logo></span>LeadScout</a>
+      <div><h1>Reset your password</h1><p class="sub" style="margin-top:6px">Enter your work email and we will send a reset link.</p></div>
+      <div class="field"><label for="email">Work email</label><input class="input" id="email" type="email" autocomplete="email" required></div>
+      <div id="err" role="alert"></div>
+      <div id="done" role="status" aria-live="polite"></div>
+      <button class="btn btn--primary btn--lg btn--block" type="submit">Send reset link</button>
+      <p class="muted" style="text-align:center"><a href="login.html">Back to log in</a></p>
+    </form>
+  </main>
+  <aside class="auth__aside">
+    <h2>Back in under a minute.</h2>
+    <ul class="ticks"><li><span data-i="check"></span>The link works once and expires after 30 minutes</li><li><span data-i="check"></span>Your credits, lists and searches stay as they are</li><li><span data-i="check"></span>No email? Check spam, or contact us</li></ul>
+  </aside>
+</div>
+<script src="js/core.js"></script>
+<script src="js/site.js"></script>
 <script src="js/auth.js"></script>
 </body>
 </html>

@@ -1,26 +1,26 @@
-/* Regression: each test pins a bug that was reported or found and fixed, so it cannot come back. */
-const { test, assert } = require("../lib/t"); const H = require("../lib/harness");
-const css = () => H.read("css/app.css"), pub = () => H.read("css/styles.css");
+/* Regression: problems fixed before must stay fixed. */
+const { test, assert } = require("../lib/t"); const H = require("../lib/harness"); const fs = require("fs"), path = require("path");
+const PAGES = fs.readdirSync(H.ROOT).filter(f => f.endsWith(".html"));
+const REMOVED = ["platform","services","portfolio","project","brand","how-we-work","industries","security","find-people","find-companies","lists","enrich","credits","checkout","account"];
 
-test("phone menu taps reached the overlay, not the menu (rail above scrim)", async () => { assert.ok(/\.rail\s*\{[^}]*z-index:\s*70/.test(css())); });
-test("header 'Open app' button was clipped (no shrink, no clipping)", async () => { assert.ok(/flex-shrink:\s*0/.test(pub())); });
-test("phone header shows Log in / Sign up (signed out) and Account / Open app (signed in)", async () => {
-  let p = await H.load("index.html", { wait: 150 }); assert.deep(p.$$(".nav__quick a").map(a => a.getAttribute("href")), ["login.html", "signup.html"]);
-  H.signIn("a@ex.com"); p = await H.load("index.html", { wait: 150 }); assert.deep(p.$$(".nav__quick a").map(a => a.getAttribute("href")), ["account.html", "find-people.html"]);
+test("every removed old page redirects somewhere instead of returning 404", async () => {
+  const vj = JSON.parse(H.read("vercel.json")); const src = (vj.redirects || []).map(r => r.source);
+  const missing = REMOVED.filter(n => src.indexOf("/" + n + ".html") < 0); assert.eq(missing.length, 0, missing.join(", "));
+  assert.ok(src.indexOf("/v2/:path*") >= 0, "old /v2/ links redirect to the root");
 });
-test("'Illustrative sample data' badge stays removed", async () => { ["find-people.html", "find-companies.html"].forEach(f => assert.not(H.read(f), "Illustrative sample data", f)); });
-test("theme toggle lives in the top bar, not the sidebar", async () => { H.signIn("a@ex.com"); const p = await H.load("app.html"); assert.ok(p.$(".theme-btn#theme-toggle")); assert.ok(!p.$(".rail #theme-toggle")); });
-test("locked emails/phones are not leaked by suggestions", async () => {
-  H.signIn("a@ex.com"); const p = await H.load("find-people.html"); p.$$(".facet__head").forEach(h => p.click(h));
-  const e = p.$('[data-k="email"][data-texthas]'); e.focus(); p.type(e, "a"); assert.eq(p.$$(".sugbox [data-pick]").length, 0);
+test("no page or script still points at the old /v2/ folder or a parent folder", async () => {
+  const files = PAGES.concat(fs.readdirSync(path.join(H.ROOT, "js")).map(f => "js/" + f));
+  const bad = files.filter(f => /(href|src)="\.\.\/|"\/v2\//.test(H.read(f))); assert.eq(bad.length, 0, bad.join(", "));
 });
-test("locked values are not searchable through the 'contains' filter", async () => {
-  H.signIn("a@ex.com"); const p = await H.load("find-people.html"); p.$$(".facet__head").forEach(h => p.click(h));
-  p.type('[data-k="email"][data-texthas]', "@"); assert.ok(/^0\b/.test(p.text("#results-count")) || p.$$("#rows tr").length === 0, p.text("#results-count"));
+test("search for 'marketing managers in Lahore' is not swallowed by the Marketing Agency industry", async () => {
+  H.signIn("r@acme.com"); const p = await H.load("app.html#/search?q=marketing%20managers%20in%20Lahore", { wait: 250 });
+  assert.ok(p.$$("#view tbody tr[data-id]").length > 0); p.close();
 });
-test("changing the email on Account could mint 100 new credits", async () => { assert.ok(/name="email"[^>]*readonly/.test(H.read("account.html"))); });
-test("Pay could be submitted twice", async () => { assert.has(H.read("js/checkout.js"), "if (paying) return"); });
-test("negative credit amounts could add credits", async () => { H.signIn("a@ex.com"); const p = await H.scripts(["js/sample-data.js"]); assert.eq(p.LSD.credits.spend(-5, "x"), false); });
-test("account delete used to wipe every account on the device", async () => { assert.not(H.read("js/account.js"), 'k !== "lsd-theme"; })'); });
-test("find-people history/columns were shared between accounts", async () => { assert.has(H.read("js/find-people.js"), "var store = window.LSD.store"); });
-test("login lost the query string of the page you came from", async () => { H.signIn("a@ex.com"); const p = await H.load("login.html?next=" + encodeURIComponent("find-people.html?company=Acme")); assert.eq(p.navs()[0], "find-people.html?company=Acme"); });
+test("route changes do not stack click handlers (one click on Unlock opens one dialog)", async () => {
+  H.signIn("r@acme.com"); const p = await H.load("app.html#/search", { wait: 250 });
+  p.w.location.hash = "#/home"; await p.sleep(30); p.w.location.hash = "#/search"; await p.sleep(40);
+  p.click("[data-unlock]"); await p.sleep(20); assert.eq(p.$$(".modal").length, 1); p.close();
+});
+test("per-credit price on the pricing page is never shown as Rs 0", async () => {
+  const p = await H.load("pricing.html", { wait: 200 }); assert.not(p.text("#packs-grid"), "Rs 0 per"); p.close();
+});

@@ -9,6 +9,7 @@ User-agent: Claude-SearchBot
 User-agent: Claude-User
 User-agent: Google-Extended
 Allow: /
-Disallow: /design-mockup/
+Disallow: /app.html
+Disallow: /admin.html
 
 Sitemap: https://leadscout-data.vercel.app/sitemap.xml
