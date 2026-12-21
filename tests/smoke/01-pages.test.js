@@ -23,7 +23,7 @@ test("every local href/src points to a file that exists", async () => {
   const missing = [];
   for (const pg of PAGES) {
     const html = H.read(pg); const re = /(?:href|src)="([^"#?:]+)(?:[?#][^"]*)?"/g; let m;
-    while ((m = re.exec(html))) { const u = m[1]; if (u === "/" || u.startsWith("//")) continue; if (!fs.existsSync(path.join(H.ROOT, u.replace(/^\//, "")))) missing.push(pg + " -> " + u); }
+    while ((m = re.exec(html))) { const u = m[1]; if (u === "/" || u.startsWith("//") || u.startsWith("/_vercel/")) continue; /* /_vercel/* is served by Vercel at runtime, not a repo file */ if (!fs.existsSync(path.join(H.ROOT, u.replace(/^\//, "")))) missing.push(pg + " -> " + u); }
   }
   assert.eq(missing.length, 0, missing.slice(0, 15).join(" | "));
 });
