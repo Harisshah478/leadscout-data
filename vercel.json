@@ -22,108 +22,52 @@
         {
           "key": "Strict-Transport-Security",
           "value": "max-age=63072000; includeSubDomains"
-        },
-        {
-          "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://formspree.io https://vitals.vercel-insights.com; form-action 'self' https://formspree.io; frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
         }
       ]
     },
     {
-      "source": "/(css|js|assets)/(.*)",
+      "source": "/_next/static/(.*)",
       "headers": [
         {
           "key": "Cache-Control",
-          "value": "public, max-age=3600, stale-while-revalidate=86400"
+          "value": "public, max-age=31536000, immutable"
         }
       ]
     }
   ],
   "redirects": [
-    {
-      "source": "/platform.html",
-      "destination": "/",
-      "permanent": true
-    },
-    {
-      "source": "/services.html",
-      "destination": "/",
-      "permanent": true
-    },
-    {
-      "source": "/portfolio.html",
-      "destination": "/",
-      "permanent": true
-    },
-    {
-      "source": "/project.html",
-      "destination": "/",
-      "permanent": true
-    },
-    {
-      "source": "/brand.html",
-      "destination": "/",
-      "permanent": true
-    },
-    {
-      "source": "/how-we-work.html",
-      "destination": "/",
-      "permanent": true
-    },
-    {
-      "source": "/industries.html",
-      "destination": "/",
-      "permanent": true
-    },
-    {
-      "source": "/security.html",
-      "destination": "/#trust",
-      "permanent": true
-    },
-    {
-      "source": "/find-people.html",
-      "destination": "/app.html#/search",
-      "permanent": true
-    },
-    {
-      "source": "/find-companies.html",
-      "destination": "/app.html#/companies",
-      "permanent": true
-    },
-    {
-      "source": "/lists.html",
-      "destination": "/app.html#/lists",
-      "permanent": true
-    },
-    {
-      "source": "/enrich.html",
-      "destination": "/app.html#/enrich",
-      "permanent": true
-    },
-    {
-      "source": "/credits.html",
-      "destination": "/app.html#/billing",
-      "permanent": true
-    },
-    {
-      "source": "/checkout.html",
-      "destination": "/pricing.html",
-      "permanent": true
-    },
-    {
-      "source": "/account.html",
-      "destination": "/app.html#/settings",
-      "permanent": true
-    },
-    {
-      "source": "/v2/:path*",
-      "destination": "/:path*",
-      "permanent": true
-    },
-    {
-      "source": "/design-mockup/:path*",
-      "destination": "/",
-      "permanent": true
-    }
+    { "source": "/index.html", "destination": "/", "permanent": true },
+    { "source": "/platform.html", "destination": "/", "permanent": true },
+    { "source": "/services.html", "destination": "/", "permanent": true },
+    { "source": "/portfolio.html", "destination": "/", "permanent": true },
+    { "source": "/project.html", "destination": "/", "permanent": true },
+    { "source": "/brand.html", "destination": "/", "permanent": true },
+    { "source": "/how-we-work.html", "destination": "/", "permanent": true },
+    { "source": "/industries.html", "destination": "/", "permanent": true },
+    { "source": "/design-mockup/:path*", "destination": "/", "permanent": true },
+    { "source": "/v2/:path*", "destination": "/:path*", "permanent": true },
+    { "source": "/pricing.html", "destination": "/pricing", "permanent": true },
+    { "source": "/about.html", "destination": "/about", "permanent": true },
+    { "source": "/contact.html", "destination": "/contact", "permanent": true },
+    { "source": "/data-sources.html", "destination": "/data-sources", "permanent": true },
+    { "source": "/privacy.html", "destination": "/privacy", "permanent": true },
+    { "source": "/terms.html", "destination": "/terms", "permanent": true },
+    { "source": "/cookies.html", "destination": "/cookies", "permanent": true },
+    { "source": "/acceptable-use.html", "destination": "/acceptable-use", "permanent": true },
+    { "source": "/refund-policy.html", "destination": "/refund-policy", "permanent": true },
+    { "source": "/opt-out.html", "destination": "/opt-out", "permanent": true },
+    { "source": "/login.html", "destination": "/login", "permanent": true },
+    { "source": "/signup.html", "destination": "/signup", "permanent": true },
+    { "source": "/forgot.html", "destination": "/forgot", "permanent": true },
+    { "source": "/security.html", "destination": "/#trust", "permanent": true },
+    { "source": "/app.html", "destination": "/app", "permanent": true },
+    { "source": "/admin.html", "destination": "/admin", "permanent": true },
+    { "source": "/find-people.html", "destination": "/app/search", "permanent": true },
+    { "source": "/find-companies.html", "destination": "/app/companies", "permanent": true },
+    { "source": "/lists.html", "destination": "/app/lists", "permanent": true },
+    { "source": "/enrich.html", "destination": "/app/enrich", "permanent": true },
+    { "source": "/credits.html", "destination": "/app/billing", "permanent": true },
+    { "source": "/checkout.html", "destination": "/pricing", "permanent": true },
+    { "source": "/account.html", "destination": "/app/settings", "permanent": true }
   ]
 }

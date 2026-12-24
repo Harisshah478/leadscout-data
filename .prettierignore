@@ -1,0 +1,31 @@
+node_modules/
+.next/
+out/
+build/
+coverage/
+test-results/
+playwright-report/
+package-lock.json
+public/
+
+# Legacy static site (deleted in Phase 7)
+*.html
+/css/
+/js/
+/assets/
+/.claude/
+CONVERSATION_LOG.md
+tests/**/*.js
+tests/lib/
+tests/REPORT.md
+tests/package.json
+tests/README.md
+
+# Rewritten in a later phase
+README.md
+vercel.json
+
+# Generated / vendored
+src/styles/
+*.min.css
+next-env.d.ts

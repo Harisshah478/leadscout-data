@@ -1,0 +1,72 @@
+/* LeadScout v2 design system
+   One stylesheet for marketing pages, the customer workspace and the admin console.
+   Tokens first, then primitives, then components, then layouts. */
+
+:root {
+  --bg: #ffffff;
+  --bg-sub: #f6f7f9;
+  --surface: #ffffff;
+  --surface-2: #f2f4f7;
+  --surface-3: #e9edf2;
+  --line: #e3e7ed;
+  --line-strong: #cfd6df;
+  --text: #0d131c;
+  --text-2: #475467;
+  --text-3: #667085;
+  --brand: #0a6cdf;
+  --brand-hover: #085bbd;
+  --brand-tint: #e8f1fd;
+  --brand-ink: #063a78;
+  --ink: #0b1524;
+  --ok: #067a46;
+  --ok-tint: #e3f6ec;
+  --warn: #a15c07;
+  --warn-tint: #fdf3e2;
+  --bad: #c0352b;
+  --bad-tint: #fdecea;
+  --info: #5b4bd6;
+  --info-tint: #efedfd;
+  --credit: #b45309;
+  --shadow-sm: 0 1px 2px rgba(16, 24, 40, .06);
+  --shadow: 0 4px 12px rgba(16, 24, 40, .08), 0 1px 3px rgba(16, 24, 40, .06);
+  --shadow-lg: 0 20px 48px rgba(16, 24, 40, .16), 0 4px 12px rgba(16, 24, 40, .08);
+  --r-sm: 6px;
+  --r: 10px;
+  --r-lg: 14px;
+  --font: var(--font-inter, 'Inter'), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --display: var(--font-fustat, 'Fustat'), var(--font-inter, 'Inter'), sans-serif;
+  --mono: var(--font-geist-mono, 'Geist Mono'), ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  --side-w: 236px;
+  --top-h: 56px;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+}
+[data-theme="dark"] {
+  --bg: #0a0f16;
+  --bg-sub: #0e141d;
+  --surface: #111821;
+  --surface-2: #17202b;
+  --surface-3: #1f2a37;
+  --line: #233040;
+  --line-strong: #31415a;
+  --text: #eef2f7;
+  --text-2: #b3bfcd;
+  --text-3: #8695a8;
+  --brand: #4c9bff;
+  --brand-hover: #75b2ff;
+  --brand-tint: #132a47;
+  --brand-ink: #cfe3ff;
+  --ink: #050a10;
+  --ok: #3ccf8e;
+  --ok-tint: #10291f;
+  --warn: #f0b44c;
+  --warn-tint: #2c2210;
+  --bad: #ff7a6e;
+  --bad-tint: #321614;
+  --info: #a99dff;
+  --info-tint: #211d3d;
+  --credit: #f0b44c;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .4);
+  --shadow: 0 4px 14px rgba(0, 0, 0, .45);
+  --shadow-lg: 0 24px 56px rgba(0, 0, 0, .6);
+}
+
