@@ -8,8 +8,9 @@ import type { MenuItem } from "@/components/overlays/menu";
 import { Icon } from "@/components/ui/icon";
 import { data } from "@/lib/sample-data";
 import { STAFF, rehydrateAdmin, useAdmin } from "@/stores/admin";
+import { useSession } from "@/stores/session";
 import { useTheme } from "@/stores/theme";
-import { useToast } from "@/components/overlays/toast";
+import { useWorkspace } from "@/stores/workspace";
 import { Shell, type NavEntry } from "@/components/shell/shell";
 
 const GOTO: [string, string, string][] = [
@@ -29,7 +30,6 @@ const GOTO: [string, string, string][] = [
 
 export function AdminChrome({ children }: { children: ReactNode }) {
   const router = useRouter();
-  const toast = useToast();
   const toggleTheme = useTheme((s) => s.toggle);
   const flags = useAdmin((s) => s.flags);
   const audit = useAdmin((s) => s.audit);
@@ -100,8 +100,14 @@ export function AdminChrome({ children }: { children: ReactNode }) {
       text: "Log out",
       icon: "logout",
       run: () => {
-        toast("In the real app this ends your staff session.");
-        router.replace("/login");
+        void useSession
+          .getState()
+          .signOut()
+          .then(() => {
+            useWorkspace.getState().reset();
+            router.replace("/login");
+            router.refresh();
+          });
       },
     },
   ];

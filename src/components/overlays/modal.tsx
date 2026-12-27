@@ -1,7 +1,7 @@
 "use client";
 
 import * as Dialog from "@radix-ui/react-dialog";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Icon } from "@/components/ui/icon";
 
 const closeBtn = (
@@ -20,7 +20,7 @@ interface ModalProps {
   cancel?: string | false;
   ok?: string;
   danger?: boolean;
-  onOk?: () => void;
+  onOk?: () => void | Promise<void>;
   children?: ReactNode;
 }
 
@@ -37,6 +37,21 @@ export function Modal({
   onOk,
   children,
 }: ModalProps) {
+  const [busy, setBusy] = useState(false);
+
+  async function handleOk() {
+    if (!onOk || busy) return;
+    try {
+      const result = onOk();
+      if (result instanceof Promise) {
+        setBusy(true);
+        await result;
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
@@ -67,9 +82,11 @@ export function Modal({
                 <button
                   className={danger ? "btn btn--danger" : "btn btn--primary"}
                   type="button"
-                  onClick={onOk}
+                  disabled={busy}
+                  aria-busy={busy || undefined}
+                  onClick={() => void handleOk()}
                 >
-                  {ok}
+                  {busy ? "Working…" : ok}
                 </button>
               )}
             </div>
@@ -87,7 +104,7 @@ interface ConfirmProps {
   desc?: ReactNode;
   ok: string;
   danger?: boolean;
-  onOk?: () => void;
+  onOk?: () => void | Promise<void>;
 }
 
 /** `LS.confirm()` */

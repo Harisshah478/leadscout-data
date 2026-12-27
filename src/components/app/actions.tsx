@@ -1,7 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
 import { Drawer } from "@/components/overlays/drawer";
 import { Modal, ModalCallout } from "@/components/overlays/modal";
 import { useToast } from "@/components/overlays/toast";
@@ -10,8 +17,8 @@ import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
 import { Field, Input, Progress, Select } from "@/components/ui/form";
 import { ago, n } from "@/lib/format";
-import { CHECK } from "@/lib/checklist";
-import { companyOf, person } from "@/lib/contacts";
+import { fetchPerson, fetchPeopleByIds } from "@/lib/supabase/queries";
+import type { Company, Person } from "@/lib/types";
 import { useWorkspace } from "@/stores/workspace";
 
 /* ---------- CSV download (`download()` in js/app.js) ---------- */
@@ -38,34 +45,33 @@ function q(v: unknown): string {
   return `"${s.replace(/"/g, '""')}"`;
 }
 
-function downloadCsv(name: string, ids: string[], unlocked: Record<string, number>) {
-  const rows = ids
-    .map(person)
-    .filter(Boolean)
-    .map((p) => {
-      const u = unlocked[p!.id];
+function downloadCsv(name: string, rows: Person[], unlocked: Record<string, number>) {
+  const lines = [
+    CSV_COLS.map(q).join(","),
+    ...rows.map((p) => {
+      const u = unlocked[p.id];
       return [
-        p!.name,
-        p!.title,
-        p!.company,
-        p!.domain,
-        p!.industry,
-        p!.city,
-        p!.country,
-        u ? p!.email : "",
-        u && p!.hasPhone ? p!.phone : "",
-        p!.emailStatus,
-        p!.verifiedDays,
-        p!.source,
+        p.name,
+        p.title,
+        p.company,
+        p.domain,
+        p.industry,
+        p.city,
+        p.country,
+        u ? p.email : "",
+        u && p.hasPhone ? p.phone : "",
+        p.emailStatus,
+        p.verifiedDays,
+        p.source,
       ]
         .map(q)
         .join(",");
-    });
-  const lines = [CSV_COLS.map(q).join(","), ...rows];
+    }),
+  ];
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv" }));
   a.download =
-    name
+    (name || "leadscout-export")
       .replace(/[^\w -]/g, "")
       .trim()
       .replace(/\s+/g, "-")
@@ -114,9 +120,11 @@ export function ActionsProvider({ children }: { children: ReactNode }) {
     (key: string) => {
       const st = useWorkspace.getState();
       if (st.check[key]) return;
-      const item = CHECK.find((c) => c.key === key);
-      st.stepDone(key, item?.reward ?? 0);
-      if (item?.reward) toast(`Checklist step done: +${item.reward} bonus credits`);
+      void st.stepDone(key).then((res) => {
+        if (!res) return;
+        if (res.reward) toast(`Checklist step done: +${res.reward} bonus credits`);
+        else if (res.claimed) toast("Checklist step done");
+      });
     },
     [toast],
   );
@@ -230,20 +238,29 @@ function UnlockDialog({
         </>
       }
       ok={`Unlock for ${cost} credit${cost > 1 ? "s" : ""}`}
-      onOk={() => {
+      onOk={async () => {
         const st = useWorkspace.getState();
-        const got = st.unlock(fresh);
-        if (got < 0) return;
-        st.log(`Unlocked ${got} contact${got > 1 ? "s" : ""}`, "eye");
+        const got = await st.unlock(fresh);
+        if (got < 0) {
+          toast(
+            got === -1
+              ? "Not enough credits for that unlock. Top up and try again."
+              : "Couldn't unlock those contacts. Check your connection and try again.",
+            { bad: true },
+          );
+          if (got === -1) onClose();
+          return;
+        }
+        if (!got) {
+          toast("Already unlocked. Viewing them again is free.");
+          onClose();
+          after?.();
+          return;
+        }
+        const next = useWorkspace.getState();
+        next.log(`Unlocked ${got} contact${got > 1 ? "s" : ""}`, "eye");
         done("unlock");
-        toast(`Unlocked ${got} contact${got > 1 ? "s" : ""}. ${n(st.credits - got)} credits left`, {
-          undo: () => {
-            const s2 = useWorkspace.getState();
-            const left = { ...s2.unlocked };
-            fresh.forEach((id) => delete left[id]);
-            useWorkspace.setState({ unlocked: left, credits: s2.credits + got });
-          },
-        });
+        toast(`Unlocked ${got} contact${got > 1 ? "s" : ""}. ${n(next.credits)} credits left`);
         onClose();
         after?.();
       }}
@@ -269,34 +286,34 @@ function ListDialog({
   const [choice, setChoice] = useState(lists[0]?.id ?? "new");
   const [name, setName] = useState("");
   const [err, setErr] = useState(false);
+  const selected = choice !== "new" && lists.some((l) => l.id === choice) ? choice : lists[0]?.id ?? "new";
 
-  function save() {
+  async function save() {
     const st = useWorkspace.getState();
-    let list = lists.find((l) => l.id === choice);
-    if (choice === "new") {
+    let listId: string | null = selected === "new" ? null : selected;
+    let listName = lists.find((l) => l.id === listId)?.name ?? "";
+    if (selected === "new") {
       const nm = name.trim();
       if (!nm) {
         setErr(true);
         return;
       }
-      st.addList(nm.slice(0, 80), []);
-      list = useWorkspace.getState().lists[0];
+      listId = await st.addList(nm.slice(0, 80), []);
+      if (!listId) {
+        toast("Couldn't create that list. Try again.", { bad: true });
+        return;
+      }
+      listName = nm;
     }
-    if (!list) return;
-    const before = list.ids.length;
-    const ids2 = [...list.ids];
-    ids.forEach((id) => {
-      if (!ids2.includes(id)) ids2.push(id);
-    });
-    useWorkspace.setState({
-      lists: useWorkspace
-        .getState()
-        .lists.map((l) => (l.id === list!.id ? { ...l, ids: ids2 } : l)),
-    });
+    if (!listId) return;
+    const added = await st.addListItems(listId, ids);
+    if (added < 0) {
+      toast("Couldn't save to that list. Try again.", { bad: true });
+      return;
+    }
     done("list");
-    const added = ids2.length - before;
-    st.log(`Saved ${added} to ${list.name}`, "bookmark");
-    toast(`Saved ${added} to “${list.name}”`);
+    st.log(`Saved ${added} to ${listName}`, "bookmark");
+    toast(added ? `Saved ${added} to “${listName}”` : `Already in “${listName}”`);
     onClose();
   }
 
@@ -304,7 +321,7 @@ function ListDialog({
     <Modal open onOpenChange={onClose} title={`Save ${ids.length} to a list`} ok="Save" onOk={save}>
       <div className="stack">
         <Field label="List" htmlFor="lst">
-          <Select id="lst" value={choice} onChange={(e) => setChoice(e.target.value)}>
+          <Select id="lst" value={selected} onChange={(e) => setChoice(e.target.value)}>
             {lists.map((l) => (
               <option key={l.id} value={l.id}>
                 {l.name} ({l.ids.length})
@@ -313,7 +330,7 @@ function ListDialog({
             <option value="new">+ New list…</option>
           </Select>
         </Field>
-        {choice === "new" && (
+        {selected === "new" && (
           <Field
             label="New list name"
             htmlFor="nln"
@@ -358,27 +375,40 @@ function ExportDialog({
       title={`Export ${n(ids.length)} records`}
       desc="Exports of unlocked contacts are free. Locked contacts are exported without email and phone."
       ok="Export"
-      onOk={() => {
+      onOk={async () => {
         const st = useWorkspace.getState();
-        const lk = ids.filter((id) => st.unlocked[id]).length;
-        if (fmt === "CSV") downloadCsv(name, ids, st.unlocked);
-        useWorkspace.setState({
-          exports: [
-            {
-              id: "e" + Date.now(),
-              name,
-              rows: ids.length,
-              fmt: fmt.split(" ")[0],
-              ts: Date.now(),
-            },
-            ...st.exports,
-          ],
+        const isCsv = fmt === "CSV";
+        let rows: Person[] = [];
+        if (isCsv) {
+          const result = await fetchPeopleByIds(ids);
+          rows = result.rows;
+          if (result.error && !rows.length) {
+            toast("Couldn't load those records. Check your connection and try again.", {
+              bad: true,
+            });
+            return;
+          }
+          if (!rows.length) {
+            toast("None of those contacts could be found.", { bad: true });
+            return;
+          }
+          downloadCsv(name, rows, st.unlocked);
+        }
+        const fmtLabel = fmt.split(" ")[0];
+        const savedRec = await st.addExport({
+          name,
+          rows: isCsv ? rows.length : ids.length,
+          fmt: fmtLabel,
         });
-        st.log(`Exported ${ids.length} records to ${fmt}`, "download");
+        if (!savedRec) {
+          toast("The export finished, but its history entry couldn't be saved.", { bad: true });
+        }
+        const lk = rows.filter((p) => st.unlocked[p.id]).length;
+        st.log(`Exported ${isCsv ? rows.length : ids.length} records to ${fmt}`, "download");
         done("export");
         toast(
-          fmt === "CSV"
-            ? `Downloaded ${ids.length} rows (${lk} with contact details)`
+          isCsv
+            ? `Downloaded ${rows.length} rows (${lk} with contact details)`
             : `Sent ${ids.length} rows to ${fmt}`,
         );
         onClose();
@@ -424,9 +454,72 @@ function PersonDrawer({
   const unlocked = useWorkspace((s) => s.unlocked);
   const bounced = useWorkspace((s) => s.bounced);
 
-  const p = person(id);
-  if (!p) return null;
-  const co = companyOf(p);
+  const [state, setState] = useState<{
+    id: string;
+    person: Person | null;
+    company: Company | null;
+    error: string | null;
+  }>({ id: "", person: null, company: null, error: null });
+
+  useEffect(() => {
+    let alive = true;
+    fetchPerson(id).then((res) => {
+      if (!alive) return;
+      setState({
+        id,
+        person: res.person,
+        company: res.company,
+        error: res.error,
+      });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [id]);
+
+  const loading = state.id !== id;
+
+  if (loading || (!state.person && !state.error)) {
+    return (
+      <Drawer
+        open
+        onOpenChange={onClose}
+        label="Loading contact"
+        head={
+          <div>
+            <h2 style={{ fontSize: 17 }}>Loading contact…</h2>
+            <p className="muted">Fetching the latest profile details.</p>
+          </div>
+        }
+      >
+        <p className="muted">Loading…</p>
+      </Drawer>
+    );
+  }
+
+  const p = state.person;
+  if (!p) {
+    return (
+      <Drawer
+        open
+        onOpenChange={onClose}
+        label="Contact unavailable"
+        head={
+          <div>
+            <h2 style={{ fontSize: 17 }}>Contact unavailable</h2>
+            <p className="muted">We couldn&apos;t load this person.</p>
+          </div>
+        }
+      >
+        <div className="callout callout--warn">
+          <Icon name="help" />
+          <span>{state.error || "This contact may have been removed."}</span>
+        </div>
+      </Drawer>
+    );
+  }
+
+  const co = state.company;
   const u = unlocked[id];
 
   return (
@@ -440,7 +533,7 @@ function PersonDrawer({
           <div>
             <h2 style={{ fontSize: 17 }}>{p.name}</h2>
             <p className="muted">
-              {p.title} · {p.company}
+              {[p.title, p.company].filter(Boolean).join(" · ") || "Contact"}
             </p>
           </div>
         </div>
@@ -516,7 +609,7 @@ function PersonDrawer({
             </span>
           ) : (
             <span className="masked">
-              {p.email.slice(0, 2)}•••••@{p.domain}
+              {p.email ? p.email.slice(0, 2) : "••"}•••••@{p.domain || "example.com"}
             </span>
           )
         }
@@ -526,7 +619,9 @@ function PersonDrawer({
         v={
           p.hasPhone ? (
             <span className="row" style={{ gap: 6, justifyContent: "flex-end" }}>
-              <span className="mono">{u ? p.phone : `${p.phone.slice(0, 6)} ••• ••••`}</span>
+              <span className="mono">
+                {u ? p.phone : `${p.phone ? p.phone.slice(0, 6) : "•••"} ••• ••••`}
+              </span>
               {p.hasWhatsApp && <span className="badge badge--ok">WhatsApp</span>}
             </span>
           ) : (
@@ -538,7 +633,7 @@ function PersonDrawer({
         k="LinkedIn"
         v={
           u ? (
-            <span className="mono">{p.linkedin}</span>
+            <span className="mono">{p.linkedin || "Not available"}</span>
           ) : (
             <span className="masked">linkedin.com/in/•••••</span>
           )
@@ -556,13 +651,17 @@ function PersonDrawer({
           </span>
         }
       />
-      <Row k="Source" v={p.source} />
+      <Row k="Source" v={p.source || "–"} />
 
       <h3 style={{ fontSize: 13, margin: "18px 0 4px" }}>Company</h3>
-      <Row k="Industry" v={co?.industry ?? "–"} />
-      <Row k="Size" v={`${co?.size ?? "–"} employees`} />
-      <Row k="Location" v={co ? `${co.city}, ${co.country}` : "–"} />
-      <Row k="Website" v={<span className="mono">{co?.domain ?? "–"}</span>} />
+      <Row k="Company" v={co?.name || p.company || "–"} />
+      <Row k="Industry" v={co?.industry || p.industry || "–"} />
+      <Row k="Size" v={co?.size ? `${co.size} employees` : p.size || "–"} />
+      <Row
+        k="Location"
+        v={[co?.city || p.city, co?.country || p.country].filter(Boolean).join(", ") || "–"}
+      />
+      <Row k="Website" v={<span className="mono">{co?.domain || p.domain || "–"}</span>} />
       <Row
         k="Signals"
         v={
@@ -589,12 +688,24 @@ function PersonDrawer({
                 toast("Already reported. The credit was returned.");
                 return;
               }
-              const st = useWorkspace.getState();
-              st.markBounced(id);
-              st.addCredits(1);
-              st.log(`Bounce reported for ${p.name}: +1 credit`, "refresh");
-              toast("Thanks. 1 credit returned");
-              onClose();
+              void useWorkspace
+                .getState()
+                .reportBounce(id)
+                .then((res) => {
+                  if (res === "error") {
+                    toast("Couldn't report that bounce. Try again.", { bad: true });
+                    return;
+                  }
+                  if (res === "already") {
+                    toast("Already reported. The credit was returned.");
+                    return;
+                  }
+                  useWorkspace
+                    .getState()
+                    .log(`Bounce reported for ${p.name}: +1 credit`, "refresh");
+                  toast("Thanks. 1 credit returned");
+                  onClose();
+                });
             }}
           >
             Email bounced? Report it and get the credit back

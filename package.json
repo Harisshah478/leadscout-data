@@ -16,6 +16,12 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "test:csp": "node scripts/verify-csp.mjs",
+    "db:schema": "node scripts/apply-schema.mjs",
+    "db:seed": "node scripts/seed-supabase.mjs",
+    "db:seed:direct": "node scripts/seed-db.mjs",
+    "db:seed:free": "node scripts/seed-db.mjs --limit=25000",
+    "db:stats": "node scripts/db-stats.mjs",
+    "db:dry-run": "node scripts/seed-supabase.mjs --dry-run",
     "test:all": "npm run lint && npm run typecheck && npm run test && npm run build"
   },
   "dependencies": {
@@ -30,11 +36,15 @@
     "@radix-ui/react-switch": "^1.4.6",
     "@radix-ui/react-tabs": "^1.2.6",
     "@radix-ui/react-tooltip": "^1.5.1",
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.121.0",
     "cmdk": "^1.1.1",
     "next": "16.5.3",
+    "pg": "^8.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-hook-form": "^7.94.0",
+    "yauzl": "^3.4.0",
     "zod": "^4.6.7",
     "zustand": "^5.1.1"
   },

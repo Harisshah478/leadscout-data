@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useActions } from "@/components/app/actions";
 import { Modal } from "@/components/overlays/modal";
 import { Suggest, type SuggestItem } from "@/components/overlays/suggest";
@@ -13,8 +13,18 @@ import { Input, Select, Switch } from "@/components/ui/form";
 import { EmptyState, PageHeader } from "@/components/ui/page";
 import { DataTable, type Col } from "@/components/ui/table";
 import { ago, n } from "@/lib/format";
-import { blankFilters, facetCount, match, parseQuery, type Filters } from "@/lib/contacts";
-import { data } from "@/lib/sample-data";
+import {
+  blankFilters,
+  DEPTS,
+  INDUSTRIES,
+  parseQuery,
+  PLACES,
+  SENIORITIES,
+  SIZES,
+  TITLES,
+  type Filters,
+} from "@/lib/filters";
+import { searchPeople } from "@/lib/supabase/queries";
 import type { Person } from "@/lib/types";
 import { useWorkspace } from "@/stores/workspace";
 
@@ -59,7 +69,7 @@ const GROUPS: Group[] = [
     label: "Job title",
     icon: "user",
     type: "suggest",
-    src: () => data.titles.map((t) => ({ label: t })),
+    src: () => TITLES.map((t) => ({ label: t })),
     ph: "e.g. Marketing Manager",
   },
   {
@@ -67,23 +77,16 @@ const GROUPS: Group[] = [
     label: "Seniority",
     icon: "star",
     type: "checks",
-    src: data.seniorities,
+    src: [...SENIORITIES],
     fk: "seniority",
   },
-  { key: "dept", label: "Department", icon: "users", type: "checks", src: data.depts, fk: "dept" },
+  { key: "dept", label: "Department", icon: "users", type: "checks", src: [...DEPTS], fk: "dept" },
   {
     key: "places",
     label: "Location",
     icon: "globe",
     type: "suggest",
-    src: () => {
-      const seen = new Set<string>();
-      data.places.forEach(([city, country]) => {
-        seen.add(city);
-        seen.add(country);
-      });
-      return [...seen].map((k) => ({ label: k, count: facetCount("places", k) }));
-    },
+    src: () => PLACES.map((k) => ({ label: k })),
     ph: "City or country",
   },
   {
@@ -91,7 +94,7 @@ const GROUPS: Group[] = [
     label: "Industry",
     icon: "building",
     type: "suggest",
-    src: () => data.industries.map((i) => ({ label: i, count: facetCount("industry", i) })),
+    src: () => INDUSTRIES.map((i) => ({ label: i })),
     ph: "e.g. Textiles",
   },
   {
@@ -99,7 +102,7 @@ const GROUPS: Group[] = [
     label: "Company size",
     icon: "chart",
     type: "checks",
-    src: data.sizes,
+    src: [...SIZES],
     fk: "size",
   },
   {
@@ -174,7 +177,6 @@ function SearchInner({ initialQ }: { initialQ: string }) {
   const toast = useToast();
   const { unlock, addToList, exportRows, openPerson, done } = useActions();
   const unlocked = useWorkspace((s) => s.unlocked);
-  const saved = useWorkspace((s) => s.saved);
 
   const [f, setF] = useState<Filters>(() => initial(initialQ));
   const [openG, setOpenG] = useState<Record<string, boolean>>({
@@ -190,6 +192,47 @@ function SearchInner({ initialQ }: { initialQ: string }) {
   const [saveName, setSaveName] = useState(initialQ || "My search");
   const [saveAlerts, setSaveAlerts] = useState(true);
 
+  const [result, setResult] = useState<{
+    key: string;
+    rows: Person[];
+    total: number;
+    capped: boolean;
+    exact: boolean;
+    error: string | null;
+  }>({ key: "", rows: [], total: 0, capped: false, exact: false, error: null });
+  const [refresh, setRefresh] = useState(0);
+
+  const unlockedRef = useRef(unlocked);
+  useEffect(() => {
+    unlockedRef.current = unlocked;
+  }, [unlocked]);
+
+  const hideKey = f.hideUnlocked ? Object.keys(unlocked).sort().join(",") : "";
+  const queryKey = `${JSON.stringify(f)}|${sort}|${hideKey}|${refresh}`;
+
+  useEffect(() => {
+    let alive = true;
+    const timer = setTimeout(async () => {
+      const res = await searchPeople(f, unlockedRef.current, sort);
+      if (!alive) return;
+      setResult({
+        key: queryKey,
+        rows: res.rows,
+        total: res.total,
+        capped: res.capped,
+        exact: res.exact,
+        error: res.error,
+      });
+    }, 250);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [f, sort, queryKey]);
+
+  const loading = result.key !== queryKey;
+  const list = result.rows;
+
   const fired = useRef(false);
   useEffect(() => {
     if (initialQ && !fired.current) {
@@ -202,28 +245,7 @@ function SearchInner({ initialQ }: { initialQ: string }) {
     setF((prev) => ({ ...prev, ...p }));
   }
 
-  const list = useMemo(() => {
-    const t = f.q.trim().toLowerCase();
-    const named =
-      !!t && data.people.some((p) => `${p.name} ${p.company}`.toLowerCase().includes(t));
-    const out = data.people.filter(
-      (p) =>
-        match(p, f, unlocked) &&
-        (!named || `${p.name} ${p.company} ${p.title}`.toLowerCase().includes(t)),
-    );
-    out.sort((a, b) =>
-      sort === "fresh"
-        ? a.verifiedDays - b.verifiedDays
-        : sort === "conf"
-          ? b.confidence - a.confidence
-          : sort === "name"
-            ? a.name.localeCompare(b.name)
-            : b.confidence - b.verifiedDays / 3 - (a.confidence - a.verifiedDays / 3),
-    );
-    return out;
-  }, [f, sort, unlocked]);
-
-  const unlockedCount = list.length - list.filter((p) => !unlocked[p.id]).length;
+  const unlockedCount = list.filter((p) => unlocked[p.id]).length;
 
   const chips: { label: string; remove: () => void }[] = [];
   for (const k of ARRAY_KEYS) {
@@ -453,9 +475,6 @@ function SearchInner({ initialQ }: { initialQ: string }) {
                       }
                     />{" "}
                     <span className="grow">{v}</span>
-                    <span className="muted num" style={{ fontSize: 12 }}>
-                      {facetCount(g.fk, v)}
-                    </span>
                   </label>
                 ));
               } else if (g.type === "flags") {
@@ -552,7 +571,13 @@ function SearchInner({ initialQ }: { initialQ: string }) {
           </div>
 
           <div className="results__bar">
-            <b aria-live="polite">{n(list.length)} people</b>
+            <b aria-live="polite">
+              {loading
+                ? "Searching…"
+                : result.error
+                  ? "Search failed"
+                  : `${n(result.exact ? result.total : list.length)}${result.capped && !result.exact ? "+" : ""} people`}
+            </b>
             <span className="muted">· {n(unlockedCount)} already unlocked</span>
             <span className="grow" />
             <Select
@@ -569,6 +594,11 @@ function SearchInner({ initialQ }: { initialQ: string }) {
               ))}
             </Select>
           </div>
+          {result.capped && !loading && !result.error && (
+            <p className="hint" style={{ padding: "0 14px 10px" }}>
+              Showing the first {n(list.length)} matches — add a filter to narrow the list.
+            </p>
+          )}
 
           <div>
             <DataTable
@@ -580,16 +610,39 @@ function SearchInner({ initialQ }: { initialQ: string }) {
               onSelectedChange={setSel}
               onRow={openPerson}
               empty={
-                <EmptyState
-                  icon="search"
-                  title="No one matches all these filters"
-                  desc="Remove a filter or widen the freshness window. Or ask us to build this list for you."
-                  action={
-                    <Link className="btn btn--secondary" href="/app/requests">
-                      Request a custom list
-                    </Link>
-                  }
-                />
+                loading ? (
+                  <EmptyState
+                    icon="search"
+                    title="Loading people…"
+                    desc="Fetching matches from the live dataset."
+                  />
+                ) : result.error ? (
+                  <EmptyState
+                    icon="help"
+                    title="Couldn't load people"
+                    desc={result.error}
+                    action={
+                      <button
+                        className="btn btn--secondary"
+                        type="button"
+                        onClick={() => setRefresh((v) => v + 1)}
+                      >
+                        Try again
+                      </button>
+                    }
+                  />
+                ) : (
+                  <EmptyState
+                    icon="search"
+                    title="No one matches all these filters"
+                    desc="Remove a filter or widen the freshness window. Or ask us to build this list for you."
+                    action={
+                      <Link className="btn btn--secondary" href="/app/requests">
+                        Request a custom list
+                      </Link>
+                    }
+                  />
+                )
               }
             />
           </div>
@@ -638,19 +691,16 @@ function SearchInner({ initialQ }: { initialQ: string }) {
         onOpenChange={setSaveOpen}
         title="Save this search"
         ok="Save search"
-        onOk={() => {
-          useWorkspace.setState({
-            saved: [
-              {
-                id: "s" + Date.now(),
-                name: saveName.trim() || "My search",
-                q: f.q,
-                alerts: saveAlerts,
-                newCount: 0,
-              },
-              ...saved,
-            ],
+        onOk={async () => {
+          const id = await useWorkspace.getState().addSaved({
+            name: saveName.trim() || "My search",
+            q: f.q,
+            alerts: saveAlerts,
           });
+          if (!id) {
+            toast("Couldn't save that search. Try again.", { bad: true });
+            return;
+          }
           setSaveOpen(false);
           toast("Search saved");
         }}

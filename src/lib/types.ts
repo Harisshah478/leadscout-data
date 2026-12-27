@@ -37,7 +37,7 @@ export interface Person {
   hasPhone: boolean;
   hasWhatsApp: boolean;
   linkedin: string;
-  emailStatus: "verified" | "likely";
+  emailStatus: string;
   confidence: number;
   verifiedDays: number;
   source: string;

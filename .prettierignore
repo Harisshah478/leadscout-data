@@ -25,6 +25,9 @@ tests/README.md
 README.md
 vercel.json
 
+# Private data exports
+/data/
+
 # Generated / vendored
 src/styles/
 *.min.css

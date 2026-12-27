@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { appReady, createVerifiedUser, login } from "./helpers";
 
 const ROUTES = [
   "/admin",
@@ -16,24 +17,28 @@ const ROUTES = [
   "/admin/settings",
 ];
 
-async function ready(page: Page) {
-  await expect(page.locator("html[data-app-ready]")).toHaveCount(1);
+async function loginAdmin(page: Page) {
+  const admin = await createVerifiedUser({ prefix: "admin", role: "admin" });
+  await login(page, admin);
+  return admin;
 }
 
 test.describe("admin console", () => {
   test("every admin route renders inside the staff shell", async ({ page }) => {
-    test.setTimeout(90_000);
+    test.setTimeout(120_000);
+    await loginAdmin(page);
     for (const route of ROUTES) {
       await page.goto(route);
-      await ready(page);
+      await appReady(page);
       await expect(page.locator(".side__brand")).toContainText("LeadScout");
       await expect(page.locator(".crumbs b")).not.toBeEmpty();
     }
   });
 
   test("adjusts a customer's credits and records it in the audit log", async ({ page }) => {
+    await loginAdmin(page);
     await page.goto("/admin/customers");
-    await ready(page);
+    await appReady(page);
 
     await page.locator("tbody tr").first().click();
     await expect(page.locator(".drawer")).toBeVisible();
@@ -44,13 +49,14 @@ test.describe("admin console", () => {
     await expect(page.locator(".modal")).toHaveCount(0);
 
     await page.goto("/admin/audit");
-    await ready(page);
+    await appReady(page);
     await expect(page.locator(".list")).toContainText("added 50 credits");
   });
 
   test("edits a plan price and publishes the change", async ({ page }) => {
+    await loginAdmin(page);
     await page.goto("/admin/plans");
-    await ready(page);
+    await appReady(page);
 
     await page.getByRole("spinbutton", { name: "Starter price" }).fill("5400");
     await page.getByRole("button", { name: "Publish changes" }).click();
@@ -61,8 +67,9 @@ test.describe("admin console", () => {
   });
 
   test("filters payments by status", async ({ page }) => {
+    await loginAdmin(page);
     await page.goto("/admin/orders");
-    await ready(page);
+    await appReady(page);
 
     await page.getByRole("tab", { name: "Failed" }).click();
     await expect(page.getByRole("tab", { name: "Failed" })).toHaveAttribute(
@@ -75,8 +82,9 @@ test.describe("admin console", () => {
   });
 
   test("completes a privacy request after confirmation", async ({ page }) => {
+    await loginAdmin(page);
     await page.goto("/admin/privacy");
-    await ready(page);
+    await appReady(page);
 
     const first = page.locator("tbody tr").first();
     const id = await first.locator(".mono").first().textContent();
@@ -88,10 +96,11 @@ test.describe("admin console", () => {
   });
 
   test("turns on maintenance mode only after confirmation", async ({ page }) => {
+    await loginAdmin(page);
     await page.goto("/admin/settings");
-    await ready(page);
+    await appReady(page);
 
-    await page.getByText("Maintenance mode", { exact: true }).click();
+    await page.locator('input[data-f="maintenance"]').click({ force: true });
     await expect(page.locator(".modal")).toContainText("Turn on maintenance mode?");
     await page.locator(".modal__ft").getByRole("button", { name: "Turn on" }).click();
     await expect(page.locator(".modal")).toHaveCount(0);

@@ -1,27 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-
-const USER = {
-  state: {
-    user: {
-      name: "Demo User",
-      email: "demo@yourcompany.com",
-      company: "Your Company",
-      plan: "free",
-    },
-  },
-  version: 0,
-};
-
-async function signIn(page: Page) {
-  await page.addInitScript((u) => {
-    localStorage.setItem("ls2-user", JSON.stringify(u));
-  }, USER);
-}
-
-/** The shell is in the server HTML; this flag appears once React has mounted. */
-async function ready(page: Page) {
-  await expect(page.locator("html[data-app-ready]")).toHaveCount(1);
-}
+import { expect, test } from "@playwright/test";
+import { appReady, createVerifiedUser, login, loginAsNewUser, logout } from "./helpers";
 
 test.describe("workspace shell", () => {
   test("renders the sidebar, top bar and credit meter", async ({ page }) => {
@@ -31,9 +9,7 @@ test.describe("workspace shell", () => {
     });
     page.on("pageerror", (e) => errors.push(e.message));
 
-    await signIn(page);
-    await page.goto("/app");
-    await ready(page);
+    await loginAsNewUser(page, { name: "Demo User", company: "Your Company" });
 
     await expect(page.locator(".side__brand")).toContainText("LeadScout");
     await expect(page.locator(".side__brand small")).toHaveCount(0);
@@ -59,9 +35,7 @@ test.describe("workspace shell", () => {
   });
 
   test("opens the command palette with Ctrl+K", async ({ page }) => {
-    await signIn(page);
-    await page.goto("/app");
-    await ready(page);
+    await loginAsNewUser(page);
 
     await page.keyboard.press("Control+k");
     const dialog = page.locator(".cmdk");
@@ -76,9 +50,7 @@ test.describe("workspace shell", () => {
   });
 
   test("toggles the colour theme from the top bar", async ({ page }) => {
-    await signIn(page);
-    await page.goto("/app");
-    await ready(page);
+    await loginAsNewUser(page);
 
     const before = await page.evaluate(() => document.documentElement.getAttribute("data-theme"));
     await page.getByRole("button", { name: "Switch colour theme" }).click();
@@ -87,8 +59,27 @@ test.describe("workspace shell", () => {
     expect(await page.evaluate(() => localStorage.getItem("ls2-theme"))).toBe(after);
   });
 
+  test("logs out and protects workspace routes again", async ({ page }) => {
+    const user = await createVerifiedUser();
+    await login(page, user);
+    await logout(page);
+
+    await page.goto("/app/search");
+    await expect(page).toHaveURL(/\/login/);
+  });
+
   test("sends signed-out visitors to the login route", async ({ page }) => {
     await page.goto("/app");
-    await expect(page).toHaveURL(/\/login$/);
+    await expect(page).toHaveURL(/\/login/);
+
+    await page.goto("/update-password");
+    await expect(page).toHaveURL(/\/login/);
+  });
+
+  test("keeps signed-in members out of the admin console", async ({ page }) => {
+    await loginAsNewUser(page);
+    await page.goto("/admin");
+    await expect(page).toHaveURL(/\/app$/);
+    await appReady(page);
   });
 });

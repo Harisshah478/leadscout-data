@@ -17,6 +17,7 @@ const eslintConfig = defineConfig([
     "test-results/**",
     "playwright-report/**",
     "src/styles/**",
+    "data/**",
     // Legacy static site — deleted in Phase 7, linted by nobody.
     "js/**",
     "css/**",

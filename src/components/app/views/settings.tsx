@@ -1,37 +1,172 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Modal } from "@/components/overlays/modal";
+import { ConfirmDialog } from "@/components/overlays/modal";
 import { useToast } from "@/components/overlays/toast";
 import { StatusBadge } from "@/components/ui/badge";
 import { Avatar } from "@/components/ui/avatar";
 import { Input, Select, Switch } from "@/components/ui/form";
 import { Icon } from "@/components/ui/icon";
 import { PageHeader } from "@/components/ui/page";
-import { useSession } from "@/stores/session";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { errorMessage } from "@/lib/supabase/queries";
+import { useSession, type User, type WorkspaceSettings } from "@/stores/session";
+import { useWorkspace } from "@/stores/workspace";
 
 const TABS = ["profile", "workspace", "notif", "security", "privacy"] as const;
 type Tab = (typeof TABS)[number];
 
+const NOTIF_LABELS = [
+  "Weekly saved-search digest",
+  "Job changes on my saved contacts",
+  "Low credit balance (under 10%)",
+  "Done-for-you list delivered",
+  "Product news and offers",
+];
+
+function initialNotif(settings?: WorkspaceSettings): boolean[] {
+  const base = [true, true, true, true, false];
+  if (!Array.isArray(settings?.notifications)) return base;
+  return base.map((fallback, i) =>
+    typeof settings.notifications?.[i] === "boolean" ? settings.notifications[i] : fallback,
+  );
+}
+
 export function SettingsView() {
-  const toast = useToast();
   const user = useSession((s) => s.user);
+  if (!user) {
+    return (
+      <>
+        <PageHeader title="Settings" />
+        <p className="muted">Loading settings…</p>
+      </>
+    );
+  }
+  return <SettingsForm key={user.id ?? user.email} user={user} />;
+}
+
+function SettingsForm({ user }: { user: User }) {
+  const toast = useToast();
+  const router = useRouter();
+  const signOut = useSession((s) => s.signOut);
   const [tab, setTab] = useState<Tab>("profile");
-  const [name, setName] = useState(user?.name ?? "");
-  const [company, setCompany] = useState(user?.company ?? "");
-  const [tz, setTz] = useState("Asia/Karachi (PKT)");
-  const [fmt, setFmt] = useState("CSV");
-  const [bulkWarn, setBulkWarn] = useState(true);
-  const [skipUnlocked, setSkipUnlocked] = useState(true);
-  const [notif, setNotif] = useState([true, true, true, true, false]);
-  const [mfaOpen, setMfaOpen] = useState(false);
-  const [otp, setOtp] = useState("");
-  const [otpErr, setOtpErr] = useState(false);
-  const [delOpen, setDelOpen] = useState(false);
-  const [confirmName, setConfirmName] = useState("");
-  const [confirmErr, setConfirmErr] = useState(false);
-  const [sessions, setSessions] = useState(2);
+  const [name, setName] = useState(user.name);
+  const [company, setCompany] = useState(user.company);
+  const [tz, setTz] = useState(user.settings?.timezone ?? "Asia/Karachi (PKT)");
+  const [fmt, setFmt] = useState(user.settings?.format ?? "CSV");
+  const [bulkWarn, setBulkWarn] = useState(user.settings?.bulkWarn ?? true);
+  const [skipUnlocked, setSkipUnlocked] = useState(user.settings?.skipUnlocked ?? true);
+  const [notif, setNotif] = useState(() => initialNotif(user.settings));
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [workspaceSaving, setWorkspaceSaving] = useState(false);
+  const [signOutOpen, setSignOutOpen] = useState(false);
+
+  async function saveProfile() {
+    const clean = name.trim();
+    if (!clean) {
+      toast("Enter your name", { bad: true });
+      return;
+    }
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase || !user.id) {
+      toast("Sign in again to save your profile.", { bad: true });
+      return;
+    }
+    setProfileSaving(true);
+    const { error } = await supabase
+      .from("profiles")
+      .update({ name: clean, updated_at: new Date().toISOString() })
+      .eq("id", user.id);
+    setProfileSaving(false);
+    if (error) {
+      toast(`Couldn't save your profile: ${errorMessage(error)}`, { bad: true });
+      return;
+    }
+    useSession.setState((s) => (s.user ? { user: { ...s.user, name: clean } } : s));
+    setName(clean);
+    useWorkspace.getState().log("Updated profile", "gear");
+    toast("Saved");
+  }
+
+  async function saveWorkspace(includeName: boolean) {
+    const cleanCompany = company.trim();
+    if (includeName && !cleanCompany) {
+      toast("Enter a workspace name", { bad: true });
+      return;
+    }
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) {
+      toast("Sign in again to save your workspace.", { bad: true });
+      return;
+    }
+    const settings: WorkspaceSettings = {
+      ...(user.settings ?? {}),
+      timezone: tz,
+      format: fmt,
+      bulkWarn,
+      skipUnlocked,
+      notifications: notif,
+    };
+    setWorkspaceSaving(true);
+    const { data, error } = await supabase.rpc("update_workspace", {
+      p_name: includeName ? cleanCompany : null,
+      p_extra: { settings },
+    });
+    setWorkspaceSaving(false);
+    if (error) {
+      toast(`Couldn't save settings: ${errorMessage(error)}`, { bad: true });
+      return;
+    }
+    const result = (data ?? {}) as Record<string, unknown>;
+    const savedName =
+      typeof result.name === "string" && result.name.trim() ? result.name : user.company;
+    useSession.setState((s) =>
+      s.user ? { user: { ...s.user, company: savedName, settings } } : s,
+    );
+    if (includeName) setCompany(savedName);
+    useWorkspace.getState().log(includeName ? "Updated workspace settings" : "Updated preferences", "gear");
+    toast("Saved");
+  }
+
+  async function signOutEverywhere() {
+    await signOut();
+    useWorkspace.getState().reset();
+    setSignOutOpen(false);
+    router.replace("/login");
+    router.refresh();
+  }
+
+  function downloadData() {
+    const workspace = useWorkspace.getState();
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      profile: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        company: user.company,
+        plan: user.plan,
+        settings: user.settings ?? {},
+      },
+      lists: workspace.lists,
+      savedSearches: workspace.saved,
+      exports: workspace.exports,
+      unlockedContacts: Object.keys(workspace.unlocked),
+      activity: workspace.activity,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "leadscout-account-data.json";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    toast("Download started");
+  }
 
   return (
     <>
@@ -74,21 +209,12 @@ export function SettingsView() {
             style={{ maxWidth: 520 }}
             onSubmit={(e) => {
               e.preventDefault();
-              useSession.setState((s) =>
-                s.user ? { user: { ...s.user, name: name.trim() || s.user.name } } : s,
-              );
-              toast("Saved");
+              void saveProfile();
             }}
           >
             <div className="row">
-              <Avatar name={user?.name ?? "User"} large />
-              <button
-                className="btn btn--secondary btn--sm"
-                type="button"
-                onClick={() => toast("Photo uploads arrive with the backend.")}
-              >
-                Change photo
-              </button>
+              <Avatar name={user.name} large />
+              <span className="muted">Your initials are generated from your profile name.</span>
             </div>
             <div className="field">
               <label htmlFor="pn">Full name</label>
@@ -96,7 +222,7 @@ export function SettingsView() {
             </div>
             <div className="field">
               <label htmlFor="pe">Email</label>
-              <Input id="pe" value={user?.email ?? ""} disabled />
+              <Input id="pe" value={user.email} disabled />
               <span className="hint">Contact support to change your login email.</span>
             </div>
             <div className="field">
@@ -107,8 +233,13 @@ export function SettingsView() {
                 <option>Europe/London</option>
               </Select>
             </div>
-            <button className="btn btn--primary" type="submit" style={{ justifySelf: "start" }}>
-              Save changes
+            <button
+              className="btn btn--primary"
+              type="submit"
+              style={{ justifySelf: "start" }}
+              disabled={profileSaving}
+            >
+              {profileSaving ? "Saving…" : "Save changes"}
             </button>
           </form>
         </section>
@@ -122,10 +253,7 @@ export function SettingsView() {
               style={{ maxWidth: 520 }}
               onSubmit={(e) => {
                 e.preventDefault();
-                useSession.setState((s) =>
-                  s.user ? { user: { ...s.user, company: company.trim() || s.user.company } } : s,
-                );
-                toast("Saved");
+                void saveWorkspace(true);
               }}
             >
               <div className="field">
@@ -150,22 +278,27 @@ export function SettingsView() {
                 onChange={setSkipUnlocked}
                 label="Skip contacts already unlocked by teammates"
               />
-              <button className="btn btn--primary" type="submit" style={{ justifySelf: "start" }}>
-                Save
+              <button
+                className="btn btn--primary"
+                type="submit"
+                style={{ justifySelf: "start" }}
+                disabled={workspaceSaving}
+              >
+                {workspaceSaving ? "Saving…" : "Save"}
               </button>
             </form>
           </section>
-          <section className="card" style={{ borderColor: "var(--bad)" }}>
+          <section className="card">
             <div className="card__bd row row--wrap">
               <div className="grow">
                 <b>Delete workspace</b>
                 <p className="sub">
-                  Removes all lists, exports and members. Unused credits are not refunded.
+                  Removes lists, exports and members. Unused credits are not refunded.
                 </p>
               </div>
-              <button className="btn btn--danger" type="button" onClick={() => setDelOpen(true)}>
-                Delete workspace
-              </button>
+              <Link className="btn btn--danger" href="/contact">
+                Contact support
+              </Link>
             </div>
           </section>
         </>
@@ -174,13 +307,7 @@ export function SettingsView() {
       {tab === "notif" && (
         <section className="card">
           <div className="card__bd stack" style={{ maxWidth: 560 }}>
-            {[
-              "Weekly saved-search digest",
-              "Job changes on my saved contacts",
-              "Low credit balance (under 10%)",
-              "Done-for-you list delivered",
-              "Product news and offers",
-            ].map((label, i) => (
+            {NOTIF_LABELS.map((label, i) => (
               <Switch
                 key={label}
                 checked={notif[i]}
@@ -188,6 +315,15 @@ export function SettingsView() {
                 label={label}
               />
             ))}
+            <button
+              className="btn btn--primary"
+              type="button"
+              style={{ justifySelf: "start" }}
+              disabled={workspaceSaving}
+              onClick={() => void saveWorkspace(false)}
+            >
+              {workspaceSaving ? "Saving…" : "Save preferences"}
+            </button>
           </div>
         </section>
       )}
@@ -198,33 +334,21 @@ export function SettingsView() {
             <div className="row row--wrap">
               <div className="grow">
                 <b>Two-factor authentication</b>
-                <p className="sub">Use an authenticator app for a 6-digit code at log in.</p>
+                <p className="sub">Not available in this workspace yet.</p>
               </div>
-              <button
-                className="btn btn--primary"
-                type="button"
-                onClick={() => {
-                  setOtp("");
-                  setOtpErr(false);
-                  setMfaOpen(true);
-                }}
-              >
-                Turn on
+              <button className="btn btn--secondary" type="button" disabled>
+                Unavailable
               </button>
             </div>
             <hr className="divider" />
             <div className="row row--wrap">
               <div className="grow">
                 <b>Password</b>
-                <p className="sub">Last changed 3 months ago.</p>
+                <p className="sub">Change your password from a secure form.</p>
               </div>
-              <button
-                className="btn btn--secondary"
-                type="button"
-                onClick={() => toast("Password reset emails arrive with the backend.")}
-              >
+              <Link className="btn btn--secondary" href="/update-password">
                 Change password
-              </button>
+              </Link>
             </div>
             <hr className="divider" />
             <b>Active sessions</b>
@@ -235,35 +359,23 @@ export function SettingsView() {
               <li>
                 <Icon name="globe" />
                 <div className="grow">
-                  <b>Chrome on Windows</b>
+                  <b>This browser</b>
                   <div className="muted" style={{ fontSize: 12.5 }}>
-                    Lahore · this device
+                    {user.email}
                   </div>
                 </div>
                 <StatusBadge status="Active" />
               </li>
-              {sessions > 1 && (
-                <li>
-                  <Icon name="phone" />
-                  <div className="grow">
-                    <b>Safari on iPhone</b>
-                    <div className="muted" style={{ fontSize: 12.5 }}>
-                      Karachi · 2 days ago
-                    </div>
-                  </div>
-                  <button
-                    className="btn btn--ghost btn--sm"
-                    type="button"
-                    onClick={() => {
-                      setSessions(1);
-                      toast("Signed out of that device");
-                    }}
-                  >
-                    Sign out
-                  </button>
-                </li>
-              )}
             </ul>
+            <button
+              className="btn btn--secondary"
+              type="button"
+              style={{ justifySelf: "start" }}
+              onClick={() => setSignOutOpen(true)}
+            >
+              <Icon name="logout" />
+              Sign out of all devices
+            </button>
           </div>
         </section>
       )}
@@ -278,14 +390,10 @@ export function SettingsView() {
             <div className="row row--wrap">
               <div className="grow">
                 <b>Download my account data</b>
-                <p className="sub">Profile, activity log and invoices as a ZIP.</p>
+                <p className="sub">Profile, lists, saved searches, exports and activity as JSON.</p>
               </div>
-              <button
-                className="btn btn--secondary"
-                type="button"
-                onClick={() => toast("We'll email a download link within 24 hours")}
-              >
-                Request export
+              <button className="btn btn--secondary" type="button" onClick={downloadData}>
+                Download JSON
               </button>
             </div>
             <hr className="divider" />
@@ -302,83 +410,15 @@ export function SettingsView() {
         </section>
       )}
 
-      <Modal
-        open={mfaOpen}
-        onOpenChange={setMfaOpen}
-        title="Set up two-factor"
-        desc="Scan the code with Google Authenticator or Microsoft Authenticator, then enter the 6-digit code."
-        ok="Verify"
-        onOk={() => {
-          if (!/^\d{6}$/.test(otp)) {
-            setOtpErr(true);
-            return;
-          }
-          setMfaOpen(false);
-          toast("Two-factor is on");
-        }}
-      >
-        <div
-          style={{
-            width: 140,
-            height: 140,
-            margin: "0 auto 14px",
-            borderRadius: 12,
-            background:
-              "repeating-conic-gradient(var(--text) 0 25%,transparent 0 50%) 0 0/20px 20px",
-          }}
-          aria-label="QR code placeholder"
-          role="img"
-        />
-        <div className="field">
-          <label htmlFor="otp">6-digit code</label>
-          <Input
-            id="otp"
-            className="mono"
-            inputMode="numeric"
-            maxLength={6}
-            autoComplete="one-time-code"
-            aria-invalid={otpErr || undefined}
-            value={otp}
-            onChange={(e) => {
-              setOtp(e.target.value);
-              setOtpErr(false);
-            }}
-          />
-        </div>
-      </Modal>
-
-      <Modal
-        open={delOpen}
-        onOpenChange={setDelOpen}
-        title="Delete this workspace?"
-        desc={`This permanently deletes all lists, exports and members of ${user?.company ?? "this workspace"}. It can't be undone.`}
-        ok="Delete forever"
+      <ConfirmDialog
+        open={signOutOpen}
+        onOpenChange={setSignOutOpen}
+        title="Sign out of all devices?"
+        desc="Every browser session for this account will be signed out, including this one."
+        ok="Sign out everywhere"
         danger
-        onOk={() => {
-          if (confirmName !== user?.company) {
-            setConfirmErr(true);
-            return;
-          }
-          setDelOpen(false);
-          toast("In the real app the workspace would now be deleted.");
-        }}
-      >
-        <div className="field">
-          <label htmlFor="dc">
-            Type <b>{user?.company}</b> to confirm
-          </label>
-          <Input
-            id="dc"
-            autoComplete="off"
-            aria-invalid={confirmErr || undefined}
-            value={confirmName}
-            onChange={(e) => {
-              setConfirmName(e.target.value);
-              setConfirmErr(false);
-            }}
-          />
-        </div>
-      </Modal>
+        onOk={signOutEverywhere}
+      />
     </>
   );
 }

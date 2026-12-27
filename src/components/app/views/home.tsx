@@ -11,14 +11,26 @@ import { Progress } from "@/components/ui/form";
 import { EmptyState, PageHeader } from "@/components/ui/page";
 import { CHECK } from "@/lib/checklist";
 import { n } from "@/lib/format";
-import { data } from "@/lib/sample-data";
+import { fetchJobChanges } from "@/lib/supabase/queries";
+import type { Person } from "@/lib/types";
 import { useSession } from "@/stores/session";
 import { useWorkspace } from "@/stores/workspace";
 import { useToast } from "@/components/overlays/toast";
 
-const SPARK = [12, 18, 9, 22, 30, 26, 41, 38, 35, 52, 47, 60];
-
 const noopSubscribe = () => () => {};
+
+function unlockSpark(unlocked: Record<string, number>): number[] {
+  const stamps = Object.values(unlocked).filter((ts) => Number.isFinite(ts) && ts > 0);
+  if (!stamps.length) return [];
+  const day = 864e5;
+  const latest = Math.max(...stamps);
+  const buckets = Array.from({ length: 12 }, () => 0);
+  for (const ts of stamps) {
+    const idx = 11 - Math.floor((latest - ts) / day);
+    if (idx >= 0 && idx < 12) buckets[idx] += 1;
+  }
+  return buckets;
+}
 
 function greeting(hour: number): string {
   if (hour < 0) return "";
@@ -37,11 +49,29 @@ export function HomeView() {
   const lists = useWorkspace((s) => s.lists);
   const saved = useWorkspace((s) => s.saved);
   const activity = useWorkspace((s) => s.activity);
+  const exportsCount = useWorkspace((s) => s.exports.length);
   const check = useWorkspace((s) => s.check);
   const sampleNote = useWorkspace((s) => s.sampleNote);
   const planId = user?.plan || "free";
 
   const [q, setQ] = useState("");
+  const [jobChanges, setJobChanges] = useState<Person[]>([]);
+  const [jobState, setJobState] = useState<{ loading: boolean; error: string | null }>({
+    loading: true,
+    error: null,
+  });
+
+  useEffect(() => {
+    let alive = true;
+    fetchJobChanges(3).then((res) => {
+      if (!alive) return;
+      setJobChanges(res.rows);
+      setJobState({ loading: false, error: res.error });
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   // The server renders without the greeting so hydration matches, then the
   // browser fills it in with its own clock.
@@ -61,9 +91,9 @@ export function HomeView() {
 
   const first = user?.name.split(" ")[0] ?? "";
   const unlockedCount = Object.keys(unlocked).length;
+  const spark = unlockSpark(unlocked);
   const savedContacts = lists.reduce((a, l) => a + l.ids.length, 0);
   const steps = CHECK.filter((c) => check[c.key]).length;
-  const jobChanges = data.people.filter((p) => p.changedJob).slice(0, 3);
 
   return (
     <>
@@ -122,7 +152,7 @@ export function HomeView() {
           label="Contacts unlocked"
           value={n(unlockedCount)}
           icon="eye"
-          foot={<Spark data={SPARK} />}
+          foot={spark.length ? <Spark data={spark} /> : "all time"}
         />
         <Kpi
           label="Saved lists"
@@ -131,10 +161,14 @@ export function HomeView() {
           foot={`${n(savedContacts)} contacts`}
         />
         <Kpi
-          label="Email deliverability"
-          value="96.8%"
-          icon="shield"
-          foot={<span className="muted">from bounce reports</span>}
+          label="Exports"
+          value={n(exportsCount)}
+          icon="download"
+          foot={
+            <Link href="/app/exports">
+              <span className="muted">View exports</span>
+            </Link>
+          }
         />
       </Kpis>
 
@@ -151,7 +185,7 @@ export function HomeView() {
               <div style={{ padding: "14px 18px 4px" }}>
                 <Progress value={Math.round((steps / CHECK.length) * 100)} tone="ok" />
                 <p className="hint" style={{ marginTop: 8 }}>
-                  Finish these to earn up to 70 bonus credits.
+                  Finish these to earn up to 45 bonus credits.
                 </p>
               </div>
               <ul className="checklist">
@@ -234,28 +268,48 @@ export function HomeView() {
           <section className="card">
             <div className="card__hd">
               <h2 className="grow">Job changes</h2>
-              <span className="badge badge--info">3</span>
+              {jobChanges.length > 0 && (
+                <span className="badge badge--info">{jobChanges.length}</span>
+              )}
             </div>
-            <ul className="list">
-              {jobChanges.map((p) => (
-                <li key={p.id}>
-                  <Avatar name={p.name} />
-                  <div className="grow">
-                    <b>{p.name}</b>
-                    <div className="muted" style={{ fontSize: 12.5 }}>
-                      Now {p.title} at {p.company}
+            {jobState.loading ? (
+              <p className="hint" style={{ padding: "12px 18px" }}>
+                Checking recent job changes…
+              </p>
+            ) : jobState.error ? (
+              <EmptyState
+                icon="help"
+                title="Couldn't load job changes"
+                desc={jobState.error}
+              />
+            ) : jobChanges.length ? (
+              <ul className="list">
+                {jobChanges.map((p) => (
+                  <li key={p.id}>
+                    <Avatar name={p.name} />
+                    <div className="grow">
+                      <b>{p.name}</b>
+                      <div className="muted" style={{ fontSize: 12.5 }}>
+                        Now {p.title} at {p.company}
+                      </div>
                     </div>
-                  </div>
-                  <button
-                    className="btn btn--ghost btn--sm"
-                    type="button"
-                    onClick={() => openPerson(p.id)}
-                  >
-                    View
-                  </button>
-                </li>
-              ))}
-            </ul>
+                    <button
+                      className="btn btn--ghost btn--sm"
+                      type="button"
+                      onClick={() => openPerson(p.id)}
+                    >
+                      View
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <EmptyState
+                icon="activity"
+                title="No job changes yet"
+                desc="We'll highlight contacts here as soon as they move roles."
+              />
+            )}
           </section>
 
           <section className="card">

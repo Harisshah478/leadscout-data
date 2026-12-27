@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/overlays/toast";
 import { Callout, Check, Field, Input, Select } from "@/components/ui/form";
-import { rehydrateSession, useSession, type User } from "@/stores/session";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { AuthBrand } from "./auth-shell";
 import { companyFromEmail, emailOk } from "./email";
 
@@ -32,22 +32,22 @@ function searchParam(key: string): string {
 export function SignupWizard() {
   const router = useRouter();
   const toast = useToast();
-  const signIn = useSession((s) => s.signIn);
 
   const [step, setStep] = useState(0);
   const [err, setErr] = useState("");
   const [pw, setPw] = useState("");
   const [pwm, setPwm] = useState(0);
   const [showPw, setShowPw] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState<{ email: string; nextPath: string } | null>(null);
 
-  const draft = useRef({ name: "", email: "", company: "", role: "", team: "" });
+  const draft = useRef({ name: "", email: "", company: "", role: "", team: "", password: "" });
   const coRef = useRef<HTMLInputElement>(null);
   const icpRef = useRef<HTMLInputElement>(null);
   const prevStep = useRef(0);
 
   // carry `?email=` and `?sample=` into the first step (client-only query string)
   useEffect(() => {
-    rehydrateSession();
     const email = searchParam("email");
     if (email) {
       const el = document.getElementById("email") as HTMLInputElement | null;
@@ -85,23 +85,8 @@ export function SignupWizard() {
     form.querySelectorAll("[aria-invalid]").forEach((f) => f.removeAttribute("aria-invalid"));
   }
 
-  function enter(user: User, next = "/app") {
-    signIn(user);
-    router.replace(next);
-  }
-
   function sso(provider: string) {
-    toast(`${provider} sign-in needs the backend. Using the demo workspace.`);
-    setTimeout(
-      () =>
-        enter({
-          name: "Demo User",
-          email: "demo@yourcompany.com",
-          company: "Your Company",
-          plan: "free",
-        }),
-      700,
-    );
+    toast(`${provider} sign-in isn't set up yet. Use your email and password.`);
   }
 
   function submitStep1(e: FormEvent<HTMLFormElement>) {
@@ -129,6 +114,7 @@ export function SignupWizard() {
     setErr("");
     draft.current.name = nameEl.value.trim().slice(0, 120);
     draft.current.email = email;
+    draft.current.password = pwEl.value;
 
     const guessed = companyFromEmail(email);
     if (guessed && coRef.current) {
@@ -154,27 +140,125 @@ export function SignupWizard() {
     go(2);
   }
 
-  function finish(skip: boolean) {
+  async function finish(skip: boolean) {
+    if (busy) return;
+    setErr("");
     const icp = skip ? "" : (icpRef.current?.value.trim() ?? "");
-    const plan = searchParam("plan") || "free";
+    const rawPlan = searchParam("plan") || "free";
+    const plan = rawPlan === "free" || rawPlan === "payg" ? "free" : rawPlan;
     const sample = document.getElementById("sample") as HTMLInputElement | null;
     const markets = Array.from(
       document.querySelectorAll<HTMLInputElement>("#signup-markets input:checked"),
     ).map((c) => c.value);
+    const nextPath = icp ? `/app/search?q=${encodeURIComponent(icp)}` : "/app";
 
-    enter(
-      {
-        name: draft.current.name,
-        email: draft.current.email,
-        company: draft.current.company || "Your Company",
-        role: draft.current.role,
-        team: draft.current.team,
-        plan: plan === "free" || plan === "payg" ? "free" : plan,
-        markets,
-        sample: !skip && !!sample?.checked,
-        created: Date.now(),
-      },
-      icp ? `/app/search?q=${encodeURIComponent(icp)}` : "/app",
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) {
+      setErr("Supabase is not configured.");
+      return;
+    }
+
+    setBusy(true);
+    try {
+      const email = draft.current.email;
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password: draft.current.password,
+        options: {
+          data: {
+            name: draft.current.name,
+            company: draft.current.company || `${draft.current.name.split(" ")[0]}'s workspace`,
+            role: draft.current.role,
+            team: draft.current.team,
+            plan,
+            markets,
+            sample: !skip && !!sample?.checked,
+          },
+          emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}`,
+        },
+      });
+
+      if (error) {
+        const lower = error.message.toLowerCase();
+        if (lower.includes("already registered") || lower.includes("already exists")) {
+          setErr("You already have an account with that email. Log in instead.");
+        } else if (lower.includes("rate limit") || lower.includes("too many")) {
+          setErr("Too many sign-up attempts. Wait a few minutes and try again.");
+        } else if (lower.includes("password")) {
+          setErr(error.message);
+        } else {
+          setErr("Could not create your account. Check your details and try again.");
+        }
+        return;
+      }
+
+      if (data.session) {
+        router.replace(nextPath);
+        return;
+      }
+      setSent({ email, nextPath });
+    } catch {
+      setErr("Couldn't reach the sign-up service. Check your connection and try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function resend() {
+    if (!sent || busy) return;
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) return;
+    setBusy(true);
+    try {
+      const { error } = await supabase.auth.resend({
+        type: "signup",
+        email: sent.email,
+        options: {
+          emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(sent.nextPath)}`,
+        },
+      });
+      if (error) {
+        toast(
+          error.message.toLowerCase().includes("rate limit")
+            ? "Wait a minute before requesting another email."
+            : "Could not resend the email. Try again shortly.",
+        );
+      } else {
+        toast("Confirmation email sent");
+      }
+    } catch {
+      toast("Couldn't reach the sign-up service.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (sent) {
+    return (
+      <div className="auth__box">
+        <AuthBrand />
+        <div>
+          <h1>Check your inbox</h1>
+          <p className="sub" style={{ marginTop: 6 }}>
+            We sent a confirmation link to <b>{sent.email}</b>. Open it to finish setting up your
+            workspace.
+          </p>
+        </div>
+        <Callout icon="help">
+          The link expires after a while. If it doesn&apos;t arrive, check spam or resend it below.
+        </Callout>
+        <button
+          className="btn btn--primary btn--lg btn--block"
+          type="button"
+          disabled={busy}
+          onClick={() => void resend()}
+        >
+          {busy ? "Sending…" : "Resend confirmation email"}
+        </button>
+        <p className="muted" style={{ textAlign: "center" }}>
+          Already confirmed? <Link href="/login">Log in</Link>
+        </p>
+      </div>
     );
   }
 
@@ -295,8 +379,8 @@ export function SignupWizard() {
           )}
         </div>
 
-        <button className="btn btn--primary btn--lg btn--block" type="submit">
-          Create account
+        <button className="btn btn--primary btn--lg btn--block" type="submit" disabled={busy}>
+          Continue
         </button>
 
         <p className="muted" style={{ textAlign: "center" }}>
@@ -399,27 +483,32 @@ export function SignupWizard() {
           label="Also send me a free hand-built sample of 25 contacts"
         />
 
+        <div role="alert">
+          {err && (
+            <Callout tone="warn" icon="help">
+              {err}
+            </Callout>
+          )}
+        </div>
+
         <div className="row">
-          <button className="btn btn--ghost" type="button" onClick={() => go(1)}>
+          <button className="btn btn--ghost" type="button" onClick={() => go(1)} disabled={busy}>
             Back
           </button>
-          <button className="btn btn--primary grow" type="submit">
-            Open my workspace
+          <button className="btn btn--primary grow" type="submit" disabled={busy}>
+            {busy ? "Creating account…" : "Open my workspace"}
           </button>
         </div>
         <button
           className="link-btn"
           type="button"
           style={{ justifySelf: "center" }}
-          onClick={() => finish(true)}
+          disabled={busy}
+          onClick={() => void finish(true)}
         >
           Skip for now
         </button>
       </form>
-
-      <p className="muted" style={{ fontSize: 12 }}>
-        Prototype: nothing is sent anywhere and your password is never saved.
-      </p>
     </div>
   );
 }

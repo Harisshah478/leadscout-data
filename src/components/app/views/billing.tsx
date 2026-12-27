@@ -1,17 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Modal } from "@/components/overlays/modal";
 import { useToast } from "@/components/overlays/toast";
 import { StatusBadge } from "@/components/ui/badge";
 import { Input, Progress } from "@/components/ui/form";
 import { Icon } from "@/components/ui/icon";
 import { Kpi, Kpis } from "@/components/ui/card";
-import { PageHeader } from "@/components/ui/page";
+import { EmptyState, PageHeader } from "@/components/ui/page";
 import { DataTable, type Col } from "@/components/ui/table";
 import { date, n, rs } from "@/lib/format";
 import { useClientNow } from "@/lib/now";
 import { ANNUAL_OFF, getPlan, packs, plans, type Pack, type Plan } from "@/lib/plans";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { errorMessage, text } from "@/lib/supabase/queries";
 import { useSession } from "@/stores/session";
 import { useWorkspace } from "@/stores/workspace";
 
@@ -22,23 +24,18 @@ const METHODS = [
   ["Bank transfer", "IBFT · applied same business day"],
 ];
 
-const DAYS = Array.from({ length: 30 }, (_, j) => {
-  const i = 29 - j;
-  return Math.round(30 + 50 * Math.abs(Math.sin(i / 3)) + (i % 7 === 0 ? 0 : 20));
-});
-
-function Chart({ labels }: { labels: string[] }) {
+function Chart({ data, labels }: { data: number[]; labels: string[] }) {
   const W = 640;
   const H = 220;
   const pl = 40;
   const pr = 10;
   const pt = 12;
   const pb = 26;
-  const max = Math.max(...DAYS) * 1.1;
-  const count = DAYS.length;
-  const x = (i: number) => pl + (i * (W - pl - pr)) / (count - 1);
+  const max = Math.max(1, ...data) * 1.1;
+  const count = data.length;
+  const x = (i: number) => pl + (i * (W - pl - pr)) / Math.max(1, count - 1);
   const y = (v: number) => pt + (H - pt - pb) * (1 - v / max);
-  const d = DAYS.map((v, j) => `${j ? "L" : "M"}${x(j).toFixed(1)} ${y(v).toFixed(1)}`).join(" ");
+  const d = data.map((v, j) => `${j ? "L" : "M"}${x(j).toFixed(1)} ${y(v).toFixed(1)}`).join(" ");
   const grid = Array.from({ length: 5 }, (_, i) => {
     const v = (max * i) / 4;
     return (
@@ -102,13 +99,12 @@ export function BillingView() {
   const toast = useToast();
   const user = useSession((s) => s.user);
   const credits = useWorkspace((s) => s.credits);
+  const unlocked = useWorkspace((s) => s.unlocked);
   const billing = useWorkspace((s) => s.billing);
   const annual = billing.annual;
 
   const planId = user?.plan || "free";
   const plan = getPlan(planId) ?? plans[0];
-  const used = planId === "free" ? 100 - Math.min(100, credits) : 1840;
-  const allow = planId === "free" ? 100 : (plan.credits ?? 0);
 
   const [checkout, setCheckout] = useState<"pack" | "plan" | "method" | null>(null);
   const [targetPlan, setTargetPlan] = useState<Plan | null>(null);
@@ -116,24 +112,80 @@ export function BillingView() {
   const [method, setMethod] = useState(billing.method);
   const [coupon, setCoupon] = useState("");
   const [disc, setDisc] = useState(0);
-  const [success, setSuccess] = useState<{ title: string; body: string } | null>(null);
+  const [notice, setNotice] = useState<{ title: string; body: string } | null>(null);
   const [taxOpen, setTaxOpen] = useState(false);
-  const [ntn, setNtn] = useState("");
-  const [address, setAddress] = useState("");
+  const [legal, setLegal] = useState(user?.settings?.tax?.legal ?? user?.company ?? "");
+  const [ntn, setNtn] = useState(user?.settings?.tax?.ntn ?? "");
+  const [address, setAddress] = useState(user?.settings?.tax?.address ?? "");
+  const [invoices, setInvoices] = useState<Invoice[]>([]);
+  const [invoiceState, setInvoiceState] = useState<{ loading: boolean; error: string | null }>({
+    loading: true,
+    error: null,
+  });
+
+  useEffect(() => {
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase || !user?.id) {
+      return;
+    }
+    let alive = true;
+    supabase
+      .from("orders")
+      .select("id,amount,method,status,ts,created_at")
+      .eq("owner_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(50)
+      .then(({ data, error }) => {
+        if (!alive) return;
+        if (error) {
+          setInvoiceState({ loading: false, error: errorMessage(error) });
+          return;
+        }
+        setInvoices(
+          ((data ?? []) as Record<string, unknown>[]).map((row) => {
+            const ts = Number(row.ts);
+            const created = Date.parse(text(row.created_at));
+            return {
+              id: text(row.id),
+              date: Number.isFinite(ts) && ts > 0 ? ts : Number.isFinite(created) ? created : 0,
+              amt: Number(row.amount) || 0,
+              st: text(row.status, "Paid"),
+              m: text(row.method, "Card"),
+            };
+          }),
+        );
+        setInvoiceState({ loading: false, error: null });
+      });
+    return () => {
+      alive = false;
+    };
+  }, [user?.id]);
 
   const now = useClientNow();
   const labels = Array.from({ length: 30 }, (_, j) => {
-    const d = new Date(now - (29 - j) * 864e5);
+    const d = new Date((now || 0) - (29 - j) * 864e5);
     return `${d.getDate()}/${d.getMonth() + 1}`;
   });
+  const daily = Array.from({ length: 30 }, () => 0);
+  if (now) {
+    for (const ts of Object.values(unlocked)) {
+      if (!Number.isFinite(ts) || ts <= 0) continue;
+      const idx = 29 - Math.floor((now - ts) / 864e5);
+      if (idx >= 0 && idx < 30) daily[idx] += 1;
+    }
+  }
+  const hasUsage = now > 0 && daily.some((v) => v > 0);
+  const monthStart = now ? new Date(now) : null;
+  if (monthStart) {
+    monthStart.setDate(1);
+    monthStart.setHours(0, 0, 0, 0);
+  }
+  const used = monthStart
+    ? Object.values(unlocked).filter((ts) => Number.isFinite(ts) && ts >= monthStart.getTime())
+        .length
+    : 0;
+  const allow = plan.credits ?? (planId === "free" ? 100 : 0);
 
-  const invRows: Invoice[] = [0, 1, 2, 3].map((i) => ({
-    id: `INV-2431${8 - i}`,
-    date: now - i * 30 * 864e5,
-    amt: plan.monthly || 2500,
-    st: "Paid",
-    m: billing.method,
-  }));
   const invCols: Col<Invoice>[] = [
     { key: "id", label: "Invoice", render: (x) => <span className="mono">{x.id}</span> },
     {
@@ -144,21 +196,6 @@ export function BillingView() {
     { key: "amt", label: "Amount", cls: "c-num", render: (x) => rs(x.amt) },
     { key: "m", label: "Method", cls: "hide-sm", render: (x) => x.m },
     { key: "st", label: "Status", render: (x) => <StatusBadge status={x.st} /> },
-    {
-      key: "pdf",
-      label: "",
-      sortable: false,
-      cls: "c-num",
-      render: () => (
-        <button
-          className="btn btn--ghost btn--sm"
-          type="button"
-          onClick={() => toast("In the real app this downloads the invoice PDF.")}
-        >
-          PDF
-        </button>
-      ),
-    },
   ];
 
   function openCheckout(kind: "pack" | "plan" | "method", p: Plan | null = null) {
@@ -181,30 +218,14 @@ export function BillingView() {
 
   function confirmCheckout() {
     if (!checkout) return;
-    const st = useWorkspace.getState();
-    useWorkspace.setState((s) => ({ billing: { ...s.billing, method } }));
-    if (checkout === "pack") {
-      st.addCredits(pack.credits);
-      st.log(`Bought ${n(pack.credits)} credits with ${method}`, "coins");
-      setSuccess({
-        title: "Payment successful (demo)",
-        body: `${n(pack.credits)} credits added. New balance: ${n(useWorkspace.getState().credits)}.`,
-      });
-    } else if (checkout === "plan" && targetPlan) {
-      useSession.setState((s) => (s.user ? { user: { ...s.user, plan: targetPlan.id } } : s));
-      st.addCredits(targetPlan.credits ?? 0);
-      st.log(`Switched to ${targetPlan.name}`, "card");
-      setSuccess({
-        title: "Payment successful (demo)",
-        body: `You're on ${targetPlan.name}. Your invoice is in Billing.`,
-      });
-    } else {
-      setSuccess({
-        title: "Payment method saved",
-        body: `We'll use ${method} for future payments.`,
-      });
-    }
     setCheckout(null);
+    setNotice({
+      title: checkout === "method" ? "Payment methods aren't live yet" : "Payments aren't connected yet",
+      body:
+        checkout === "method"
+          ? "No payment method was saved. Please contact support to arrange billing."
+          : "No charge was made and your plan and credits are unchanged. Please contact support to complete a purchase.",
+    });
   }
 
   return (
@@ -240,13 +261,14 @@ export function BillingView() {
           icon="coins"
         />
         <Kpi
-          label="Used this cycle"
+          label="Unlocked this cycle"
           value={n(used)}
           foot={
-            <Progress
-              className="grow"
-              value={allow ? Math.min(100, Math.round((used / allow) * 100)) : 0}
-            />
+            allow ? (
+              <Progress className="grow" value={Math.min(100, Math.round((used / allow) * 100))} />
+            ) : (
+              "contacts"
+            )
           }
           icon="chart"
         />
@@ -273,7 +295,13 @@ export function BillingView() {
           </div>
         </div>
         <div className="card__bd">
-          <Chart labels={labels} />
+          {hasUsage ? (
+            <Chart data={daily} labels={labels} />
+          ) : (
+            <p className="muted" style={{ padding: "12px 0" }}>
+              No credit usage in the last 30 days.
+            </p>
+          )}
         </div>
       </section>
 
@@ -355,7 +383,30 @@ export function BillingView() {
             Tax details (NTN)
           </button>
         </div>
-        <DataTable rows={invRows} cols={invCols} compact />
+        {invoiceState.loading ? (
+          <p className="muted" style={{ padding: "14px 18px" }}>
+            Loading invoices…
+          </p>
+        ) : invoiceState.error ? (
+          <EmptyState
+            icon="help"
+            title="Couldn't load invoices"
+            desc={invoiceState.error}
+          />
+        ) : (
+          <DataTable
+            rows={invoices}
+            cols={invCols}
+            compact
+            empty={
+              <EmptyState
+                icon="card"
+                title="No invoices yet"
+                desc="Paid orders will appear here once payments are connected."
+              />
+            }
+          />
+        )}
       </section>
 
       <Modal
@@ -488,27 +539,27 @@ export function BillingView() {
             </>
           )}
           <p className="hint" style={{ marginTop: 12 }}>
-            <Icon name="lock" size="sm" /> You&apos;ll confirm on the provider&apos;s secure page.
-            LeadScout never sees your card or wallet PIN.
+            <Icon name="lock" size="sm" /> Payment collection isn&apos;t connected yet. Continuing
+            won&apos;t charge you or change your plan.
           </p>
         </div>
       </Modal>
 
       <Modal
-        open={!!success}
+        open={!!notice}
         onOpenChange={(o) => {
-          if (!o) setSuccess(null);
+          if (!o) setNotice(null);
         }}
-        title={success?.title ?? ""}
+        title={notice?.title ?? ""}
         cancel={false}
-        ok="Done"
-        onOk={() => setSuccess(null)}
+        ok="Close"
+        onOk={() => setNotice(null)}
       >
         <div className="empty" style={{ padding: 10 }}>
-          <div className="empty__art" style={{ background: "var(--ok-tint)", color: "var(--ok)" }}>
-            <Icon name="check" size="lg" />
+          <div className="empty__art">
+            <Icon name="card" size="lg" />
           </div>
-          <p>{success?.body}</p>
+          <p>{notice?.body}</p>
         </div>
       </Modal>
 
@@ -516,9 +567,25 @@ export function BillingView() {
         open={taxOpen}
         onOpenChange={setTaxOpen}
         title="Tax details"
-        desc="Shown on every invoice."
+        desc="Saved to your workspace for future invoices."
         ok="Save"
-        onOk={() => {
+        onOk={async () => {
+          const supabase = getSupabaseBrowserClient();
+          if (!supabase) {
+            toast("Sign in again to save tax details.", { bad: true });
+            return;
+          }
+          const tax = { legal: legal.trim(), ntn: ntn.trim(), address: address.trim() };
+          const settings = { ...(user?.settings ?? {}), tax };
+          const { error } = await supabase.rpc("update_workspace", {
+            p_name: null,
+            p_extra: { settings },
+          });
+          if (error) {
+            toast(`Couldn't save tax details: ${errorMessage(error)}`, { bad: true });
+            return;
+          }
+          useSession.setState((s) => (s.user ? { user: { ...s.user, settings } } : s));
           setTaxOpen(false);
           toast("Tax details saved");
         }}
@@ -526,7 +593,7 @@ export function BillingView() {
         <div className="stack">
           <div className="field">
             <label htmlFor="tn">Legal company name</label>
-            <Input id="tn" defaultValue={user?.company ?? ""} />
+            <Input id="tn" value={legal} onChange={(e) => setLegal(e.target.value)} />
           </div>
           <div className="field">
             <label htmlFor="ntn">NTN / tax number</label>

@@ -3,11 +3,10 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { useToast } from "@/components/overlays/toast";
-import { Callout, Progress } from "@/components/ui/form";
+import { Callout } from "@/components/ui/form";
 import { Icon } from "@/components/ui/icon";
-import { PageHeader } from "@/components/ui/page";
+import { EmptyState, PageHeader } from "@/components/ui/page";
 import { n } from "@/lib/format";
-import { useWorkspace } from "@/stores/workspace";
 
 const MAP_OPTS = [
   "Full name",
@@ -41,13 +40,8 @@ interface Parsed {
 
 export function EnrichView() {
   const toast = useToast();
-  const credits = useWorkspace((s) => s.credits);
   const [drag, setDrag] = useState(false);
   const [parsed, setParsed] = useState<Parsed | null>(null);
-  const [fields, setFields] = useState<boolean[]>([true, true, true, false]);
-  const [pct, setPct] = useState<number | null>(null);
-  const [done, setDone] = useState(false);
-  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   function read(f: File) {
@@ -70,37 +64,15 @@ export function EnrichView() {
         rows: lines.length - 1,
         mapping: head.map(guess),
       });
-      setPct(null);
-      setDone(false);
     };
     r.readAsText(f.slice(0, 2e6));
-  }
-
-  const est = parsed ? Math.round(parsed.rows * 0.86) : 0;
-
-  function run() {
-    if (!parsed || timer.current) return;
-    let p = 0;
-    setPct(0);
-    timer.current = setInterval(() => {
-      p = Math.min(100, p + 9);
-      setPct(p);
-      if (p >= 100) {
-        if (timer.current) clearInterval(timer.current);
-        timer.current = null;
-        const st = useWorkspace.getState();
-        st.addCredits(-est);
-        st.log(`Enriched ${parsed.name} (${est} credits)`, "upload");
-        setDone(true);
-      }
-    }, 180);
   }
 
   return (
     <>
       <PageHeader
         title="Enrich a file"
-        desc="Upload names, emails or domains. We fill in the gaps and only charge for rows we enrich."
+        desc="Upload a CSV to preview column mapping. Automated enrichment isn't connected yet."
       />
       <div className="grid-main">
         <section className="card">
@@ -198,69 +170,13 @@ export function EnrichView() {
                     </tbody>
                   </table>
                 </div>
-                <div className="field">
-                  <span className="label">Add these fields</span>
-                  <div className="row row--wrap" style={{ gap: 14 }}>
-                    {[
-                      "Work email",
-                      "Mobile / WhatsApp",
-                      "Job title",
-                      "Company size & industry",
-                    ].map((label, i) => (
-                      <label className="check" key={label}>
-                        <input
-                          type="checkbox"
-                          checked={fields[i]}
-                          onChange={(e) =>
-                            setFields((a) => a.map((v, j) => (j === i ? e.target.checked : v)))
-                          }
-                        />{" "}
-                        {label}
-                      </label>
-                    ))}
-                  </div>
-                </div>
-                <Callout icon="coins">
+                <Callout tone="warn" icon="help">
                   <span>
-                    Estimated <b>{n(est)} credits</b> (about 86% match rate). You have {n(credits)}.
-                    Rows we can&apos;t enrich are free.
+                    This CSV is only previewed in your browser. No credits were charged and no file
+                    was uploaded. Need enriched contacts now?{" "}
+                    <Link href="/app/requests">Place a done-for-you request</Link>.
                   </span>
                 </Callout>
-                <div className="row">
-                  {!done ? (
-                    <button
-                      className="btn btn--primary"
-                      type="button"
-                      disabled={est > credits || pct !== null}
-                      onClick={run}
-                    >
-                      Enrich {n(parsed.rows)} rows
-                    </button>
-                  ) : (
-                    <Callout tone="ok" icon="check">
-                      <span>
-                        Done. {n(est)} of {n(parsed.rows)} rows enriched. In the real app the file
-                        downloads here.
-                      </span>
-                    </Callout>
-                  )}
-                  {est > credits && (
-                    <Link className="btn btn--secondary" href="/app/billing">
-                      Buy credits
-                    </Link>
-                  )}
-                </div>
-                {pct !== null && !done && (
-                  <div className="stack" style={{ gap: 6, marginTop: 6 }}>
-                    <div className="row row--between">
-                      <span>Enriching… {pct}%</span>
-                      <span className="muted num">
-                        {n(Math.round((parsed.rows * pct) / 100))} / {n(parsed.rows)}
-                      </span>
-                    </div>
-                    <Progress value={pct} />
-                  </div>
-                )}
               </div>
             )}
           </div>
@@ -276,10 +192,10 @@ export function EnrichView() {
                 Upload<small>Your file is read in the browser for this preview.</small>
               </li>
               <li>
-                Map columns<small>We guess the mapping; you confirm.</small>
+                Map columns<small>We guess the mapping so you can check it.</small>
               </li>
               <li>
-                See the cost<small>Only rows we can enrich are charged.</small>
+                Enrichment<small>Automated enrichment is coming soon.</small>
               </li>
               <li>
                 Download<small>Same file back, with new columns.</small>
@@ -290,18 +206,11 @@ export function EnrichView() {
             <div className="card__hd">
               <h2>Recent jobs</h2>
             </div>
-            <ul className="list">
-              <li>
-                <Icon name="file" />
-                <div className="grow">
-                  <b>expo-visitors.csv</b>
-                  <div className="muted" style={{ fontSize: 12.5 }}>
-                    412 rows · 371 enriched (90%)
-                  </div>
-                </div>
-                <span className="badge badge--ok">Done</span>
-              </li>
-            </ul>
+            <EmptyState
+              icon="upload"
+              title="No jobs yet"
+              desc="Enrichment jobs will appear here when automated processing is available."
+            />
           </section>
         </aside>
       </div>

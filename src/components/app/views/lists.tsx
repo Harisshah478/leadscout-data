@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useActions } from "@/components/app/actions";
 import { ConfirmDialog, Modal } from "@/components/overlays/modal";
 import { Menu } from "@/components/overlays/menu";
@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/form";
 import { EmptyState, PageHeader } from "@/components/ui/page";
 import { DataTable, type Col } from "@/components/ui/table";
 import { date, n } from "@/lib/format";
-import { person } from "@/lib/contacts";
+import { fetchPeopleByIds } from "@/lib/supabase/queries";
 import type { Person } from "@/lib/types";
 import { useWorkspace, type List } from "@/stores/workspace";
 
@@ -127,13 +127,17 @@ export function ListsView() {
         onOpenChange={setNewOpen}
         title="New list"
         ok="Create"
-        onOk={() => {
+        onOk={async () => {
           const v = newName.trim();
           if (!v) {
             setNewErr(true);
             return;
           }
-          useWorkspace.getState().addList(v.slice(0, 80), []);
+          const id = await useWorkspace.getState().addList(v.slice(0, 80), []);
+          if (!id) {
+            toast("Couldn't create that list. Try again.", { bad: true });
+            return;
+          }
           setNewOpen(false);
           setNewName("");
           setNewErr(false);
@@ -167,19 +171,17 @@ export function ListsView() {
         desc="The list is removed. Contacts stay unlocked and can be found again in search."
         ok="Delete list"
         danger
-        onOk={() => {
+        onOk={async () => {
           if (!del) return;
-          const idx = useWorkspace.getState().lists.findIndex((l) => l.id === del.id);
-          const removed = del;
-          useWorkspace.getState().removeList(del.id);
+          const removed = await useWorkspace.getState().removeList(del.id);
+          if (!removed) {
+            toast("Couldn't delete that list. Try again.", { bad: true });
+            return;
+          }
           setDel(null);
           toast("List deleted", {
             undo: () => {
-              useWorkspace.setState((s) => {
-                const lists2 = [...s.lists];
-                lists2.splice(Math.max(0, idx), 0, removed);
-                return { lists: lists2 };
-              });
+              void useWorkspace.getState().restoreList(removed);
             },
           });
         }}
@@ -201,6 +203,25 @@ export function ListDetailView({ listId }: { listId: string }) {
   const [sel, setSel] = useState<Record<string, boolean>>({});
   const [renOpen, setRenOpen] = useState(false);
   const [renName, setRenName] = useState("");
+  const [peopleState, setPeopleState] = useState<{
+    key: string;
+    rows: Person[];
+    error: string | null;
+  }>({ key: "", rows: [], error: null });
+
+  const listKey = list ? `${list.id}:${list.ids.join(",")}` : "";
+  useEffect(() => {
+    if (!list) return;
+    let alive = true;
+    const ids = list.ids;
+    fetchPeopleByIds(ids).then((res) => {
+      if (!alive) return;
+      setPeopleState({ key: listKey, rows: res.rows, error: res.error });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [list, listKey]);
 
   if (!list) {
     return (
@@ -217,7 +238,8 @@ export function ListDetailView({ listId }: { listId: string }) {
     );
   }
 
-  const rows = list.ids.map(person).filter((p): p is Person => !!p);
+  const loadingRows = peopleState.key !== listKey;
+  const rows = loadingRows ? [] : peopleState.rows;
   const chosen = Object.keys(sel);
 
   const cols: Col<Person>[] = [
@@ -266,22 +288,18 @@ export function ListDetailView({ listId }: { listId: string }) {
           aria-label={`Remove ${p.name} from list`}
           onClick={() => {
             const at = list.ids.indexOf(p.id);
-            useWorkspace.setState((s) => ({
-              lists: s.lists.map((l) =>
-                l.id === list.id ? { ...l, ids: l.ids.filter((x) => x !== p.id) } : l,
-              ),
-            }));
-            toast("Removed from list", {
-              undo: () =>
-                useWorkspace.setState((s) => ({
-                  lists: s.lists.map((l) => {
-                    if (l.id !== list.id) return l;
-                    const ids = [...l.ids];
-                    ids.splice(at, 0, p.id);
-                    return { ...l, ids };
-                  }),
-                })),
-            });
+            void (async () => {
+              const removed = await useWorkspace.getState().removeListItem(list.id, p.id);
+              if (!removed) {
+                toast("Couldn't remove that contact. Try again.", { bad: true });
+                return;
+              }
+              toast("Removed from list", {
+                undo: () => {
+                  void useWorkspace.getState().restoreListItem(list.id, p.id, at);
+                },
+              });
+            })();
           }}
         >
           <Icon name="x" />
@@ -333,16 +351,30 @@ export function ListDetailView({ listId }: { listId: string }) {
           onSelectedChange={setSel}
           onRow={openPerson}
           empty={
-            <EmptyState
-              icon="list"
-              title="No contacts in this list"
-              desc="Select people in search and choose “Save to list”."
-              action={
-                <Link className="btn btn--primary" href="/app/search">
-                  Find people
-                </Link>
-              }
-            />
+            loadingRows ? (
+              <EmptyState
+                icon="list"
+                title="Loading contacts…"
+                desc="Fetching the people saved in this list."
+              />
+            ) : peopleState.error && !rows.length ? (
+              <EmptyState
+                icon="help"
+                title="Couldn't load this list"
+                desc={peopleState.error}
+              />
+            ) : (
+              <EmptyState
+                icon="list"
+                title="No contacts in this list"
+                desc="Select people in search and choose “Save to list”."
+                action={
+                  <Link className="btn btn--primary" href="/app/search">
+                    Find people
+                  </Link>
+                }
+              />
+            )
           }
         />
       </section>
@@ -352,12 +384,14 @@ export function ListDetailView({ listId }: { listId: string }) {
         onOpenChange={setRenOpen}
         title="Rename list"
         ok="Save"
-        onOk={() => {
+        onOk={async () => {
           const v = renName.trim();
           if (!v) return;
-          useWorkspace.setState((s) => ({
-            lists: s.lists.map((l) => (l.id === list.id ? { ...l, name: v } : l)),
-          }));
+          const ok = await useWorkspace.getState().renameList(list.id, v);
+          if (!ok) {
+            toast("Couldn't rename that list. Try again.", { bad: true });
+            return;
+          }
           setRenOpen(false);
         }}
       >

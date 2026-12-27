@@ -1,40 +1,63 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
-import { useToast } from "@/components/overlays/toast";
+import { useEffect, useState } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { Input, Select, Switch } from "@/components/ui/form";
 import { Icon } from "@/components/ui/icon";
-import { PageHeader } from "@/components/ui/page";
+import { EmptyState, PageHeader } from "@/components/ui/page";
 import { DataTable, type Col } from "@/components/ui/table";
+import { INDUSTRIES, SIZES } from "@/lib/filters";
 import { n } from "@/lib/format";
-import { data } from "@/lib/sample-data";
+import { searchCompanies } from "@/lib/supabase/queries";
 import type { Company } from "@/lib/types";
-
-const contactsByCompany = new Map<string, number>();
-data.people.forEach((p) => {
-  contactsByCompany.set(p.companyId, (contactsByCompany.get(p.companyId) ?? 0) + 1);
-});
 
 export function CompaniesView() {
   const router = useRouter();
-  const toast = useToast();
   const [q, setQ] = useState("");
   const [ind, setInd] = useState("");
   const [size, setSize] = useState("");
   const [hiring, setHiring] = useState(false);
+  const [refresh, setRefresh] = useState(0);
+  const [result, setResult] = useState<{
+    key: string;
+    rows: Company[];
+    total: number;
+    counts: Record<string, number>;
+    capped: boolean;
+    error: string | null;
+  }>({ key: "", rows: [], total: 0, counts: {}, capped: false, error: null });
 
-  const rows = useMemo(() => {
-    const t = q.toLowerCase();
-    return data.companies.filter(
-      (c) =>
-        (!t || `${c.name}${c.domain}`.toLowerCase().includes(t)) &&
-        (!ind || c.industry === ind) &&
-        (!size || c.size === size) &&
-        (!hiring || c.hiring),
-    );
-  }, [q, ind, size, hiring]);
+  const queryKey = `${q}|${ind}|${size}|${hiring}|${refresh}`;
+
+  useEffect(() => {
+    let alive = true;
+    const timer = setTimeout(async () => {
+      const res = await searchCompanies({
+        q,
+        industry: ind || undefined,
+        size: size || undefined,
+        hiring,
+      });
+      if (!alive) return;
+      setResult({
+        key: queryKey,
+        rows: res.rows,
+        total: res.total,
+        counts: res.counts,
+        capped: res.capped,
+        error: res.error,
+      });
+    }, 250);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [q, ind, size, hiring, queryKey]);
+
+  const loading = result.key !== queryKey;
+  const rows = result.rows;
+  const contactsByCompany = result.counts;
 
   const cols: Col<Company>[] = [
     {
@@ -52,8 +75,8 @@ export function CompaniesView() {
     },
     { key: "industry", label: "Industry", cls: "hide-sm", render: (c) => c.industry },
     { key: "size", label: "Employees", cls: "hide-sm", render: (c) => c.size },
-    { key: "city", label: "HQ", render: (c) => `${c.city}, ${c.cc}` },
-    { key: "revenue", label: "Revenue", cls: "hide-sm hide-md", render: (c) => c.revenue },
+    { key: "city", label: "HQ", render: (c) => [c.city, c.cc].filter(Boolean).join(", ") || "—" },
+    { key: "revenue", label: "Revenue", cls: "hide-sm hide-md", render: (c) => c.revenue || "—" },
     {
       key: "signals",
       label: "Signals",
@@ -72,8 +95,8 @@ export function CompaniesView() {
       label: "Contacts",
       cls: "c-num",
       sortable: false,
-      sortVal: (c) => contactsByCompany.get(c.id) ?? 0,
-      render: (c) => <span className="num">{n(contactsByCompany.get(c.id) ?? 0)}</span>,
+      sortVal: (c) => contactsByCompany[c.id] ?? 0,
+      render: (c) => <span className="num">{n(contactsByCompany[c.id] ?? 0)}</span>,
     },
   ];
 
@@ -105,7 +128,7 @@ export function CompaniesView() {
             onChange={(e) => setInd(e.target.value)}
           >
             <option value="">All industries</option>
-            {data.industries.map((i) => (
+            {INDUSTRIES.map((i) => (
               <option key={i}>{i}</option>
             ))}
           </Select>
@@ -118,21 +141,55 @@ export function CompaniesView() {
             onChange={(e) => setSize(e.target.value)}
           >
             <option value="">Any size</option>
-            {data.sizes.map((s) => (
+            {SIZES.map((s) => (
               <option key={s}>{s}</option>
             ))}
           </Select>
           <Switch checked={hiring} onChange={setHiring} label="Hiring now" />
         </div>
+        {result.capped && !loading && !result.error && (
+          <p className="hint" style={{ padding: "0 14px 10px" }}>
+            Showing the first {n(rows.length)} matches — refine your search to narrow the list.
+          </p>
+        )}
         <DataTable
           rows={rows}
           cols={cols}
           onRow={(id) => {
-            const c = data.companies.find((x) => x.id === id);
+            const c = rows.find((x) => x.id === id);
             if (!c) return;
-            router.push(`/app/search?q=${encodeURIComponent(c.city)}`);
-            toast(`Showing people near ${c.city}. Tip: add the company's industry filter.`);
+            router.push(`/app/search?q=${encodeURIComponent(c.name)}`);
           }}
+          empty={
+            loading ? (
+              <EmptyState
+                icon="building"
+                title="Loading companies…"
+                desc="Fetching accounts from the live dataset."
+              />
+            ) : result.error ? (
+              <EmptyState
+                icon="help"
+                title="Couldn't load companies"
+                desc={result.error}
+                action={
+                  <button
+                    className="btn btn--secondary"
+                    type="button"
+                    onClick={() => setRefresh((v) => v + 1)}
+                  >
+                    Try again
+                  </button>
+                }
+              />
+            ) : (
+              <EmptyState
+                icon="building"
+                title="No companies match"
+                desc="Try a different name, industry or size."
+              />
+            )
+          }
         />
       </section>
     </>

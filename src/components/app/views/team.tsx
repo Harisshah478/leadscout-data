@@ -37,7 +37,18 @@ export function TeamView() {
   const team = useWorkspace((s) => s.team);
   const plan = getPlan(user?.plan) ?? plans[0];
   const seats = plan.seats || 1;
-  const active = team.length;
+  const owner: TeamMember = {
+    id: user?.id ?? "owner",
+    name: user?.name ?? "Workspace owner",
+    email: user?.email ?? "",
+    role: "Owner",
+    cap: null,
+    used: 0,
+    last: 0,
+    status: "Active",
+  };
+  const members: TeamMember[] = [owner, ...team.filter((m) => m.id !== owner.id)];
+  const active = members.length;
   const now = useClientNow();
 
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -59,7 +70,7 @@ export function TeamView() {
           <div>
             <b>
               {m.name}
-              {m.id === "u0" && <span className="muted"> (you)</span>}
+              {m.id === user?.id && <span className="muted"> (you)</span>}
             </b>
             <span>{m.email}</span>
           </div>
@@ -80,10 +91,21 @@ export function TeamView() {
             value={m.role}
             onChange={(e) => {
               const old = m.role;
-              useWorkspace.getState().setRole(m.id, e.target.value);
-              toast(`${m.name} is now ${e.target.value}`, {
-                undo: () => useWorkspace.getState().setRole(m.id, old),
-              });
+              const next = e.target.value;
+              void useWorkspace
+                .getState()
+                .setRole(m.id, next)
+                .then((ok) => {
+                  if (!ok) {
+                    toast("Couldn't update that role. Try again.", { bad: true });
+                    return;
+                  }
+                  toast(`${m.name} is now ${next}`, {
+                    undo: () => {
+                      void useWorkspace.getState().setRole(m.id, old);
+                    },
+                  });
+                });
             }}
           >
             <option>Admin</option>
@@ -131,8 +153,10 @@ export function TeamView() {
       render: (m) =>
         m.status === "Invited" ? (
           <StatusBadge status="Invited" />
-        ) : (
+        ) : m.last && now ? (
           ago(Math.floor((now - m.last) / 864e5))
+        ) : (
+          "—"
         ),
     },
     {
@@ -145,18 +169,6 @@ export function TeamView() {
           <Menu
             label={`More for ${m.name}`}
             items={[
-              m.status === "Invited"
-                ? {
-                    text: "Resend invite",
-                    icon: "mail",
-                    run: () => toast(`Invite resent to ${m.email}`),
-                  }
-                : {
-                    text: "Reset their 2FA",
-                    icon: "shield",
-                    run: () => toast("2FA reset email sent"),
-                  },
-              "-",
               {
                 text: "Remove from workspace",
                 icon: "trash",
@@ -210,16 +222,11 @@ export function TeamView() {
           value={team.filter((m) => m.status === "Invited").length}
           icon="mail"
         />
-        <Kpi
-          label="Two-factor on"
-          value={`3 / ${active}`}
-          foot={<Link href="/app/settings">Require for all</Link>}
-          icon="shield"
-        />
+        <Kpi label="Workspace owner" value={owner.name} foot="Full access" icon="shield" />
       </Kpis>
 
       <section className="card">
-        <DataTable rows={team} cols={cols} />
+        <DataTable rows={members} cols={cols} />
       </section>
 
       <section className="card">
@@ -267,13 +274,15 @@ export function TeamView() {
         title={capMember ? `Monthly credit cap for ${capMember.name}` : ""}
         desc="When they hit the cap they can still search and preview, but not unlock."
         ok="Save cap"
-        onOk={() => {
+        onOk={async () => {
           if (!capMember) return;
           const id = capMember.id;
           const cap = capVal.trim() === "" ? null : Math.max(0, +capVal);
-          useWorkspace.setState((s) => ({
-            team: s.team.map((m) => (m.id === id ? { ...m, cap } : m)),
-          }));
+          const ok = await useWorkspace.getState().setCap(id, cap);
+          if (!ok) {
+            toast("Couldn't update that cap. Try again.", { bad: true });
+            return;
+          }
           setCapMember(null);
           toast("Cap updated");
         }}
@@ -301,19 +310,18 @@ export function TeamView() {
         desc="They lose access immediately. Lists they created stay in the workspace."
         ok="Remove"
         danger
-        onOk={() => {
+        onOk={async () => {
           if (!remove) return;
-          const removed = remove;
-          const at = useWorkspace.getState().team.findIndex((m) => m.id === removed.id);
-          useWorkspace.getState().removeMember(removed.id);
+          const removed = await useWorkspace.getState().removeMember(remove.id);
+          if (!removed) {
+            toast("Couldn't remove that person. Try again.", { bad: true });
+            return;
+          }
           setRemove(null);
           toast(`${removed.name} removed`, {
-            undo: () =>
-              useWorkspace.setState((s) => {
-                const list = [...s.team];
-                list.splice(Math.max(0, at), 0, removed);
-                return { team: list };
-              }),
+            undo: () => {
+              void useWorkspace.getState().restoreMember(removed);
+            },
           });
         }}
       />
@@ -322,33 +330,30 @@ export function TeamView() {
         open={inviteOpen}
         onOpenChange={setInviteOpen}
         title="Invite people"
-        desc={`They'll get an email to join ${user?.company ?? "your workspace"}.`}
+        desc={`Record invites for ${user?.company ?? "your workspace"}. They'll appear as invited until they join.`}
         ok="Send invites"
-        onOk={() => {
+        onOk={async () => {
           const em = emails.split(/[\s,;]+/).filter((x) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(x));
           if (!em.length) {
             setInvErr(true);
             toast("Add at least one valid email", { bad: true });
             return;
           }
-          useWorkspace.setState((s) => ({
-            team: [
-              ...s.team,
-              ...em.map((x) => ({
-                id: `u${Date.now()}${x}`,
-                name: x
-                  .split("@")[0]
-                  .replace(/[._]/g, " ")
-                  .replace(/\b\w/g, (c) => c.toUpperCase()),
-                email: x,
-                role: invRole,
-                cap: +invCap || null,
-                used: 0,
-                last: 0,
-                status: "Invited",
-              })),
-            ],
-          }));
+          const added = await useWorkspace.getState().addTeamMembers(
+            em.map((x) => ({
+              name: x
+                .split("@")[0]
+                .replace(/[._]/g, " ")
+                .replace(/\b\w/g, (c) => c.toUpperCase()),
+              email: x,
+              role: invRole,
+              cap: +invCap || null,
+            })),
+          );
+          if (!added) {
+            toast("Couldn't save those invites. Try again.", { bad: true });
+            return;
+          }
           done("invite");
           useWorkspace
             .getState()
@@ -356,7 +361,7 @@ export function TeamView() {
           setInviteOpen(false);
           setEmails("");
           setInvErr(false);
-          toast(`Invites sent to ${em.length} people`);
+          toast(`Added ${em.length} invite${em.length > 1 ? "s" : ""}`);
         }}
       >
         <div className="stack">

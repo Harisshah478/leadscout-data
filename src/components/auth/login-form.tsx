@@ -1,44 +1,61 @@
 "use client";
 
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/overlays/toast";
 import { Callout, Field, Input } from "@/components/ui/form";
-import { rehydrateSession, useSession, type User } from "@/stores/session";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { AuthBrand } from "./auth-shell";
-import { emailOk, nameFromEmail } from "./email";
+import { emailOk } from "./email";
 
-const SSO_DEMO: User = {
-  name: "Demo User",
-  email: "demo@yourcompany.com",
-  company: "Your Company",
-  plan: "free",
-};
+function subscribe(cb: () => void) {
+  window.addEventListener("popstate", cb);
+  return () => window.removeEventListener("popstate", cb);
+}
+
+function currentSearch(): string {
+  return window.location.search;
+}
+
+function safeNext(value: string | null): string {
+  if (!value) return "/app";
+  if (!value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) return "/app";
+  return value;
+}
+
+function loginError(message: string): string {
+  const lower = message.toLowerCase();
+  if (lower.includes("invalid login credentials")) return "That email and password don't match.";
+  if (lower.includes("email not confirmed")) {
+    return "Confirm your email first. Check your inbox for the confirmation link.";
+  }
+  if (lower.includes("rate limit") || lower.includes("too many")) {
+    return "Too many attempts. Wait a minute and try again.";
+  }
+  if (lower.includes("failed to fetch")) return "Couldn't reach the sign-in service. Check your connection.";
+  return message || "Could not sign you in.";
+}
 
 export function LoginForm() {
   const router = useRouter();
   const toast = useToast();
-  const signIn = useSession((s) => s.signIn);
-  const previous = useSession((s) => s.user);
+  const search = useSyncExternalStore(subscribe, currentSearch, () => "");
+  const params = new URLSearchParams(search);
+  const next = safeNext(params.get("next"));
+  const linkError = params.get("error") === "link";
+  const configError = params.get("error") === "config";
+
   const [err, setErr] = useState("");
-
-  useEffect(() => {
-    rehydrateSession();
-  }, []);
-
-  function enter(user: User, next = "/app") {
-    signIn(user);
-    router.replace(next);
-  }
+  const [busy, setBusy] = useState(false);
 
   function sso(provider: string) {
-    toast(`${provider} sign-in needs the backend. Using the demo workspace.`);
-    setTimeout(() => enter(SSO_DEMO), 700);
+    toast(`${provider} sign-in isn't set up yet. Use your email and password.`);
   }
 
-  function onSubmit(e: FormEvent<HTMLFormElement>) {
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (busy) return;
     const form = e.currentTarget;
     form.querySelectorAll("[aria-invalid]").forEach((f) => f.removeAttribute("aria-invalid"));
 
@@ -60,15 +77,25 @@ export function LoginForm() {
     }
 
     setErr("");
-    enter({
-      name:
-        previous && previous.email === email && previous.name
-          ? previous.name
-          : nameFromEmail(email),
-      email,
-      company: previous?.company || "Your Company",
-      plan: previous?.plan || "growth",
-    });
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) {
+      setErr("Supabase is not configured.");
+      return;
+    }
+
+    setBusy(true);
+    try {
+      const { error } = await supabase.auth.signInWithPassword({ email, password: pwEl.value });
+      if (error) {
+        setErr(loginError(error.message));
+        return;
+      }
+      router.replace(next);
+    } catch {
+      setErr("Couldn't reach the sign-in service. Check your connection.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -109,6 +136,16 @@ export function LoginForm() {
       </label>
 
       <div role="alert">
+        {linkError && (
+          <Callout tone="warn" icon="help">
+            That link is invalid or has expired. <Link href="/forgot">Request a new one</Link>.
+          </Callout>
+        )}
+        {configError && (
+          <Callout tone="warn" icon="help">
+            Sign-in is unavailable because Supabase is not configured.
+          </Callout>
+        )}
         {err && (
           <Callout tone="warn" icon="help">
             {err}
@@ -116,14 +153,9 @@ export function LoginForm() {
         )}
       </div>
 
-      <button className="btn btn--primary btn--lg btn--block" type="submit">
-        Log in
+      <button className="btn btn--primary btn--lg btn--block" type="submit" disabled={busy}>
+        {busy ? "Signing in…" : "Log in"}
       </button>
-
-      <Callout icon="help">
-        Prototype: any email and password opens the demo workspace. Staff can open the{" "}
-        <Link href="/admin">admin console</Link>.
-      </Callout>
 
       <p className="muted" style={{ textAlign: "center" }}>
         New to LeadScout? <Link href="/signup">Create a free account</Link>

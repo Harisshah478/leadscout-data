@@ -18,6 +18,7 @@ const ROUTES = [
   "/login",
   "/signup",
   "/forgot",
+  "/update-password",
   "/app",
   "/app/search",
   "/app/companies",

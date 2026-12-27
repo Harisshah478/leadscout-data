@@ -6,23 +6,16 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 import type { Cmd } from "@/components/overlays/palette";
 import type { MenuItem } from "@/components/overlays/menu";
 import { Menu } from "@/components/overlays/menu";
-import { Modal } from "@/components/overlays/modal";
 import { useToast } from "@/components/overlays/toast";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
-import { n } from "@/lib/format";
+import { ago, n } from "@/lib/format";
+import { useClientNow } from "@/lib/now";
 import { getPlan } from "@/lib/plans";
-import { rehydrateSession, useSession } from "@/stores/session";
+import { useSession } from "@/stores/session";
 import { useTheme } from "@/stores/theme";
 import { rehydrateWorkspace, useWorkspace } from "@/stores/workspace";
 import { Shell, type NavEntry } from "./shell";
-
-const NOTIFICATIONS: [string, string][] = [
-  ["4 new people match “HR managers, Islamabad”", "today"],
-  ["3 saved contacts changed jobs", "yesterday"],
-  ["Your done-for-you list “Hospital administrators” was delivered", "yesterday"],
-  ["Credits renew on 1 January", "2 days ago"],
-];
 
 export function WorkspaceChrome({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -33,8 +26,9 @@ export function WorkspaceChrome({ children }: { children: ReactNode }) {
   const signOut = useSession((s) => s.signOut);
   const credits = useWorkspace((s) => s.credits);
   const lists = useWorkspace((s) => s.lists);
+  const activity = useWorkspace((s) => s.activity);
+  const now = useClientNow();
   const [bannerDismissed, setBannerDismissed] = useState(false);
-  const [resetOpen, setResetOpen] = useState(false);
   const checked = useRef(false);
 
   // `sessionStorage` is client-only, so it is read through useSyncExternalStore
@@ -55,10 +49,15 @@ export function WorkspaceChrome({ children }: { children: ReactNode }) {
   );
 
   useEffect(() => {
-    rehydrateSession();
-    rehydrateWorkspace();
-    // signals "React is mounted and keyboard shortcuts are live" to e2e tests
-    document.documentElement.dataset.appReady = "1";
+    let alive = true;
+    void rehydrateWorkspace().finally(() => {
+      if (!alive) return;
+      // signals "React is mounted and account data is live" to e2e tests
+      document.documentElement.dataset.appReady = "1";
+    });
+    return () => {
+      alive = false;
+    };
   }, []);
 
   // one-shot guard: logged-out visitors land on /login, but a deliberate
@@ -151,15 +150,28 @@ export function WorkspaceChrome({ children }: { children: ReactNode }) {
       icon: "help",
       run: () => document.dispatchEvent(new KeyboardEvent("keydown", { key: "?" })),
     },
-    { text: "Admin console (staff)", icon: "shield", href: "/admin" },
+    ...(user?.isAdmin
+      ? ([{ text: "Admin console (staff)", icon: "shield", href: "/admin" }] as MenuItem[])
+      : []),
     "-",
-    { text: "Reset demo data", icon: "refresh", run: () => setResetOpen(true) },
+    {
+      text: "Refresh workspace",
+      icon: "refresh",
+      run: () => {
+        useWorkspace.getState().resetLive();
+        void rehydrateWorkspace();
+        toast("Refreshing workspace…");
+      },
+    },
     {
       text: "Log out",
       icon: "logout",
       run: () => {
-        signOut();
-        router.replace("/");
+        void signOut().then(() => {
+          useWorkspace.getState().reset();
+          router.replace("/");
+          router.refresh();
+        });
       },
     },
   ];
@@ -173,7 +185,7 @@ export function WorkspaceChrome({ children }: { children: ReactNode }) {
         {
           text: "Create workspace",
           icon: "plus",
-          run: () => toast("Multiple workspaces arrive with the backend."),
+          run: () => toast("Multiple workspaces aren't available yet."),
         },
       ]}
     >
@@ -229,14 +241,20 @@ export function WorkspaceChrome({ children }: { children: ReactNode }) {
         commands={commands}
         meMenu={meMenu}
         notifications={
-          <ul className="timeline">
-            {NOTIFICATIONS.map(([text, when]) => (
-              <li key={text}>
-                {text}
-                <small>{when}</small>
-              </li>
-            ))}
-          </ul>
+          activity.length ? (
+            <ul className="timeline" style={{ paddingTop: 14 }}>
+              {activity.slice(0, 8).map((item, i) => (
+                <li key={`${item.ts}-${i}`}>
+                  {item.text}
+                  <small>{item.ts && now ? ago(Math.floor((now - item.ts) / 864e5)) : ""}</small>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="muted" style={{ padding: "14px 18px" }}>
+              No activity yet. Your unlocks, lists and exports will appear here.
+            </p>
+          )
         }
         bottom={[
           { href: "/app", text: "Home", icon: "home" },
@@ -274,23 +292,6 @@ export function WorkspaceChrome({ children }: { children: ReactNode }) {
       >
         {children}
       </Shell>
-
-      <Modal
-        open={resetOpen}
-        onOpenChange={setResetOpen}
-        title="Reset demo data?"
-        desc="Clears lists, unlocks and credits stored in this browser."
-        ok="Reset"
-        danger
-        onOk={() => {
-          try {
-            localStorage.removeItem("ls2-app");
-          } catch {
-            /* private mode */
-          }
-          location.reload();
-        }}
-      />
     </>
   );
 }
