@@ -214,3 +214,8 @@ button, a, input, select, label { touch-action: manipulation; }
 }
 @media (min-width: 601px) and (max-width: 1023px) and (max-height: 500px) { .nav a { width: 40px; height: 40px; } .nav { gap: 2px; } }
 
+/* Rows with badges and a menu: the name takes the first line, the rest wraps under it. */
+@media (max-width: 600px) {
+  .list--wrap > li { flex-wrap: wrap; row-gap: 8px; }
+  .list--wrap > li > .grow { flex: 1 1 calc(100% - 60px); min-width: 0; overflow-wrap: anywhere; }
+}

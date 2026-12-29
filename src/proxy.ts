@@ -6,17 +6,21 @@ import { getSupabaseConfig } from "@/lib/supabase/config";
 function hashesFor(pathname: string): string[] {
   const routes = cspHashes.routes as Record<string, string[]>;
   if (routes[pathname]) return routes[pathname];
-  if (/^\/app\/lists\/[^/]+$/.test(pathname)) {
-    return routes["/app/lists/[id]"]?.length
-      ? routes["/app/lists/[id]"]
-      : (routes["/app/lists"] ?? []);
-  }
   return routes["/_not-found"] ?? [];
 }
 
-function contentSecurityPolicy(pathname: string): string {
+/** List pages render per request, so their inline scripts can't be hashed at build time. */
+function isRenderedPerRequest(pathname: string): boolean {
+  return /^\/app\/lists\/[^/]+\/?$/.test(pathname);
+}
+
+function contentSecurityPolicy(pathname: string, nonce: string | null): string {
   const hashes = [...new Set([...cspHashes.common, ...hashesFor(pathname)])];
-  const scriptSrc = ["script-src 'self'", ...hashes.map((h) => `'sha256-${h}'`)].join(" ");
+  const scriptSrc = [
+    "script-src 'self'",
+    ...(nonce ? [`'nonce-${nonce}'`] : []),
+    ...hashes.map((h) => `'sha256-${h}'`),
+  ].join(" ");
 
   let connect = "connect-src 'self' https://formspree.io https://vitals.vercel-insights.com";
   const config = getSupabaseConfig();
@@ -83,9 +87,14 @@ export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const isProduction = process.env.NODE_ENV === "production";
 
+  const nonce = isRenderedPerRequest(pathname) ? btoa(crypto.randomUUID()) : null;
+  const policy = isProduction ? contentSecurityPolicy(pathname, nonce) : null;
+  // Next reads the nonce from the request's policy and adds it to the scripts it renders.
+  if (policy && nonce) request.headers.set("Content-Security-Policy", policy);
+
   function finalize(response: NextResponse): NextResponse {
-    if (isProduction) {
-      response.headers.set("Content-Security-Policy", contentSecurityPolicy(pathname));
+    if (policy) {
+      response.headers.set("Content-Security-Policy", policy);
     }
     return response;
   }

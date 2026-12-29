@@ -256,7 +256,7 @@ export function HomeView() {
                   <h2 style={{ color: "#fff", fontSize: 18 }}>
                     Get 40,000 credits a month on Growth
                   </h2>
-                  <p>3 seats, CRM sync and WhatsApp-ready numbers. Rs 0.37 per contact.</p>
+                  <p>WhatsApp-ready numbers, and unused credits roll over. Rs 0.37 per contact.</p>
                   <Link className="btn btn--primary" href="/app/billing">
                     See plans
                   </Link>
