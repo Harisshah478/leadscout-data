@@ -4,7 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/ui/icon";
 import { n, usd } from "@/lib/format";
-import { ANNUAL_OFF, money, packs, PKR_PER_USD, plans } from "@/lib/plans";
+import { ANNUAL_OFF, money, packs, PKR_PER_USD } from "@/lib/plans";
+import { useLivePlans } from "@/lib/plans-live";
 
 type Cur = "PKR" | "USD";
 
@@ -16,6 +17,9 @@ export function PricingPlans() {
   const [annual, setAnnual] = useState(true);
   const [cur, setCur] = useState<Cur>("PKR");
   const [vol, setVol] = useState(5000);
+  const plans = useLivePlans();
+  const payg = plans.find((p) => p.monthly === null);
+  const paygRate = payg?.perCredit ?? 0.5;
 
   const tiers = plans.map((p) => {
     let price: React.ReactNode;
@@ -100,7 +104,8 @@ export function PricingPlans() {
   ));
 
   // cost calculator: recommends the cheapest option for the volume
-  const options: { name: string; cost: number }[] = [{ name: "Pay as you go", cost: vol * 0.5 }];
+  const paygCost = vol * paygRate;
+  const options: { name: string; cost: number }[] = [{ name: "Pay as you go", cost: paygCost }];
   for (const p of plans) {
     if (typeof p.monthly === "number" && p.monthly > 0 && vol <= (p.credits ?? 0)) {
       options.push({
@@ -111,7 +116,7 @@ export function PricingPlans() {
   }
   options.sort((a, b) => a.cost - b.cost);
   const best = options[0];
-  const saving = best.cost < vol * 0.5;
+  const saving = best.cost < paygCost;
 
   return (
     <>
@@ -190,7 +195,7 @@ export function PricingPlans() {
               </div>
               <p className="callout callout--ok" id="calc-save">
                 {saving
-                  ? `Saves ${money(vol * 0.5 - best.cost, cur)} a month vs pay as you go`
+                  ? `Saves ${money(paygCost - best.cost, cur)} a month vs pay as you go`
                   : "No subscription needed at this volume"}
               </p>
               <Link className="btn btn--primary btn--block" href="/signup">

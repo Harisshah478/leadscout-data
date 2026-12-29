@@ -6,8 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { Cmd } from "@/components/overlays/palette";
 import type { MenuItem } from "@/components/overlays/menu";
 import { Icon } from "@/components/ui/icon";
-import { data } from "@/lib/sample-data";
-import { STAFF, rehydrateAdmin, useAdmin } from "@/stores/admin";
+import { useAdmin } from "@/stores/admin";
 import { useSession } from "@/stores/session";
 import { useTheme } from "@/stores/theme";
 import { useWorkspace } from "@/stores/workspace";
@@ -31,13 +30,28 @@ const GOTO: [string, string, string][] = [
 export function AdminChrome({ children }: { children: ReactNode }) {
   const router = useRouter();
   const toggleTheme = useTheme((s) => s.toggle);
+  const user = useSession((s) => s.user);
   const flags = useAdmin((s) => s.flags);
   const audit = useAdmin((s) => s.audit);
+  const orgs = useAdmin((s) => s.orgs);
+  const tickets = useAdmin((s) => s.tickets);
+  const requests = useAdmin((s) => s.requests);
+  const loadError = useAdmin((s) => s.error);
   const [bannerDismissed, setBannerDismissed] = useState(false);
+  const staffName = user?.name || "Staff";
+  const staffEmail = user?.email || "";
+  const staffRole = user?.isAdmin ? "Super admin" : "Staff";
 
   useEffect(() => {
-    rehydrateAdmin();
-    document.documentElement.dataset.appReady = "1";
+    let alive = true;
+    void (async () => {
+      await useSession.getState().loadSession();
+      await useAdmin.getState().load();
+      if (alive) document.documentElement.dataset.appReady = "1";
+    })();
+    return () => {
+      alive = false;
+    };
   }, []);
 
   const nav: NavEntry[] = [
@@ -49,7 +63,7 @@ export function AdminChrome({ children }: { children: ReactNode }) {
       href: "/admin/support",
       text: "Support inbox",
       icon: "inbox",
-      badge: String(data.tickets.filter((t) => t.status === "Open").length),
+      badge: String(tickets.filter((t) => t.status === "Open").length),
       badgeCls: "badge--bad",
     },
     { group: "Revenue" },
@@ -61,7 +75,7 @@ export function AdminChrome({ children }: { children: ReactNode }) {
       href: "/admin/requests",
       text: "Fulfilment queue",
       icon: "layers",
-      badge: String(data.requests.filter((r) => r.status !== "Delivered").length),
+      badge: String(requests.filter((r) => r.status !== "Delivered").length),
     },
     { href: "/admin/privacy", text: "Privacy requests", icon: "shield" },
     { group: "System" },
@@ -77,7 +91,7 @@ export function AdminChrome({ children }: { children: ReactNode }) {
       icon: icon as Cmd["icon"],
       run: () => router.push(href),
     })),
-    ...data.orgs.map((o) => ({
+    ...orgs.map((o) => ({
       group: "Customers",
       text: o.name,
       icon: "building" as const,
@@ -86,7 +100,7 @@ export function AdminChrome({ children }: { children: ReactNode }) {
   ];
 
   const meMenu: MenuItem[] = [
-    { label: STAFF.email },
+    { label: staffEmail || "Signed in" },
     { text: "Customer app", icon: "home", href: "/app" },
     { text: "Marketing site", icon: "globe", href: "/" },
     {
@@ -127,22 +141,31 @@ export function AdminChrome({ children }: { children: ReactNode }) {
           </button>
         </div>
       )}
+      {loadError && (
+        <div className="banner" style={{ background: "var(--bad)" }}>
+          <b>Admin data couldn&apos;t fully load.</b> {loadError}
+        </div>
+      )}
 
       <Shell
         home="/admin"
-        userName={STAFF.name}
+        userName={staffName}
         nav={nav}
         crumbRoot="Admin"
         commands={commands}
         meMenu={meMenu}
         notifications={
           <ul className="timeline">
-            {audit.slice(0, 6).map((a, i) => (
-              <li key={i}>
-                {a.who} {a.what}
-                <small>{a.when}</small>
-              </li>
-            ))}
+            {audit.length ? (
+              audit.slice(0, 6).map((a, i) => (
+                <li key={i}>
+                  {a.who} {a.what}
+                  <small>{a.when}</small>
+                </li>
+              ))
+            ) : (
+              <li className="muted">No admin activity yet.</li>
+            )}
           </ul>
         }
         bottom={[
@@ -169,9 +192,9 @@ export function AdminChrome({ children }: { children: ReactNode }) {
             <div className="meter__top">
               <span>Signed in as</span>
             </div>
-            <b>{STAFF.name}</b>
+            <b>{staffName}</b>
             <div className="muted" style={{ fontSize: 12.5 }}>
-              {STAFF.role}
+              {staffRole}
             </div>
             <Link className="btn btn--secondary btn--sm btn--block" href="/app">
               <Icon name="home" size="sm" />

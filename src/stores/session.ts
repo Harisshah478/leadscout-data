@@ -84,9 +84,19 @@ export const useSession = create<SessionState>()((set) => ({
 
         const { data: profile } = await supabase
           .from("profiles")
-          .select("id,name,email,role,org_id,created_at")
+          .select("id,name,email,role,org_id,status,created_at")
           .eq("id", authUser.id)
           .maybeSingle();
+
+        if (profile?.status && profile.status !== "Active") {
+          try {
+            await supabase.auth.signOut({ scope: "local" });
+          } catch {
+            // The redirect still blocks the locked account.
+          }
+          set({ user: null, hydrated: true, loading: false, loadError: "locked" });
+          return;
+        }
 
         const meta = (authUser.user_metadata ?? {}) as Record<string, unknown>;
         const orgIdFromProfile = str(profile?.org_id);

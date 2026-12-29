@@ -9,17 +9,17 @@ import { Select } from "@/components/ui/form";
 import { Icon } from "@/components/ui/icon";
 import { DataTable, type Col } from "@/components/ui/table";
 import { date, rs } from "@/lib/format";
-import { data } from "@/lib/sample-data";
 import type { Order } from "@/lib/types";
 import { useAdmin } from "@/stores/admin";
 
 /** Payments table shared by Admin > Overview and Admin > Payments. */
 export function OrdersTable({ rows, compact = false }: { rows: Order[]; compact?: boolean }) {
   const toast = useToast();
-  const record = useAdmin((s) => s.record);
+  const allOrders = useAdmin((s) => s.orders);
+  const updateOrder = useAdmin((s) => s.updateOrder);
   const [refundId, setRefundId] = useState<string | null>(null);
   const [reason, setReason] = useState("Customer request");
-  const refund = refundId ? (data.orders.find((o) => o.id === refundId) ?? null) : null;
+  const refund = refundId ? (allOrders.find((o) => o.id === refundId) ?? null) : null;
 
   const cols: Col<Order>[] = [
     { key: "id", label: "Invoice", render: (o) => <span className="mono">{o.id}</span> },
@@ -39,44 +39,46 @@ export function OrdersTable({ rows, compact = false }: { rows: Order[]; compact?
       label: "",
       sortable: false,
       cls: "c-num",
-      render: (o) =>
-        compact ? null : (
-          <Menu
-            label={`Actions for ${o.id}`}
-            items={[
-              {
-                text: "Download invoice",
-                icon: "file",
-                run: () => toast("Invoice PDF generated"),
-              },
-              o.status === "Pending"
-                ? {
-                    text: "Mark bank transfer received",
-                    icon: "check",
-                    run: () => {
-                      o.status = "Paid";
-                      record(`reconciled ${o.id} (${rs(o.amount)})`, "check");
+      render: (o) => {
+        if (compact) return null;
+        const items =
+          o.status === "Pending"
+            ? [
+                {
+                  text: "Mark payment received",
+                  icon: "check" as const,
+                  run: () => {
+                    void updateOrder(o.id, "Paid").then((res) => {
+                      if (!res.ok) {
+                        toast(res.error ?? "Couldn't update order", { bad: true });
+                        return;
+                      }
                       toast("Payment marked as received");
-                    },
-                  }
-                : {
-                    text: "Resend receipt",
-                    icon: "mail",
-                    run: () => toast("Receipt resent"),
+                    });
                   },
-              "-",
-              o.status === "Paid"
-                ? {
-                    text: "Refund…",
-                    icon: "refresh",
+                },
+              ]
+            : o.status === "Paid"
+              ? [
+                  {
+                    text: "Mark refunded…",
+                    icon: "refresh" as const,
                     danger: true,
                     run: () => {
                       setReason("Customer request");
                       setRefundId(o.id);
                     },
-                  }
-                : { label: "No refund available" },
-            ]}
+                  },
+                ]
+              : [];
+        return (
+          <Menu
+            label={`Actions for ${o.id}`}
+            items={
+              items.length
+                ? items
+                : [{ label: "No actions available" }]
+            }
           >
             <button
               className="btn btn--ghost btn--icon btn--sm"
@@ -86,7 +88,8 @@ export function OrdersTable({ rows, compact = false }: { rows: Order[]; compact?
               <Icon name="dots" />
             </button>
           </Menu>
-        ),
+        );
+      },
     },
   ];
 
@@ -96,22 +99,23 @@ export function OrdersTable({ rows, compact = false }: { rows: Order[]; compact?
       <Modal
         open={refund !== null}
         onOpenChange={(v) => !v && setRefundId(null)}
-        title={refund ? `Refund ${refund.id}?` : "Refund"}
+        title={refund ? `Mark ${refund.id} refunded?` : "Refund"}
         desc={
           refund
-            ? `${rs(refund.amount)} to ${refund.org} via ${refund.method}. Credits from this payment are removed.`
+            ? `${rs(refund.amount)} to ${refund.org} via ${refund.method}. No payment provider is connected, so this only records the status change.`
             : undefined
         }
-        ok={refund ? `Refund ${rs(refund.amount)}` : "Refund"}
+        ok="Mark refunded"
         danger
-        onOk={() => {
+        onOk={async () => {
           if (!refund) return;
-          const target = data.orders.find((o) => o.id === refund.id);
-          if (!target) return;
-          target.status = "Refunded";
-          record(`refunded ${target.id} ${rs(target.amount)} (${reason})`, "refresh");
+          const res = await updateOrder(refund.id, "Refunded", reason);
+          if (!res.ok) {
+            toast(res.error ?? "Couldn't update order", { bad: true });
+            return;
+          }
           setRefundId(null);
-          toast("Refund sent to provider");
+          toast("Order marked refunded. Arrange the actual refund with your provider.");
         }}
       >
         <Select aria-label="Reason" value={reason} onChange={(e) => setReason(e.target.value)}>

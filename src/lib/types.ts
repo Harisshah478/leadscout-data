@@ -61,6 +61,7 @@ export interface Org {
   name: string;
   owner: string;
   plan: string;
+  planId?: string;
   seats: number;
   mrr: number;
   credits: number;
@@ -82,6 +83,7 @@ export interface AdminUser {
   role: string;
   last: number;
   mfa: boolean;
+  platformAdmin?: boolean;
   status: "Active" | "Locked" | "Suspended";
 }
 
@@ -115,6 +117,7 @@ export interface Ticket {
   status: "Open" | "Pending" | "Solved";
   age: number;
   tag: string;
+  reply?: string;
 }
 
 export interface PrivacyRequest {
@@ -139,4 +142,5 @@ export interface AuditEntry {
   what: string;
   when: string;
   icon: string;
+  at?: number;
 }

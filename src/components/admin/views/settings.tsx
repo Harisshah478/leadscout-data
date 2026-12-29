@@ -11,10 +11,10 @@ import { PageHeader } from "@/components/ui/page";
 import { useAdmin, type Flags } from "@/stores/admin";
 
 const PROVIDERS: [string, string][] = [
-  ["Card (hosted checkout)", "Connected"],
-  ["JazzCash", "Connected"],
-  ["Easypaisa", "Connected"],
-  ["Bank transfer (manual reconcile)", "Active"],
+  ["Card (hosted checkout)", "Not connected"],
+  ["JazzCash", "Not connected"],
+  ["Easypaisa", "Not connected"],
+  ["Bank transfer (manual reconcile)", "Manual"],
 ];
 
 function FlagSwitch({
@@ -56,11 +56,38 @@ export function SettingsView() {
   const setFlag = useAdmin((s) => s.setFlag);
   const [maintenanceOpen, setMaintenanceOpen] = useState(false);
 
+  async function apply<K extends keyof Flags>(key: K, val: Flags[K], message = "Saved") {
+    const res = await setFlag(key, val);
+    if (!res.ok) {
+      toast(res.error ?? "Couldn't save setting", { bad: true });
+      return false;
+    }
+    toast(message);
+    return true;
+  }
+
+  async function saveNumberFlag(
+    key: "signupBonus" | "bounceDays",
+    raw: string,
+    original: number,
+    input: HTMLInputElement,
+  ) {
+    const parsed = Number(raw);
+    const next =
+      key === "signupBonus"
+        ? Math.max(0, Math.min(1000, Number.isFinite(parsed) ? Math.round(parsed) : original))
+        : Math.max(1, Math.min(90, Number.isFinite(parsed) ? Math.round(parsed) : original));
+    input.value = String(next);
+    if (next === original) return;
+    const ok = await apply(key, next);
+    if (!ok) input.value = String(original);
+  }
+
   return (
     <>
       <PageHeader
         title="Platform settings"
-        desc="Business rules and feature switches. Every change is logged."
+        desc="Business rules and feature switches. Every change is saved to the database and logged."
       />
 
       <div className="grid-2">
@@ -71,52 +98,46 @@ export function SettingsView() {
               <Field
                 label="Sign-up bonus credits"
                 htmlFor="sb"
-                hint="Currently promised on the website as 100. Change the site copy too."
+                hint="Used by the database trigger when a new account is created."
               >
                 <Input
+                  key={`signup-${flags.signupBonus}`}
                   id="sb"
                   type="number"
                   min={0}
                   max={1000}
-                  value={flags.signupBonus}
-                  onChange={(e) => {
-                    const v = Math.max(0, +e.target.value || 0);
-                    setFlag("signupBonus", v);
-                    toast("Sign-up bonus saved");
+                  defaultValue={flags.signupBonus}
+                  onBlur={(e) => {
+                    const input = e.currentTarget;
+                    void saveNumberFlag("signupBonus", input.value, flags.signupBonus, input);
                   }}
                 />
               </Field>
               <FlagSwitch
                 flag="exitOffer"
                 title="Exit-intent sample offer"
-                desc="Offer a free 25-contact sample when visitors try to leave."
+                desc="Reserved for the marketing site; not wired into a popup yet."
                 checked={flags.exitOffer}
-                onChange={(v) => {
-                  setFlag("exitOffer", v);
-                  toast("Saved");
-                }}
+                onChange={(v) => void apply("exitOffer", v)}
               />
               <FlagSwitch
                 flag="selfServeRefund"
                 title="Self-serve bounce refunds"
-                desc="Customers can return a bounced contact's credit themselves."
+                desc="Controls whether customers can report a bounced contact and get the credit back."
                 checked={flags.selfServeRefund}
-                onChange={(v) => {
-                  setFlag("selfServeRefund", v);
-                  toast("Saved");
-                }}
+                onChange={(v) => void apply("selfServeRefund", v)}
               />
               <Field label="Bounce refund window (days)" htmlFor="bd">
                 <Input
+                  key={`bounce-${flags.bounceDays}`}
                   id="bd"
                   type="number"
                   min={1}
                   max={90}
-                  value={flags.bounceDays}
-                  onChange={(e) => {
-                    const v = Math.max(1, +e.target.value || 30);
-                    setFlag("bounceDays", v);
-                    toast("Saved");
+                  defaultValue={flags.bounceDays}
+                  onBlur={(e) => {
+                    const input = e.currentTarget;
+                    void saveNumberFlag("bounceDays", input.value, flags.bounceDays, input);
                   }}
                 />
               </Field>
@@ -131,45 +152,35 @@ export function SettingsView() {
               <FlagSwitch
                 flag="whatsapp"
                 title="WhatsApp number flag"
-                desc="Show the WhatsApp badge on mobile numbers."
+                desc="Reserved for search filters; the current search UI does not read this flag yet."
                 checked={flags.whatsapp}
-                onChange={(v) => {
-                  setFlag("whatsapp", v);
-                  toast("Saved");
-                }}
+                onChange={(v) => void apply("whatsapp", v)}
               />
               <FlagSwitch
                 flag="api"
                 title="Public API"
-                desc="Allow Growth and Business keys to call the API."
+                desc="Reserved for future API keys; no public API is connected yet."
                 checked={flags.api}
-                onChange={(v) => {
-                  setFlag("api", v);
-                  toast("Saved");
-                }}
+                onChange={(v) => void apply("api", v)}
               />
               <FlagSwitch
                 flag="requireMfaStaff"
                 title="Require 2FA for staff"
-                desc="Staff can't open the console without two-factor."
+                desc="Admins without two-factor are sent to Security settings before using the console."
                 checked={flags.requireMfaStaff}
-                onChange={(v) => {
-                  setFlag("requireMfaStaff", v);
-                  toast("Saved");
-                }}
+                onChange={(v) => void apply("requireMfaStaff", v)}
               />
               <FlagSwitch
                 flag="maintenance"
                 title="Maintenance mode"
-                desc="Shows a banner and pauses unlocks and payments."
+                desc="Pauses customer unlocks and shows a maintenance banner in the console."
                 checked={flags.maintenance}
                 onChange={(v) => {
                   if (v) {
                     setMaintenanceOpen(true);
                     return;
                   }
-                  setFlag("maintenance", false);
-                  toast("Saved");
+                  void apply("maintenance", false);
                 }}
               />
             </div>
@@ -185,20 +196,14 @@ export function SettingsView() {
               <Icon name="card" />
               <b className="grow">{name}</b>
               <StatusBadge status={status} />
-              <button
-                className="btn btn--ghost btn--sm"
-                type="button"
-                onClick={() => toast("Provider keys live in server environment variables.")}
-              >
-                Configure
-              </button>
             </li>
           ))}
         </ul>
         <CardFt>
           <span className="hint">
-            Prototype: providers are not wired. Keys live in server environment variables, never in
-            this page.
+            No payment provider is connected in this build. Provider keys belong in server
+            environment variables, never on this page. Orders can be recorded and reconciled
+            manually in Payments.
           </span>
         </CardFt>
       </Card>
@@ -207,13 +212,12 @@ export function SettingsView() {
         open={maintenanceOpen}
         onOpenChange={setMaintenanceOpen}
         title="Turn on maintenance mode?"
-        desc="Customers can still log in and search, but unlocks and payments pause until you turn it off."
+        desc="Customers can still log in and search, but unlocks are paused until you turn it off."
         ok="Turn on"
         danger
-        onOk={() => {
-          setFlag("maintenance", true);
-          setMaintenanceOpen(false);
-          toast("Maintenance mode is on");
+        onOk={async () => {
+          const ok = await apply("maintenance", true, "Maintenance mode is on");
+          if (ok) setMaintenanceOpen(false);
         }}
       />
     </>

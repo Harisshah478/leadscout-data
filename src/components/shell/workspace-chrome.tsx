@@ -12,6 +12,7 @@ import { Icon } from "@/components/ui/icon";
 import { ago, n } from "@/lib/format";
 import { useClientNow } from "@/lib/now";
 import { getPlan } from "@/lib/plans";
+import { useLivePlans } from "@/lib/plans-live";
 import { useSession } from "@/stores/session";
 import { useTheme } from "@/stores/theme";
 import { rehydrateWorkspace, useWorkspace } from "@/stores/workspace";
@@ -23,6 +24,7 @@ export function WorkspaceChrome({ children }: { children: ReactNode }) {
   const toggleTheme = useTheme((s) => s.toggle);
   const user = useSession((s) => s.user);
   const hydrated = useSession((s) => s.hydrated);
+  const loadError = useSession((s) => s.loadError);
   const signOut = useSession((s) => s.signOut);
   const credits = useWorkspace((s) => s.credits);
   const lists = useWorkspace((s) => s.lists);
@@ -65,8 +67,8 @@ export function WorkspaceChrome({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!hydrated || checked.current) return;
     checked.current = true;
-    if (!user) router.replace("/login");
-  }, [hydrated, user, router]);
+    if (!user) router.replace(loadError === "locked" ? "/login?error=locked" : "/login");
+  }, [hydrated, user, router, loadError]);
 
   // The shell must render during SSR (the pages under it are dropped from the
   // prerender otherwise), so it falls back to neutral values until `ls2-user`
@@ -74,8 +76,10 @@ export function WorkspaceChrome({ children }: { children: ReactNode }) {
   const name = user?.name ?? "";
   const company = user?.company ?? "";
   const planId = user?.plan || "free";
-  const plan = getPlan(planId) ?? getPlan("free")!;
-  const denom = planId === "free" ? 100 : plan.credits;
+  const livePlans = useLivePlans();
+  const plan =
+    livePlans.find((p) => p.id === planId) ?? getPlan(planId) ?? getPlan("free")!;
+  const denom = plan.credits ?? (planId === "free" ? 100 : 0);
   const pct = denom ? Math.min(100, (credits / denom) * 100) : 0;
 
   const nav: NavEntry[] = [

@@ -7,29 +7,38 @@ import { useToast } from "@/components/overlays/toast";
 import { StatusBadge } from "@/components/ui/badge";
 import { Callout, Field, Textarea } from "@/components/ui/form";
 import { Kpi, Kpis } from "@/components/ui/card";
-import { Delta, PageHeader } from "@/components/ui/page";
+import { PageHeader } from "@/components/ui/page";
 import { DataTable, type Col } from "@/components/ui/table";
-import { data } from "@/lib/sample-data";
 import type { Ticket } from "@/lib/types";
 import { useAdmin } from "@/stores/admin";
 
 const MACROS = [
-  "Bounce refund",
-  "How to add a teammate",
-  "JazzCash reconciliation",
-  "Invoice with NTN",
+  {
+    label: "Bounce refund",
+    text: "Hi, thanks for flagging this. I've checked the bounced contacts against our refund policy and applied the eligible credits to your balance.",
+  },
+  {
+    label: "How to add a teammate",
+    text: "Hi, you can invite a teammate from Team in your workspace, then set their role and monthly credit cap.",
+  },
+  {
+    label: "Payment reconciliation",
+    text: "Hi, thanks for the payment reference. I'm checking the transaction and will confirm the credit once it is reconciled.",
+  },
+  {
+    label: "Invoice with NTN",
+    text: "Hi, please add your legal name, NTN and billing address under Billing → Tax details so invoices include them.",
+  },
 ];
-
-const REPLY =
-  "Hi, thanks for flagging this. I've returned the credits for the bounced emails to your balance and queued those contacts for re-verification.";
 
 export function SupportView() {
   const toast = useToast();
-  const record = useAdmin((s) => s.record);
-  useAdmin((s) => s.tick);
+  const tickets = useAdmin((s) => s.tickets);
+  const updateTicket = useAdmin((s) => s.updateTicket);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const selected = selectedId ? (data.tickets.find((t) => t.id === selectedId) ?? null) : null;
-  const [reply, setReply] = useState(REPLY);
+  const selected = selectedId ? (tickets.find((t) => t.id === selectedId) ?? null) : null;
+  const [reply, setReply] = useState("");
+  const [saving, setSaving] = useState<"Solved" | "Pending" | null>(null);
 
   const cols: Col<Ticket>[] = [
     { key: "id", label: "Ticket", render: (t) => <span className="mono">{t.id}</span> },
@@ -61,40 +70,65 @@ export function SupportView() {
     { key: "status", label: "Status", render: (t) => <StatusBadge status={t.status} /> },
   ];
 
+  async function saveReply(status: "Solved" | "Pending") {
+    if (!selected) return;
+    setSaving(status);
+    const res = await updateTicket(selected.id, status, reply.trim() || undefined);
+    setSaving(null);
+    if (!res.ok) {
+      toast(res.error ?? "Couldn't update the ticket", { bad: true });
+      return;
+    }
+    setSelectedId(null);
+    toast(
+      status === "Solved"
+        ? "Ticket marked solved. Reply saved internally."
+        : "Reply saved internally. Ticket kept pending.",
+    );
+  }
+
   return (
     <>
       <PageHeader
         title="Support inbox"
-        desc="Customer tickets. Target: first reply within 4 business hours."
+        desc="Customer tickets. Replies are saved on the ticket; automatic email delivery is not connected yet."
       />
       <Kpis>
         <Kpi
           label="Open"
-          value={data.tickets.filter((t) => t.status === "Open").length}
+          value={tickets.filter((t) => t.status === "Open").length}
           icon="inbox"
         />
         <Kpi
-          label="First reply (median)"
-          value="1h 52m"
-          foot={<Delta value={-8} goodUp={false} />}
+          label="Pending"
+          value={tickets.filter((t) => t.status === "Pending").length}
           icon="clock"
         />
-        <Kpi label="CSAT" value="94%" foot="last 30 days" icon="star" />
         <Kpi
-          label="Refund requests"
-          value={data.tickets.filter((t) => t.tag === "Refund").length}
-          foot="bounce-backs"
-          icon="refresh"
+          label="Urgent & high"
+          value={
+            tickets.filter(
+              (t) => t.status !== "Solved" && (t.pri === "Urgent" || t.pri === "High"),
+            ).length
+          }
+          foot="unresolved"
+          icon="flag"
+        />
+        <Kpi
+          label="Solved"
+          value={tickets.filter((t) => t.status === "Solved").length}
+          icon="check"
         />
       </Kpis>
 
       <section className="card">
         <DataTable
-          rows={data.tickets}
+          rows={tickets}
           cols={cols}
           onRow={(id) => {
+            const ticket = tickets.find((t) => t.id === id);
             setSelectedId(id);
-            setReply(REPLY);
+            setReply(ticket?.reply ?? "");
           }}
         />
       </section>
@@ -119,29 +153,18 @@ export function SupportView() {
               <button
                 className="btn btn--primary grow"
                 type="button"
-                onClick={() => {
-                  const tk = data.tickets.find((x) => x.id === selected.id);
-                  if (!tk) return;
-                  tk.status = "Solved";
-                  record("replied to and solved " + tk.id, "inbox");
-                  setSelectedId(null);
-                  toast("Reply sent. Ticket solved.");
-                }}
+                disabled={saving !== null}
+                onClick={() => void saveReply("Solved")}
               >
-                Send and solve
+                {saving === "Solved" ? "Saving…" : "Save reply & solve"}
               </button>
               <button
                 className="btn btn--secondary"
                 type="button"
-                onClick={() => {
-                  const tk = data.tickets.find((x) => x.id === selected.id);
-                  if (!tk) return;
-                  tk.status = "Pending";
-                  setSelectedId(null);
-                  toast("Reply sent");
-                }}
+                disabled={saving !== null}
+                onClick={() => void saveReply("Pending")}
               >
-                Send, keep pending
+                {saving === "Pending" ? "Saving…" : "Save, keep pending"}
               </button>
             </>
           )
@@ -154,37 +177,34 @@ export function SupportView() {
               <StatusBadge status={selected.status} />
               <span className="badge">{selected.tag}</span>
             </div>
-            <Callout style={{ marginBottom: 14 }}>
-              Hi, I unlocked contacts yesterday and some emails bounced. Can I get the credits back?
-              Thanks.
-            </Callout>
-            <Field label="Reply" htmlFor="rp">
-              <Textarea id="rp" value={reply} onChange={(e) => setReply(e.target.value)} />
+            {selected.reply && (
+              <Callout style={{ marginBottom: 14 }}>
+                <b>Last saved reply:</b> {selected.reply}
+              </Callout>
+            )}
+            <Field label="Reply / internal note" htmlFor="rp">
+              <Textarea
+                id="rp"
+                placeholder="Write a reply to save on this ticket…"
+                value={reply}
+                onChange={(e) => setReply(e.target.value)}
+              />
             </Field>
             <div className="row" style={{ marginTop: 10, gap: 6 }}>
               <Menu
                 align="start"
                 label="Insert macro"
                 items={MACROS.map((m) => ({
-                  text: m,
+                  text: m.label,
                   icon: "file" as const,
-                  run: () => toast(`Macro “${m}” inserted`),
+                  run: () => setReply((prev) => (prev ? prev + "\n\n" + m.text : m.text)),
                 }))}
               >
                 <button className="btn btn--secondary btn--sm" type="button">
                   Insert macro
                 </button>
               </Menu>
-              <button
-                className="btn btn--secondary btn--sm"
-                type="button"
-                onClick={() => {
-                  record(`refunded 6 credits to ${selected.org} for ${selected.id}`, "coins");
-                  toast(`6 credits returned to ${selected.org}`);
-                }}
-              >
-                Refund 6 credits
-              </button>
+              <span className="hint">Replies stay in LeadScout; email sending is not configured.</span>
             </div>
           </>
         )}

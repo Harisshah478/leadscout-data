@@ -123,6 +123,7 @@ export async function proxy(request: NextRequest) {
   }
 
   let userId: string | null = null;
+  let aal: string | null = null;
   let supabase: ReturnType<typeof createServerClient> | null = null;
 
   supabase = createServerClient(config.url, config.key, {
@@ -143,10 +144,13 @@ export async function proxy(request: NextRequest) {
   try {
     const { data, error } = await supabase.auth.getClaims();
     if (!error && data?.claims) {
-      userId = typeof data.claims.sub === "string" ? data.claims.sub : null;
+      const claims = data.claims as { sub?: unknown; aal?: unknown };
+      userId = typeof claims.sub === "string" ? claims.sub : null;
+      aal = typeof claims.aal === "string" ? claims.aal : null;
     }
   } catch {
     userId = null;
+    aal = null;
   }
 
   const authenticated = Boolean(userId);
@@ -156,7 +160,45 @@ export async function proxy(request: NextRequest) {
     return next();
   }
 
+  let profile: { role?: string; status?: string } | null = null;
+  if (supabase && (isProtected(pathname) || AUTH_PAGES.has(pathname))) {
+    try {
+      const { data } = await supabase
+        .from("profiles")
+        .select("role,status")
+        .eq("id", userId)
+        .maybeSingle();
+      profile = (data as { role?: string; status?: string } | null) ?? null;
+    } catch {
+      profile = null;
+    }
+  }
+  const locked = Boolean(profile?.status && profile.status !== "Active");
+
+  if (isProtected(pathname) && locked) {
+    if (supabase) {
+      try {
+        await supabase.auth.signOut({ scope: "local" });
+      } catch {
+        // The redirect below still blocks the protected route.
+      }
+    }
+    const url = loginUrl(request);
+    url.searchParams.set("error", "locked");
+    return redirect(url);
+  }
+
   if (AUTH_PAGES.has(pathname)) {
+    if (locked) {
+      if (pathname === "/login" && request.nextUrl.searchParams.get("error") === "locked") {
+        return next();
+      }
+      const url = request.nextUrl.clone();
+      url.pathname = "/login";
+      url.search = "";
+      url.searchParams.set("error", "locked");
+      return redirect(url);
+    }
     const url = request.nextUrl.clone();
     url.pathname = "/app";
     url.search = "";
@@ -164,21 +206,29 @@ export async function proxy(request: NextRequest) {
   }
 
   if ((pathname === "/admin" || pathname.startsWith("/admin/")) && supabase) {
-    let isAdmin = false;
-    try {
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("role")
-        .eq("id", userId)
-        .maybeSingle();
-      isAdmin = !error && (data as { role?: string } | null)?.role === "admin";
-    } catch {
-      isAdmin = false;
-    }
-    if (!isAdmin) {
+    if (profile?.role !== "admin") {
       const url = request.nextUrl.clone();
       url.pathname = "/app";
       url.search = "";
+      return redirect(url);
+    }
+    let requireMfa = false;
+    try {
+      const { data } = await supabase
+        .from("flags")
+        .select("on")
+        .eq("key", "requireMfaStaff")
+        .maybeSingle();
+      requireMfa = Boolean((data as { on?: boolean } | null)?.on);
+    } catch {
+      requireMfa = false;
+    }
+    if (requireMfa && aal !== "aal2") {
+      const url = request.nextUrl.clone();
+      url.pathname = "/app/settings";
+      url.search = "";
+      url.searchParams.set("tab", "security");
+      url.searchParams.set("mfa", "required");
       return redirect(url);
     }
   }

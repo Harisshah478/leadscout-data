@@ -1,114 +1,172 @@
 "use client";
 
 import { useState } from "react";
-import { Modal } from "@/components/overlays/modal";
+import { ConfirmDialog, Modal } from "@/components/overlays/modal";
+import { Menu } from "@/components/overlays/menu";
 import { useToast } from "@/components/overlays/toast";
 import { StatusBadge } from "@/components/ui/badge";
 import { Avatar } from "@/components/ui/avatar";
-import { Field, Input, Select } from "@/components/ui/form";
+import { Callout, Field, Input } from "@/components/ui/form";
 import { Icon } from "@/components/ui/icon";
 import { PageHeader } from "@/components/ui/page";
-import { ago } from "@/lib/format";
-import { useClientNow } from "@/lib/now";
+import type { AdminUser } from "@/lib/types";
 import { useAdmin } from "@/stores/admin";
+import { useSession } from "@/stores/session";
 
-const TEAM: [string, string, number][] = [
-  ["Haris Shah", "Super admin", 0],
-  ["Ayesha Malik", "Billing", 1],
-  ["Bilal Ahmed", "Support", 0],
-  ["Sana Qureshi", "Data ops", 2],
-];
-
-const PERMS: [string, number, number, number, number][] = [
-  ["View customers", 1, 1, 1, 1],
-  ["Adjust credits", 1, 1, 1, 0],
-  ["Refund payments", 1, 1, 0, 0],
-  ["Edit plans & coupons", 1, 1, 0, 0],
-  ["Suspend workspaces", 1, 0, 0, 0],
-  ["Complete privacy requests", 1, 0, 1, 1],
-  ["Manage data sources", 1, 0, 0, 1],
-  ["Platform settings", 1, 0, 0, 0],
+const CAPABILITIES = [
+  "View customers and users",
+  "Adjust workspace credits",
+  "Suspend or reactivate workspaces and lock users",
+  "Update orders and fulfilment requests",
+  "Publish plans and manage coupons",
+  "Complete privacy requests and manage flags",
+  "Grant or remove platform admin access",
 ];
 
 export function StaffView() {
   const toast = useToast();
-  const record = useAdmin((s) => s.record);
-  const now = useClientNow();
-  const [inviteOpen, setInviteOpen] = useState(false);
+  const users = useAdmin((s) => s.users);
+  const setStaff = useAdmin((s) => s.setStaff);
+  const selfId = useSession((s) => s.user?.id);
+  const [grantOpen, setGrantOpen] = useState(false);
   const [email, setEmail] = useState("");
-  const [role, setRole] = useState("Support");
   const [badEmail, setBadEmail] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [removeId, setRemoveId] = useState<string | null>(null);
+  const remove = removeId ? (users.find((u) => u.id === removeId) ?? null) : null;
+
+  const admins = users.filter((u) => u.platformAdmin);
+
+  async function grant() {
+    const clean = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(clean)) {
+      setBadEmail(true);
+      return;
+    }
+    setSaving(true);
+    const res = await setStaff(clean, true);
+    setSaving(false);
+    if (!res.ok) {
+      toast(res.error ?? "Couldn't grant admin access", { bad: true });
+      return;
+    }
+    setGrantOpen(false);
+    toast(`${clean} is now a platform admin`);
+  }
+
+  async function revoke(user: AdminUser) {
+    const res = await setStaff(user.email, false);
+    if (!res.ok) {
+      toast(res.error ?? "Couldn't remove admin access", { bad: true });
+      return;
+    }
+    setRemoveId(null);
+    toast(`${user.email} is no longer a platform admin`);
+  }
 
   return (
     <>
       <PageHeader
         title="Staff & roles"
-        desc="Who can do what in this console. Least privilege by default."
+        desc="Platform admins and the access granted to their registered accounts."
         actions={
           <button
             className="btn btn--primary"
             type="button"
             onClick={() => {
               setEmail("");
-              setRole("Support");
               setBadEmail(false);
-              setInviteOpen(true);
+              setGrantOpen(true);
             }}
           >
             <Icon name="plus" />
-            Invite staff
+            Grant admin access
           </button>
         }
       />
 
+      <Callout tone="info" icon="help">
+        Granular staff roles (Billing, Support, Data ops) are not implemented yet. Every platform
+        admin can use the full console, and every admin action re-checks that role on the server.
+      </Callout>
+
       <section className="card">
-        <ul className="list">
-          {TEAM.map(([name, staffRole, last]) => (
-            <li key={name}>
-              <Avatar name={name} />
-              <div className="grow">
-                <b>{name}</b>
-                <div className="muted" style={{ fontSize: 12.5 }}>
-                  Last active {ago(Math.floor((now - last) / 864e5))}
+        <div className="card__hd">
+          <h2>Platform admins</h2>
+        </div>
+        {admins.length ? (
+          <ul className="list">
+            {admins.map((u) => (
+              <li key={u.id}>
+                <Avatar name={u.name} />
+                <div className="grow">
+                  <b>
+                    {u.name}
+                    {u.id === selfId && <span className="muted"> (you)</span>}
+                  </b>
+                  <div className="muted" style={{ fontSize: 12.5 }}>
+                    {u.email}
+                    {u.orgId ? ` · ${u.org}` : ""}
+                  </div>
                 </div>
-              </div>
-              <span className="badge badge--brand">{staffRole}</span>
-              <StatusBadge status="Active" />
-            </li>
-          ))}
-        </ul>
+                <span className="badge badge--brand">Platform admin</span>
+                <StatusBadge status={u.status} />
+                {u.id === selfId ? (
+                  <span className="muted" style={{ fontSize: 12.5 }}>
+                    Current account
+                  </span>
+                ) : (
+                  <Menu
+                    label={`Actions for ${u.name}`}
+                    items={[
+                      {
+                        text: "Remove admin access",
+                        icon: "lock",
+                        danger: true,
+                        run: () => setRemoveId(u.id),
+                      },
+                    ]}
+                  >
+                    <button
+                      className="btn btn--ghost btn--icon btn--sm"
+                      type="button"
+                      aria-label={`Actions for ${u.name}`}
+                    >
+                      <Icon name="dots" />
+                    </button>
+                  </Menu>
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="muted" style={{ padding: "14px 18px" }}>
+            No platform admins found.
+          </p>
+        )}
       </section>
 
       <section className="card">
         <div className="card__hd">
-          <h2>Permissions</h2>
+          <h2>Platform admin capabilities</h2>
         </div>
         <div className="table-wrap">
           <table className="table table--compact">
             <thead>
               <tr>
                 <th>Permission</th>
-                <th>Super admin</th>
-                <th>Billing</th>
-                <th>Support</th>
-                <th>Data ops</th>
+                <th>Platform admin</th>
               </tr>
             </thead>
             <tbody>
-              {PERMS.map(([label, ...vals]) => (
+              {CAPABILITIES.map((label) => (
                 <tr key={label}>
                   <td>{label}</td>
-                  {vals.map((v, i) => (
-                    <td key={i}>
-                      {v ? (
-                        <span style={{ color: "var(--ok)" }}>
-                          <Icon name="check" size="sm" />
-                        </span>
-                      ) : (
-                        <span className="muted">–</span>
-                      )}
-                    </td>
-                  ))}
+                  <td>
+                    <span style={{ color: "var(--ok)" }}>
+                      <Icon name="check" size="sm" />
+                    </span>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -117,23 +175,18 @@ export function StaffView() {
       </section>
 
       <Modal
-        open={inviteOpen}
-        onOpenChange={setInviteOpen}
-        title="Invite staff member"
-        ok="Send invite"
-        onOk={() => {
-          const clean = email.trim();
-          if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(clean)) {
-            setBadEmail(true);
-            return;
-          }
-          record(`invited ${clean} as ${role}`, "users");
-          setInviteOpen(false);
-          toast("Invite sent");
-        }}
+        open={grantOpen}
+        onOpenChange={setGrantOpen}
+        title="Grant admin access"
+        ok={saving ? "Granting…" : "Grant access"}
+        onOk={grant}
       >
         <div className="stack">
-          <Field label="Work email" htmlFor="se">
+          <Field
+            label="Registered account email"
+            htmlFor="se"
+            hint="The person must already have a LeadScout account. Email invitations are not connected yet."
+          >
             <Input
               id="se"
               type="email"
@@ -145,17 +198,20 @@ export function StaffView() {
               }}
             />
           </Field>
-          <Field label="Role" htmlFor="sr">
-            <Select id="sr" value={role} onChange={(e) => setRole(e.target.value)}>
-              <option>Support</option>
-              <option>Billing</option>
-              <option>Data ops</option>
-              <option>Super admin</option>
-            </Select>
-          </Field>
-          <p className="hint">Staff must turn on two-factor before their first sign-in.</p>
         </div>
       </Modal>
+
+      <ConfirmDialog
+        open={remove !== null}
+        onOpenChange={(v) => !v && setRemoveId(null)}
+        title={remove ? `Remove admin access for ${remove.name}?` : "Remove admin access"}
+        desc="Their account stays active, but they will lose access to the admin console and admin RPCs."
+        ok="Remove access"
+        danger
+        onOk={async () => {
+          if (remove) await revoke(remove);
+        }}
+      />
     </>
   );
 }

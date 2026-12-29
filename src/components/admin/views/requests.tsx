@@ -6,18 +6,41 @@ import { Progress, Select } from "@/components/ui/form";
 import { PageHeader } from "@/components/ui/page";
 import { DataTable, type Col } from "@/components/ui/table";
 import { n } from "@/lib/format";
-import { data } from "@/lib/sample-data";
 import type { FulfilmentRequest } from "@/lib/types";
 import { useAdmin } from "@/stores/admin";
 
-const FLOW = ["Queued", "Sourcing", "Verifying", "QA review", "Delivered"];
-const STEPS = [0, 40, 75, 95, 100];
+const FLOW = ["New", "Queued", "Sourcing", "Verifying", "QA review", "Delivered"];
+const STEPS = [0, 10, 40, 75, 95, 100];
 const OWNERS = ["Unassigned", "Data team A", "Data team B"];
 
 export function RequestsView() {
   const toast = useToast();
-  const record = useAdmin((s) => s.record);
-  useAdmin((s) => s.tick);
+  const requests = useAdmin((s) => s.requests);
+  const updateRequest = useAdmin((s) => s.updateRequest);
+
+  async function assign(r: FulfilmentRequest, owner: string) {
+    const res = await updateRequest(r.id, { owner });
+    if (!res.ok) {
+      toast(res.error ?? "Couldn't assign request", { bad: true });
+      return;
+    }
+    toast("Assigned to " + owner);
+  }
+
+  async function advance(r: FulfilmentRequest) {
+    const i = Math.max(0, FLOW.indexOf(r.status));
+    const nextIndex = Math.min(FLOW.length - 1, i + 1);
+    const next = FLOW[nextIndex];
+    const res = await updateRequest(r.id, {
+      status: next,
+      progress: STEPS[nextIndex],
+    });
+    if (!res.ok) {
+      toast(res.error ?? "Couldn't advance request", { bad: true });
+      return;
+    }
+    toast(`${r.id} moved to ${next}`);
+  }
 
   const cols: Col<FulfilmentRequest>[] = [
     {
@@ -48,8 +71,10 @@ export function RequestsView() {
       label: "Due",
       cls: "hide-sm",
       render: (r) =>
-        r.due < 0 ? (
+        r.status === "Delivered" ? (
           <span className="muted">done</span>
+        ) : r.due < 0 ? (
+          <span className="badge badge--bad">Overdue {-r.due}d</span>
         ) : r.due === 0 ? (
           <span className="badge badge--bad">Today</span>
         ) : (
@@ -65,12 +90,8 @@ export function RequestsView() {
           className="input--sm"
           style={{ width: "auto" }}
           aria-label={`Owner for ${r.id}`}
-          value={r.owner}
-          onChange={(e) => {
-            r.owner = e.target.value;
-            record(`assigned ${r.id} to ${r.owner}`, "user");
-            toast("Assigned to " + r.owner);
-          }}
+          value={OWNERS.includes(r.owner) ? r.owner : "Unassigned"}
+          onChange={(e) => void assign(r, e.target.value)}
         >
           {OWNERS.map((o) => (
             <option key={o}>{o}</option>
@@ -98,17 +119,7 @@ export function RequestsView() {
           <button
             className="btn btn--secondary btn--sm"
             type="button"
-            onClick={() => {
-              const i = FLOW.indexOf(r.status);
-              const next = Math.min(FLOW.length - 1, i + 1);
-              r.status = FLOW[next];
-              r.progress = STEPS[next];
-              if (r.status === "Delivered") r.due = -1;
-              record(`moved ${r.id} to ${r.status}`, "inbox");
-              toast(
-                r.id + " → " + r.status + (r.status === "Delivered" ? ". Customer notified." : ""),
-              );
-            }}
+            onClick={() => void advance(r)}
           >
             Advance
           </button>
@@ -120,10 +131,10 @@ export function RequestsView() {
     <>
       <PageHeader
         title="Done-for-you queue"
-        desc="Custom list orders from customers. Promise: delivered in 1–2 business days."
+        desc="Custom list orders from customers. Promise: delivered in 1–2 business days. Status changes are saved to the request."
       />
       <section className="card">
-        <DataTable rows={data.requests} cols={cols} />
+        <DataTable rows={requests} cols={cols} />
       </section>
     </>
   );

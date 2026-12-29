@@ -14,9 +14,13 @@ create table if not exists public.profiles (
   email text,
   role text not null default 'member' check (role in ('owner', 'admin', 'member')),
   org_id text,
+  status text not null default 'Active' check (status in ('Active', 'Locked', 'Suspended')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table public.profiles
+  add column if not exists status text not null default 'Active';
 
 create or replace function public.is_admin()
 returns boolean
@@ -202,6 +206,17 @@ create table if not exists public.data_sources (
   updated_at timestamptz not null default now()
 );
 
+create table if not exists public.suppressions (
+  id bigint generated always as identity primary key,
+  email text,
+  phone text,
+  name text,
+  reason text,
+  request_id text,
+  created_at timestamptz not null default now()
+);
+create index if not exists suppressions_email_idx on public.suppressions (lower(email));
+
 create table if not exists public.audit_log (
   id bigint generated always as identity primary key,
   who text,
@@ -369,6 +384,7 @@ begin
   end loop;
   alter table public.audit_log enable row level security;
   alter table public.list_items enable row level security;
+  alter table public.suppressions enable row level security;
 end $$;
 
 drop policy if exists "profiles_read_own_or_admin" on public.profiles;
@@ -456,6 +472,9 @@ create policy "admin_only_coupons" on public.coupons
 drop policy if exists "admin_only_users" on public.admin_users;
 create policy "admin_only_users" on public.admin_users
   for all to authenticated using (public.is_admin()) with check (public.is_admin());
+drop policy if exists "suppressions_admin_read" on public.suppressions;
+create policy "suppressions_admin_read" on public.suppressions
+  for select to authenticated using (public.is_admin());
 
 -- A signed-in user may edit their own profile, but only staff can change roles
 -- or workspace membership. `auth.uid() is null` covers migrations/service work.
@@ -466,10 +485,12 @@ security definer
 set search_path = public
 as $$
 begin
-  if (new.role is distinct from old.role or new.org_id is distinct from old.org_id)
+  if (new.role is distinct from old.role
+      or new.org_id is distinct from old.org_id
+      or new.status is distinct from old.status)
      and auth.uid() is not null
      and not public.is_admin() then
-    raise exception 'Only workspace admins can change roles or workspace membership'
+    raise exception 'Only platform admins can change roles, status or workspace membership'
       using errcode = '42501';
   end if;
   return new;
@@ -492,7 +513,14 @@ declare
   v_name text;
   v_company text;
   v_org_id text;
+  v_bonus integer;
 begin
+  select coalesce((extra ->> 'value')::integer, 100)
+    into v_bonus
+    from public.flags
+   where key = 'signupBonus';
+  v_bonus := greatest(0, coalesce(v_bonus, 100));
+
   v_name := coalesce(
     nullif(trim(new.raw_user_meta_data ->> 'name'), ''),
     nullif(trim(new.raw_user_meta_data ->> 'full_name'), ''),
@@ -508,7 +536,7 @@ begin
     id, owner_id, name, owner, plan, seats, mrr, credits, used30,
     country, cc, signup, status, health, pay
   ) values (
-    v_org_id, new.id, v_company, v_name, 'free', 1, 0, 100, 0,
+    v_org_id, new.id, v_company, v_name, 'free', 1, 0, v_bonus, 0,
     nullif(trim(new.raw_user_meta_data ->> 'country'), ''),
     nullif(trim(new.raw_user_meta_data ->> 'cc'), ''),
     (extract(epoch from now()) * 1000)::bigint, 'Active', 100, 'Card'
@@ -547,6 +575,10 @@ declare
 begin
   if v_uid is null then
     raise exception 'Sign in required' using errcode = '28000';
+  end if;
+
+  if exists (select 1 from public.flags where key = 'maintenance' and "on") then
+    raise exception 'Maintenance mode is on. Unlocks are paused.' using errcode = 'P0001', detail = 'maintenance';
   end if;
 
   select * into v_org
@@ -591,7 +623,9 @@ begin
    where p.id = any(v_ids);
 
   update public.orgs
-     set credits = credits - cardinality(v_ids), updated_at = now()
+     set credits = credits - cardinality(v_ids),
+         used30 = coalesce(used30, 0) + cardinality(v_ids),
+         updated_at = now()
    where id = v_org.id
   returning credits into v_credits;
 
@@ -741,10 +775,21 @@ declare
   v_unlock public.unlocks%rowtype;
   v_org_id text;
   v_credits integer;
+  v_window integer;
 begin
   if v_uid is null then
     raise exception 'Sign in required' using errcode = '28000';
   end if;
+
+  if exists (select 1 from public.flags where key = 'selfServeRefund' and not "on") then
+    raise exception 'Self-serve bounce refunds are disabled.' using errcode = 'P0001';
+  end if;
+
+  select greatest(1, coalesce((extra ->> 'value')::integer, 30))
+    into v_window
+    from public.flags
+   where key = 'bounceDays';
+  v_window := coalesce(v_window, 30);
 
   select * into v_unlock
     from public.unlocks
@@ -768,6 +813,11 @@ begin
     return jsonb_build_object('already', true, 'credits', coalesce(v_credits, 0));
   end if;
 
+  if v_unlock.at is not null
+     and (extract(epoch from now()) * 1000 - v_unlock.at) > v_window::bigint * 86400000 then
+    raise exception 'The bounce refund window has passed.' using errcode = 'P0001';
+  end if;
+
   update public.unlocks
      set extra = coalesce(extra, '{}'::jsonb)
                  || jsonb_build_object('bounced', true, 'bounced_at', (extract(epoch from now()) * 1000)::bigint),
@@ -786,3 +836,769 @@ $$;
 
 revoke all on function public.report_bounce(text) from public;
 grant execute on function public.report_bounce(text) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Admin console RPCs. Every function re-checks platform admin on the server.
+-- ---------------------------------------------------------------------------
+
+create or replace function public.admin_require()
+returns void
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+begin
+  if auth.uid() is null or not public.is_admin() then
+    raise exception 'Admin access required' using errcode = '42501';
+  end if;
+  if exists (
+    select 1 from public.flags
+     where key = 'requireMfaStaff' and "on" = true
+  ) and coalesce(auth.jwt() ->> 'aal', 'aal1') <> 'aal2' then
+    raise exception 'Two-factor authentication required' using errcode = '42501';
+  end if;
+end;
+$$;
+
+revoke all on function public.admin_require() from public;
+
+create or replace function public.admin_write_audit(p_what text, p_icon text default 'edit')
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_who text;
+begin
+  select coalesce(nullif(btrim(name), ''), nullif(btrim(email), ''), 'Staff')
+    into v_who
+    from public.profiles
+   where id = auth.uid();
+  insert into public.audit_log (who, what, when_at, icon, owner_id)
+  values (
+    coalesce(v_who, 'Staff'),
+    coalesce(nullif(btrim(p_what), ''), 'admin action'),
+    to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'),
+    coalesce(nullif(btrim(p_icon), ''), 'edit'),
+    null
+  );
+end;
+$$;
+
+revoke all on function public.admin_write_audit(text, text) from public;
+
+create or replace function public.admin_log(p_what text, p_icon text default 'edit')
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  perform public.admin_require();
+  perform public.admin_write_audit(p_what, p_icon);
+  return jsonb_build_object('ok', true);
+end;
+$$;
+
+revoke all on function public.admin_log(text, text) from public;
+grant execute on function public.admin_log(text, text) to authenticated;
+
+create or replace function public.admin_adjust_credits(
+  p_org_id text,
+  p_delta integer,
+  p_reason text,
+  p_note text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_org public.orgs%rowtype;
+  v_reason text;
+  v_note text;
+  v_credits integer;
+begin
+  perform public.admin_require();
+  if coalesce(p_delta, 0) = 0 then
+    raise exception 'Credit adjustment cannot be zero' using errcode = 'P0001';
+  end if;
+  v_reason := coalesce(nullif(btrim(p_reason), ''), 'Adjustment');
+  v_note := btrim(coalesce(p_note, ''));
+  if v_note = '' then
+    raise exception 'A note is required for credit adjustments' using errcode = 'P0001';
+  end if;
+
+  select * into v_org from public.orgs where id = p_org_id for update;
+  if not found then
+    raise exception 'Workspace not found' using errcode = 'P0001';
+  end if;
+  if coalesce(v_org.credits, 0) + p_delta < 0 then
+    raise exception 'That would make the balance negative' using errcode = 'P0001';
+  end if;
+
+  update public.orgs
+     set credits = coalesce(credits, 0) + p_delta, updated_at = now()
+   where id = v_org.id
+  returning credits into v_credits;
+
+  perform public.admin_write_audit(
+    format(
+      '%s %s credits %s %s (%s: %s)',
+      case when p_delta > 0 then 'added' else 'removed' end,
+      abs(p_delta),
+      case when p_delta > 0 then 'to' else 'from' end,
+      coalesce(v_org.name, v_org.id),
+      v_reason,
+      v_note
+    ),
+    'coins'
+  );
+
+  return jsonb_build_object('org_id', v_org.id, 'credits', v_credits, 'name', v_org.name);
+end;
+$$;
+
+revoke all on function public.admin_adjust_credits(text, integer, text, text) from public;
+grant execute on function public.admin_adjust_credits(text, integer, text, text) to authenticated;
+
+create or replace function public.admin_set_org_status(
+  p_org_id text,
+  p_status text,
+  p_reason text default ''
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_org public.orgs%rowtype;
+  v_reason text := btrim(coalesce(p_reason, ''));
+begin
+  perform public.admin_require();
+  if p_status not in ('Active', 'Past due', 'Suspended') then
+    raise exception 'Unknown workspace status' using errcode = 'P0001';
+  end if;
+  if p_status = 'Suspended' and v_reason = '' then
+    raise exception 'A reason is required to suspend a workspace' using errcode = 'P0001';
+  end if;
+
+  select * into v_org from public.orgs where id = p_org_id for update;
+  if not found then
+    raise exception 'Workspace not found' using errcode = 'P0001';
+  end if;
+  update public.orgs
+     set status = p_status, updated_at = now()
+   where id = v_org.id;
+
+  if p_status = 'Suspended' then
+    perform public.admin_write_audit(
+      format('suspended workspace %s (%s)', coalesce(v_org.name, v_org.id), v_reason),
+      'lock'
+    );
+  elsif p_status = 'Active' then
+    perform public.admin_write_audit(
+      format('reactivated workspace %s', coalesce(v_org.name, v_org.id)),
+      'refresh'
+    );
+  else
+    perform public.admin_write_audit(
+      format('marked workspace %s as %s', coalesce(v_org.name, v_org.id), p_status),
+      'edit'
+    );
+  end if;
+
+  return jsonb_build_object('org_id', v_org.id, 'status', p_status);
+end;
+$$;
+
+revoke all on function public.admin_set_org_status(text, text, text) from public;
+grant execute on function public.admin_set_org_status(text, text, text) to authenticated;
+
+create or replace function public.admin_set_user_status(
+  p_user_id uuid,
+  p_status text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_name text;
+  v_email text;
+begin
+  perform public.admin_require();
+  if p_status not in ('Active', 'Locked', 'Suspended') then
+    raise exception 'Unknown account status' using errcode = 'P0001';
+  end if;
+  if p_user_id = auth.uid() and p_status <> 'Active' then
+    raise exception 'You cannot lock your own account' using errcode = 'P0001';
+  end if;
+
+  select coalesce(nullif(btrim(name), ''), email, p_user_id::text), email
+    into v_name, v_email
+    from public.profiles
+   where id = p_user_id
+   for update;
+  if not found then
+    raise exception 'User not found' using errcode = 'P0001';
+  end if;
+
+  update public.profiles
+     set status = p_status, updated_at = now()
+   where id = p_user_id;
+
+  perform public.admin_write_audit(
+    case
+      when p_status = 'Active' then format('unlocked account %s', coalesce(v_email, v_name))
+      else format('locked account %s', coalesce(v_email, v_name))
+    end,
+    case when p_status = 'Active' then 'refresh' else 'lock' end
+  );
+
+  return jsonb_build_object('id', p_user_id, 'status', p_status);
+end;
+$$;
+
+revoke all on function public.admin_set_user_status(uuid, text) from public;
+grant execute on function public.admin_set_user_status(uuid, text) to authenticated;
+
+create or replace function public.admin_set_staff(
+  p_email text,
+  p_is_admin boolean
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_profile public.profiles%rowtype;
+  v_email text := lower(btrim(coalesce(p_email, '')));
+begin
+  perform public.admin_require();
+  if v_email = '' then
+    raise exception 'Enter an email address' using errcode = 'P0001';
+  end if;
+
+  select * into v_profile
+    from public.profiles
+   where lower(email) = v_email
+   order by created_at
+   limit 1
+   for update;
+  if not found then
+    raise exception 'No registered account uses that email' using errcode = 'P0001';
+  end if;
+  if v_profile.id = auth.uid() and not p_is_admin then
+    raise exception 'You cannot remove your own admin access' using errcode = 'P0001';
+  end if;
+
+  update public.profiles
+     set role = case when p_is_admin then 'admin' else 'member' end,
+         updated_at = now()
+   where id = v_profile.id;
+
+  perform public.admin_write_audit(
+    case
+      when p_is_admin then format('granted admin access to %s', v_profile.email)
+      else format('removed admin access from %s', v_profile.email)
+    end,
+    'users'
+  );
+
+  return jsonb_build_object(
+    'id', v_profile.id,
+    'name', v_profile.name,
+    'email', v_profile.email,
+    'role', case when p_is_admin then 'admin' else 'member' end
+  );
+end;
+$$;
+
+revoke all on function public.admin_set_staff(text, boolean) from public;
+grant execute on function public.admin_set_staff(text, boolean) to authenticated;
+
+create or replace function public.admin_update_order(
+  p_id text,
+  p_status text,
+  p_note text default ''
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_order public.orders%rowtype;
+  v_note text := btrim(coalesce(p_note, ''));
+begin
+  perform public.admin_require();
+  if p_status not in ('Paid', 'Failed', 'Refunded', 'Pending') then
+    raise exception 'Unknown order status' using errcode = 'P0001';
+  end if;
+
+  select * into v_order from public.orders where id = p_id for update;
+  if not found then
+    raise exception 'Order not found' using errcode = 'P0001';
+  end if;
+  update public.orders
+     set status = p_status, updated_at = now()
+   where id = v_order.id;
+
+  if p_status = 'Paid' then
+    perform public.admin_write_audit(
+      format('reconciled %s (Rs %s)', v_order.id, coalesce(v_order.amount, 0)),
+      'check'
+    );
+  elsif p_status = 'Refunded' then
+    perform public.admin_write_audit(
+      format('refunded %s Rs %s%s', v_order.id, coalesce(v_order.amount, 0),
+        case when v_note <> '' then ' (' || v_note || ')' else '' end),
+      'refresh'
+    );
+  else
+    perform public.admin_write_audit(
+      format('marked %s as %s%s', v_order.id, p_status,
+        case when v_note <> '' then ' (' || v_note || ')' else '' end),
+      'card'
+    );
+  end if;
+
+  return jsonb_build_object('id', v_order.id, 'status', p_status);
+end;
+$$;
+
+revoke all on function public.admin_update_order(text, text, text) from public;
+grant execute on function public.admin_update_order(text, text, text) to authenticated;
+
+create or replace function public.admin_update_fulfilment_request(
+  p_id text,
+  p_status text default null,
+  p_owner text default null,
+  p_progress integer default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_req public.fulfilment_requests%rowtype;
+  v_owner text := nullif(btrim(coalesce(p_owner, '')), '');
+  v_next_progress integer;
+begin
+  perform public.admin_require();
+  if p_status is not null
+     and p_status not in ('New', 'Queued', 'Sourcing', 'Verifying', 'QA review', 'Delivered') then
+    raise exception 'Unknown fulfilment status' using errcode = 'P0001';
+  end if;
+
+  select * into v_req from public.fulfilment_requests where id = p_id for update;
+  if not found then
+    raise exception 'Fulfilment request not found' using errcode = 'P0001';
+  end if;
+
+  v_next_progress := coalesce(p_progress, v_req.progress, 0);
+  if p_status = 'Delivered' then
+    v_next_progress := 100;
+  end if;
+
+  update public.fulfilment_requests
+     set status = coalesce(p_status, status),
+         owner = coalesce(v_owner, owner),
+         progress = greatest(0, least(100, v_next_progress)),
+         updated_at = now()
+   where id = v_req.id
+  returning * into v_req;
+
+  if p_status is not null then
+    perform public.admin_write_audit(
+      format('moved %s to %s', v_req.id, v_req.status),
+      'inbox'
+    );
+  elsif v_owner is not null then
+    perform public.admin_write_audit(
+      format('assigned %s to %s', v_req.id, v_req.owner),
+      'user'
+    );
+  else
+    perform public.admin_write_audit(
+      format('updated fulfilment request %s', v_req.id),
+      'edit'
+    );
+  end if;
+
+  return to_jsonb(v_req);
+end;
+$$;
+
+revoke all on function public.admin_update_fulfilment_request(text, text, text, integer) from public;
+grant execute on function public.admin_update_fulfilment_request(text, text, text, integer) to authenticated;
+
+create or replace function public.admin_update_ticket(
+  p_id text,
+  p_status text,
+  p_note text default null
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_ticket public.tickets%rowtype;
+  v_note text := nullif(btrim(coalesce(p_note, '')), '');
+begin
+  perform public.admin_require();
+  if p_status not in ('Open', 'Pending', 'Solved') then
+    raise exception 'Unknown ticket status' using errcode = 'P0001';
+  end if;
+
+  select * into v_ticket from public.tickets where id = p_id for update;
+  if not found then
+    raise exception 'Ticket not found' using errcode = 'P0001';
+  end if;
+
+  update public.tickets
+     set status = p_status,
+         extra = case
+           when v_note is null then coalesce(extra, '{}'::jsonb)
+           else coalesce(extra, '{}'::jsonb) || jsonb_build_object(
+             'reply', v_note,
+             'replied_at', to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
+           )
+         end,
+         updated_at = now()
+   where id = v_ticket.id
+  returning * into v_ticket;
+
+  perform public.admin_write_audit(
+    case
+      when p_status = 'Solved' then format('closed ticket %s', v_ticket.id)
+      when p_status = 'Pending' then format('replied to ticket %s (pending)', v_ticket.id)
+      else format('reopened ticket %s', v_ticket.id)
+    end,
+    'inbox'
+  );
+
+  return to_jsonb(v_ticket);
+end;
+$$;
+
+revoke all on function public.admin_update_ticket(text, text, text) from public;
+grant execute on function public.admin_update_ticket(text, text, text) to authenticated;
+
+create or replace function public.admin_complete_privacy_request(p_id text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_req public.privacy_requests%rowtype;
+  v_email text;
+  v_affected integer := 0;
+begin
+  perform public.admin_require();
+  select * into v_req from public.privacy_requests where id = p_id for update;
+  if not found then
+    raise exception 'Privacy request not found' using errcode = 'P0001';
+  end if;
+  if v_req.status = 'Done' then
+    return jsonb_build_object('id', v_req.id, 'status', 'Done', 'already', true, 'affected', 0);
+  end if;
+
+  v_email := lower(btrim(coalesce(
+    nullif(v_req.email, ''),
+    case when position('@' in coalesce(v_req.who, '')) > 0 then v_req.who else '' end,
+    ''
+  )));
+
+  if v_email <> '' and v_req.type in ('Opt-out', 'Deletion') then
+    insert into public.suppressions (email, name, reason, request_id)
+    values (v_email, v_req.who, v_req.type, v_req.id);
+
+    if v_req.type = 'Deletion' then
+      delete from public.list_items
+       where person_id in (select id from public.people where lower(email) = v_email);
+      delete from public.unlocks
+       where person_id in (select id from public.people where lower(email) = v_email);
+      with removed as (
+        delete from public.people where lower(email) = v_email returning id
+      )
+      select count(*)::int into v_affected from removed;
+    else
+      with changed as (
+        update public.people
+           set email = null,
+               phone = null,
+               has_phone = false,
+               has_whatsapp = false,
+               updated_at = now()
+         where lower(email) = v_email
+         returning id
+      )
+      select count(*)::int into v_affected from changed;
+    end if;
+  end if;
+
+  update public.privacy_requests
+     set status = 'Done', updated_at = now()
+   where id = v_req.id
+  returning * into v_req;
+
+  perform public.admin_write_audit(
+    format('completed %s %s (%s affected)', lower(v_req.type), v_req.id, v_affected),
+    'shield'
+  );
+
+  return jsonb_build_object(
+    'id', v_req.id,
+    'status', 'Done',
+    'already', false,
+    'affected', v_affected,
+    'type', v_req.type
+  );
+end;
+$$;
+
+revoke all on function public.admin_complete_privacy_request(text) from public;
+grant execute on function public.admin_complete_privacy_request(text) to authenticated;
+
+create or replace function public.admin_publish_plans(p_plans jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  r record;
+  v_count integer := 0;
+begin
+  perform public.admin_require();
+  if p_plans is null or jsonb_typeof(p_plans) <> 'array' then
+    raise exception 'Expected an array of plans' using errcode = 'P0001';
+  end if;
+
+  for r in
+    select * from jsonb_to_recordset(p_plans) as x(
+      id text, name text, monthly integer, credits integer, seats integer, live boolean
+    )
+  loop
+    if coalesce(btrim(r.id), '') = '' then
+      continue;
+    end if;
+    insert into public.plans (id, name, price_pkr, price_usd, credits, is_live, extra)
+    values (
+      r.id,
+      coalesce(nullif(btrim(r.name), ''), r.id),
+      greatest(0, coalesce(r.monthly, 0)),
+      greatest(0, round(coalesce(r.monthly, 0)::numeric / 280.0)::integer),
+      greatest(0, coalesce(r.credits, 0)),
+      coalesce(r.live, true),
+      jsonb_build_object('seats', greatest(1, coalesce(r.seats, 1)))
+    )
+    on conflict (id) do update set
+      name = excluded.name,
+      price_pkr = excluded.price_pkr,
+      price_usd = excluded.price_usd,
+      credits = excluded.credits,
+      is_live = excluded.is_live,
+      extra = coalesce(public.plans.extra, '{}'::jsonb) || excluded.extra,
+      updated_at = now();
+    v_count := v_count + 1;
+  end loop;
+
+  perform public.admin_write_audit('published pricing changes', 'tag');
+  return jsonb_build_object('updated', v_count);
+end;
+$$;
+
+revoke all on function public.admin_publish_plans(jsonb) from public;
+grant execute on function public.admin_publish_plans(jsonb) to authenticated;
+
+create or replace function public.admin_set_flag(
+  p_key text,
+  p_on boolean,
+  p_extra jsonb default '{}'::jsonb
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_key text := btrim(coalesce(p_key, ''));
+  v_extra jsonb := coalesce(p_extra, '{}'::jsonb);
+  v_value text;
+begin
+  perform public.admin_require();
+  if v_key not in (
+    'signupBonus', 'bounceDays', 'exitOffer', 'whatsapp',
+    'api', 'maintenance', 'selfServeRefund', 'requireMfaStaff'
+  ) then
+    raise exception 'Unknown flag' using errcode = 'P0001';
+  end if;
+
+  insert into public.flags (key, "on", extra)
+  values (v_key, coalesce(p_on, false), v_extra)
+  on conflict (key) do update set
+    "on" = excluded."on",
+    extra = coalesce(public.flags.extra, '{}'::jsonb) || excluded.extra,
+    updated_at = now();
+
+  v_value := v_extra ->> 'value';
+  perform public.admin_write_audit(
+    case
+      when v_value is not null then format('set %s to %s', v_key, v_value)
+      when coalesce(p_on, false) then format('enabled %s', v_key)
+      else format('disabled %s', v_key)
+    end,
+    case when v_value is not null then 'gift' else 'toggle' end
+  );
+
+  return jsonb_build_object('key', v_key, 'on', coalesce(p_on, false), 'extra', v_extra);
+end;
+$$;
+
+revoke all on function public.admin_set_flag(text, boolean, jsonb) from public;
+grant execute on function public.admin_set_flag(text, boolean, jsonb) to authenticated;
+
+create or replace function public.admin_data_stats()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+  v_people integer;
+  v_verified integer;
+  v_companies integer;
+  v_unlocks integer;
+  v_bounced integer;
+  v_suppressions integer;
+  v_coverage jsonb;
+begin
+  perform public.admin_require();
+
+  select count(*)::int into v_people from public.people;
+  select count(*)::int into v_verified from public.people where coalesce(verified_days, 9999) <= 90;
+  select count(*)::int into v_companies from public.companies;
+  select count(*)::int,
+         count(*) filter (where coalesce((extra ->> 'bounced')::boolean, false))::int
+    into v_unlocks, v_bounced
+    from public.unlocks;
+  select count(*)::int into v_suppressions from public.suppressions;
+
+  select coalesce(jsonb_agg(jsonb_build_object('country', country, 'count', c) order by c desc), '[]'::jsonb)
+    into v_coverage
+    from (
+      select country, count(*)::int as c
+        from public.companies
+       where coalesce(btrim(country), '') <> ''
+       group by country
+       order by c desc
+       limit 8
+    ) s;
+
+  return jsonb_build_object(
+    'people', v_people,
+    'verified90', v_verified,
+    'companies', v_companies,
+    'unlocks', v_unlocks,
+    'bounced', v_bounced,
+    'suppressions', v_suppressions,
+    'coverage', v_coverage
+  );
+end;
+$$;
+
+revoke all on function public.admin_data_stats() from public;
+grant execute on function public.admin_data_stats() to authenticated;
+
+-- Public coupon check used by billing before payments are connected.
+create or replace function public.validate_coupon(p_code text)
+returns table(code text, off integer)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select c.code, c.off
+    from public.coupons c
+   where upper(btrim(c.code)) = upper(btrim(coalesce(p_code, '')))
+     and c."on" = true
+     and (c."limit" is null or c.uses < c."limit")
+   limit 1;
+$$;
+
+revoke all on function public.validate_coupon(text) from public;
+grant execute on function public.validate_coupon(text) to anon, authenticated;
+
+-- Delete the signed-in user's workspace and login. Financial/support history is
+-- retained for the admin console with the owner reference cleared.
+create or replace function public.delete_workspace()
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_name text;
+  v_who text;
+  v_org_ids text[];
+begin
+  if v_uid is null then
+    raise exception 'Sign in required' using errcode = '28000';
+  end if;
+
+  select coalesce(nullif(btrim(name), ''), email, 'User'), email
+    into v_who, v_name
+    from public.profiles
+   where id = v_uid;
+  select coalesce(array_agg(id), '{}')
+    into v_org_ids
+    from public.orgs
+   where owner_id = v_uid;
+  select coalesce(string_agg(coalesce(name, id), ', '), '')
+    into v_name
+    from public.orgs
+   where owner_id = v_uid;
+
+  delete from public.team_members
+   where owner_id = v_uid or org_id = any(v_org_ids);
+  update public.profiles
+     set org_id = null, updated_at = now()
+   where org_id = any(v_org_ids) and id <> v_uid;
+  delete from public.lists where owner_id = v_uid;
+  delete from public.unlocks where owner_id = v_uid;
+  delete from public.saved_searches where owner_id = v_uid;
+  delete from public.exports where owner_id = v_uid;
+  delete from public.orgs where owner_id = v_uid;
+
+  insert into public.audit_log (who, what, when_at, icon, owner_id)
+  values (
+    coalesce(v_who, 'User'),
+    format('deleted workspace %s', coalesce(nullif(v_name, ''), 'account')),
+    to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'),
+    'trash',
+    null
+  );
+
+  delete from public.profiles where id = v_uid;
+  delete from auth.users where id = v_uid;
+
+  return jsonb_build_object('deleted', true, 'orgs', cardinality(v_org_ids));
+end;
+$$;
+
+revoke all on function public.delete_workspace() from public;
+grant execute on function public.delete_workspace() to authenticated;

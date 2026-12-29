@@ -13,28 +13,30 @@ import { Field, Input, Progress, Select } from "@/components/ui/form";
 import { Icon } from "@/components/ui/icon";
 import { PageHeader } from "@/components/ui/page";
 import { DataTable, type Col } from "@/components/ui/table";
+import { downloadCsv, quote } from "@/lib/csv";
 import { date, n, rs } from "@/lib/format";
 import type { Org } from "@/lib/types";
 import { useSearchParam } from "@/lib/query";
-import { data } from "@/lib/sample-data";
 import { useAdmin } from "@/stores/admin";
 
-const PLANS = ["Free", "Pay as you go", "Starter", "Growth", "Business"];
 const STATUSES = ["Active", "Past due", "Suspended"];
 const REASONS = ["Bounce refund", "Goodwill", "Payment reconciled", "Correction"];
 
 export function CustomersView() {
   const router = useRouter();
   const toast = useToast();
-  const record = useAdmin((s) => s.record);
-  useAdmin((s) => s.tick);
+  const orgs = useAdmin((s) => s.orgs);
+  const users = useAdmin((s) => s.users);
+  const plans = useAdmin((s) => s.plans);
+  const adjustCredits = useAdmin((s) => s.adjustCredits);
+  const setOrgStatus = useAdmin((s) => s.setOrgStatus);
   const initialStatus = useSearchParam("status");
 
   const [q, setQ] = useState("");
   const [plan, setPlan] = useState("");
   const [status, setStatus] = useState(initialStatus);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const selected = selectedId ? (data.orgs.find((o) => o.id === selectedId) ?? null) : null;
+  const selected = selectedId ? (orgs.find((o) => o.id === selectedId) ?? null) : null;
   const [adjustOpen, setAdjustOpen] = useState(false);
   const [change, setChange] = useState("");
   const [reason, setReason] = useState(REASONS[0]);
@@ -44,13 +46,40 @@ export function CustomersView() {
   const [suspendReason, setSuspendReason] = useState("");
   const [badSuspend, setBadSuspend] = useState(false);
 
-  const rows = data.orgs.filter(
+  const planOptions = Array.from(new Set([...plans.map((p) => p.name), ...orgs.map((o) => o.plan)]));
+
+  const rows = orgs.filter(
     (o) =>
       (!q || (o.name + " " + o.owner).toLowerCase().includes(q.toLowerCase())) &&
       (!plan || o.plan === plan) &&
       (!status || o.status === status),
   );
-  const members = selected ? data.adminUsers.filter((u) => u.orgId === selected.id) : [];
+  const members = selected ? users.filter((u) => u.orgId === selected.id) : [];
+
+  function exportCsv() {
+    const lines = [
+      ["Workspace", "Owner", "Plan", "MRR", "Credits", "Used 30d", "Country", "Status", "Signed up"]
+        .map(quote)
+        .join(","),
+      ...rows.map((o) =>
+        [
+          o.name,
+          o.owner,
+          o.plan,
+          o.mrr,
+          o.credits,
+          o.used30,
+          o.country,
+          o.status,
+          o.signup ? new Date(o.signup).toISOString() : "",
+        ]
+          .map(quote)
+          .join(","),
+      ),
+    ];
+    downloadCsv("leadscout-customers.csv", "\ufeff" + lines.join("\r\n"));
+    toast(`${rows.length} workspace${rows.length === 1 ? "" : "s"} exported`);
+  }
 
   const cols: Col<Org>[] = [
     {
@@ -124,11 +153,7 @@ export function CustomersView() {
         title="Customers"
         desc="Every workspace on LeadScout. Click one to manage it."
         actions={
-          <button
-            className="btn btn--secondary"
-            type="button"
-            onClick={() => toast("Customer export queued")}
-          >
+          <button className="btn btn--secondary" type="button" onClick={exportCsv}>
             <Icon name="download" />
             Export CSV
           </button>
@@ -153,7 +178,7 @@ export function CustomersView() {
             onChange={(e) => setPlan(e.target.value)}
           >
             <option value="">All plans</option>
-            {PLANS.map((p) => (
+            {planOptions.map((p) => (
               <option key={p}>{p}</option>
             ))}
           </Select>
@@ -216,25 +241,9 @@ export function CustomersView() {
                 label="More actions"
                 items={[
                   {
-                    text: "View as this customer",
-                    icon: "eye",
-                    run: () => {
-                      record("started a support view of " + selected.name, "eye");
-                      toast("Support view is read-only and logged. Opening…");
-                    },
-                  },
-                  {
-                    text: "Change plan",
+                    text: "View plans & pricing",
                     icon: "tag",
                     run: () => router.push("/admin/plans"),
-                  },
-                  {
-                    text: "Send password reset to owner",
-                    icon: "mail",
-                    run: () => {
-                      record("sent password reset to owner of " + selected.name, "mail");
-                      toast("Reset email sent");
-                    },
                   },
                   "-",
                   selected.status === "Suspended"
@@ -242,11 +251,13 @@ export function CustomersView() {
                         text: "Reactivate workspace",
                         icon: "refresh",
                         run: () => {
-                          const o = data.orgs.find((x) => x.id === selected.id);
-                          if (!o) return;
-                          o.status = "Active";
-                          record("reactivated " + o.name, "refresh");
-                          toast(o.name + " reactivated");
+                          void setOrgStatus(selected.id, "Active").then((res) => {
+                            if (!res.ok) {
+                              toast(res.error ?? "Couldn't reactivate workspace", { bad: true });
+                              return;
+                            }
+                            toast(selected.name + " reactivated");
+                          });
                         },
                       }
                     : {
@@ -280,7 +291,7 @@ export function CustomersView() {
                 ["Owner", selected.owner],
                 ["Seats", String(selected.seats)],
                 ["Used (30 days)", n(selected.used30) + " credits"],
-                ["Signed up", date(selected.signup)],
+                ["Signed up", selected.signup ? date(selected.signup) : "—"],
                 ["Pays with", selected.pay],
               ].map(([k, v]) => (
                 <div
@@ -308,23 +319,29 @@ export function CustomersView() {
               </div>
             </div>
             <h3 style={{ fontSize: 13, margin: "18px 0 6px" }}>Members</h3>
-            <ul
-              className="list"
-              style={{ border: "1px solid var(--line)", borderRadius: "var(--r)" }}
-            >
-              {members.map((u) => (
-                <li key={u.id}>
-                  <Avatar name={u.name} />
-                  <div className="grow">
-                    <b>{u.name}</b>
-                    <div className="muted" style={{ fontSize: 12.5 }}>
-                      {u.email}
+            {members.length ? (
+              <ul
+                className="list"
+                style={{ border: "1px solid var(--line)", borderRadius: "var(--r)" }}
+              >
+                {members.map((u) => (
+                  <li key={u.id}>
+                    <Avatar name={u.name} />
+                    <div className="grow">
+                      <b>{u.name}</b>
+                      <div className="muted" style={{ fontSize: 12.5 }}>
+                        {u.email}
+                      </div>
                     </div>
-                  </div>
-                  {u.role}
-                </li>
-              ))}
-            </ul>
+                    {u.role}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="muted">
+                No member profile is linked to this workspace yet.
+              </p>
+            )}
           </>
         )}
       </Drawer>
@@ -339,7 +356,7 @@ export function CustomersView() {
             : undefined
         }
         ok="Apply"
-        onOk={() => {
+        onOk={async () => {
           if (!selected) return;
           const v = parseInt(change, 10);
           const clean = note.trim();
@@ -355,16 +372,14 @@ export function CustomersView() {
             toast("That would make the balance negative", { bad: true });
             return;
           }
-          const o = data.orgs.find((x) => x.id === selected.id);
-          if (!o) return;
-          o.credits += v;
-          record(
-            `${v > 0 ? "added" : "removed"} ${Math.abs(v)} credits ${v > 0 ? "to" : "from"} ${o.name} (${reason}: ${clean})`,
-            "coins",
-          );
+          const res = await adjustCredits(selected.id, v, reason, clean);
+          if (!res.ok) {
+            toast(res.error ?? "Couldn't adjust credits", { bad: true });
+            return;
+          }
           setAdjustOpen(false);
           setSelectedId(null);
-          toast("Balance is now " + n(o.credits));
+          toast(`Balance adjusted by ${v > 0 ? "+" : ""}${v}`);
         }}
       >
         <div className="stack">
@@ -410,23 +425,24 @@ export function CustomersView() {
         open={suspendOpen}
         onOpenChange={setSuspendOpen}
         title={selected ? `Suspend ${selected.name}?` : "Suspend workspace"}
-        desc="Members can't log in or use credits until you reactivate. Billing pauses."
+        desc="Members can't use credits or access workspace features until you reactivate."
         ok="Suspend"
         danger
-        onOk={() => {
+        onOk={async () => {
           if (!selected) return;
           const clean = suspendReason.trim();
           if (!clean) {
             setBadSuspend(true);
             return;
           }
-          const o = data.orgs.find((x) => x.id === selected.id);
-          if (!o) return;
-          o.status = "Suspended";
-          record(`suspended ${o.name} (${clean})`, "lock");
+          const res = await setOrgStatus(selected.id, "Suspended", clean);
+          if (!res.ok) {
+            toast(res.error ?? "Couldn't suspend workspace", { bad: true });
+            return;
+          }
           setSuspendOpen(false);
           setSelectedId(null);
-          toast(o.name + " suspended");
+          toast(selected.name + " suspended");
         }}
       >
         <Field label="Reason (shown in audit log)" htmlFor="sr">

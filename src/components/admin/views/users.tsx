@@ -9,24 +9,31 @@ import { Input } from "@/components/ui/form";
 import { Icon } from "@/components/ui/icon";
 import { PageHeader } from "@/components/ui/page";
 import { DataTable, type Col } from "@/components/ui/table";
-import { ago } from "@/lib/format";
-import { useClientNow } from "@/lib/now";
-import { data } from "@/lib/sample-data";
 import type { AdminUser } from "@/lib/types";
 import { useAdmin } from "@/stores/admin";
+import { useSession } from "@/stores/session";
 
 export function UsersView() {
   const toast = useToast();
-  const record = useAdmin((s) => s.record);
-  useAdmin((s) => s.tick);
-  const now = useClientNow();
+  const users = useAdmin((s) => s.users);
+  const setUserStatus = useAdmin((s) => s.setUserStatus);
+  const selfId = useSession((s) => s.user?.id);
   const [q, setQ] = useState("");
   const [lockId, setLockId] = useState<string | null>(null);
-  const lock = lockId ? (data.adminUsers.find((u) => u.id === lockId) ?? null) : null;
+  const lock = lockId ? (users.find((u) => u.id === lockId) ?? null) : null;
 
-  const rows = data.adminUsers.filter(
+  const rows = users.filter(
     (u) => !q || (u.name + u.email + u.org).toLowerCase().includes(q.toLowerCase()),
   );
+
+  async function unlockAccount(u: AdminUser) {
+    const res = await setUserStatus(u.id, "Active");
+    if (!res.ok) {
+      toast(res.error ?? "Couldn't unlock account", { bad: true });
+      return;
+    }
+    toast("Account unlocked");
+  }
 
   const cols: Col<AdminUser>[] = [
     {
@@ -44,86 +51,53 @@ export function UsersView() {
     },
     { key: "org", label: "Workspace", cls: "hide-sm", render: (u) => u.org },
     { key: "role", label: "Role", render: (u) => u.role },
-    {
-      key: "mfa",
-      label: "2FA",
-      cls: "hide-sm",
-      render: (u) => (u.mfa ? <StatusBadge status="Active" /> : <span className="badge">Off</span>),
-    },
-    {
-      key: "last",
-      label: "Last seen",
-      cls: "hide-sm",
-      render: (u) => ago(Math.floor((now - u.last) / 864e5)),
-    },
     { key: "status", label: "Status", render: (u) => <StatusBadge status={u.status} /> },
     {
       key: "x",
       label: "",
       sortable: false,
       cls: "c-num",
-      render: (u) => (
-        <Menu
-          label={`Actions for ${u.name}`}
-          items={[
-            {
-              text: "Send password reset",
-              icon: "mail",
-              run: () => {
-                record("sent password reset to " + u.email, "mail");
-                toast("Reset sent");
-              },
-            },
-            {
-              text: u.mfa ? "Reset 2FA" : "Require 2FA",
-              icon: "shield",
-              run: () => {
-                record((u.mfa ? "reset 2FA for " : "required 2FA for ") + u.email, "shield");
-                toast("Done");
-              },
-            },
-            {
-              text: "Sign out of all devices",
-              icon: "logout",
-              run: () => {
-                record("revoked sessions for " + u.email, "logout");
-                toast("Sessions revoked");
-              },
-            },
-            "-",
-            u.status === "Locked" || u.status === "Suspended"
-              ? {
-                  text: "Unlock account",
-                  icon: "refresh",
-                  run: () => {
-                    u.status = "Active";
-                    record("unlocked " + u.email, "refresh");
-                    toast("Account unlocked");
+      render: (u) =>
+        u.id === selfId ? (
+          <span className="muted" style={{ fontSize: 12.5 }}>
+            You
+          </span>
+        ) : (
+          <Menu
+            label={`Actions for ${u.name}`}
+            items={[
+              u.status === "Locked" || u.status === "Suspended"
+                ? {
+                    text: "Unlock account",
+                    icon: "refresh",
+                    run: () => void unlockAccount(u),
+                  }
+                : {
+                    text: "Lock account",
+                    icon: "lock",
+                    danger: true,
+                    run: () => setLockId(u.id),
                   },
-                }
-              : {
-                  text: "Lock account",
-                  icon: "lock",
-                  danger: true,
-                  run: () => setLockId(u.id),
-                },
-          ]}
-        >
-          <button
-            className="btn btn--ghost btn--icon btn--sm"
-            type="button"
-            aria-label={`Actions for ${u.name}`}
+            ]}
           >
-            <Icon name="dots" />
-          </button>
-        </Menu>
-      ),
+            <button
+              className="btn btn--ghost btn--icon btn--sm"
+              type="button"
+              aria-label={`Actions for ${u.name}`}
+            >
+              <Icon name="dots" />
+            </button>
+          </Menu>
+        ),
     },
   ];
 
   return (
     <>
-      <PageHeader title="Users" desc="Everyone with a login, across all workspaces." />
+      <PageHeader
+        title="Users"
+        desc="Everyone with a login, across all workspaces. Login accounts can only be locked or unlocked here."
+      />
       <section className="card">
         <div style={{ padding: 14 }}>
           <Input
@@ -141,20 +115,27 @@ export function UsersView() {
         open={lock !== null}
         onOpenChange={(v) => !v && setLockId(null)}
         title={lock ? `Lock ${lock.name}?` : "Lock account"}
-        desc="They're signed out and can't log in until unlocked."
+        desc="Their profile is marked locked and protected routes are blocked until you unlock it."
         ok="Lock account"
         danger
-        onOk={() => {
+        onOk={async () => {
           if (!lock) return;
-          const target = data.adminUsers.find((u) => u.id === lock.id);
-          if (!target) return;
-          target.status = "Locked";
-          record("locked " + target.email, "lock");
+          const res = await setUserStatus(lock.id, "Locked");
+          if (!res.ok) {
+            toast(res.error ?? "Couldn't lock account", { bad: true });
+            return;
+          }
+          const target = lock;
           setLockId(null);
           toast("Account locked", {
             undo: () => {
-              target.status = "Active";
-              toast("Account unlocked");
+              void setUserStatus(target.id, "Active").then((undoRes) => {
+                if (!undoRes.ok) {
+                  toast(undoRes.error ?? "Couldn't unlock account", { bad: true });
+                  return;
+                }
+                toast("Account unlocked");
+              });
             },
           });
         }}

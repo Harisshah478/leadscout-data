@@ -1,8 +1,9 @@
-import { randomUUID } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
+import { lookup } from "node:dns/promises";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, type Page } from "@playwright/test";
-import pg, { type Client as PgClient } from "pg";
+import { Pool, type Client as PgClient, type PoolClient } from "pg";
 
 function loadEnv(): Record<string, string> {
   const values: Record<string, string> = {};
@@ -30,34 +31,102 @@ function loadEnv(): Record<string, string> {
 
 const env = { ...loadEnv(), ...process.env };
 
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+interface DbTarget {
+  host: string;
+  port: number;
+  user: string;
+  password: string;
+  database: string;
+  ssl: false | { rejectUnauthorized: false; servername: string };
+}
+
+let dbPool: { url: string; pool: Pool } | null = null;
+
+async function resolveDbTarget(url: string): Promise<DbTarget> {
+  const parsed = new URL(url);
+  const local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(parsed.hostname);
+  let host = parsed.hostname;
+  if (!local) {
+    let lastError: unknown;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      try {
+        const result = await lookup(parsed.hostname, { family: 4 });
+        host = result.address;
+        lastError = undefined;
+        break;
+      } catch (error) {
+        lastError = error;
+        await sleep(400 * (attempt + 1));
+      }
+    }
+    if (lastError) throw lastError;
+  }
+  return {
+    host,
+    port: parsed.port ? Number(parsed.port) : 5432,
+    user: decodeURIComponent(parsed.username),
+    password: decodeURIComponent(parsed.password),
+    database: decodeURIComponent(parsed.pathname.replace(/^\//, "")),
+    ssl: local ? false : { rejectUnauthorized: false, servername: parsed.hostname },
+  };
+}
+
+async function getDbPool(url: string): Promise<Pool> {
+  if (dbPool?.url === url) return dbPool.pool;
+  const target = await resolveDbTarget(url);
+  const pool = new Pool({
+    ...target,
+    max: 2,
+    idleTimeoutMillis: 5000,
+    connectionTimeoutMillis: 30000,
+    allowExitOnIdle: true,
+  });
+  pool.on("error", () => {});
+  dbPool = { url, pool };
+  return pool;
+}
+
 export async function withDb<T>(fn: (client: PgClient) => Promise<T>): Promise<T> {
   const url = env.SUPABASE_DB_URL ?? env.DATABASE_URL;
   if (!url) throw new Error("Set SUPABASE_DB_URL in .env.local to run e2e tests");
-  const local = /^postgres(ql)?:\/\/[^@]*@(localhost|127\.0\.0\.1)/.test(url);
   let lastError: unknown;
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const client = new pg.Client({
-      connectionString: url,
-      ssl: local ? false : { rejectUnauthorized: false },
-      connectionTimeoutMillis: 30000,
-    });
+  for (let attempt = 0; attempt < 5; attempt++) {
+    let client: PoolClient | null = null;
     try {
-      await client.connect();
+      const pool = await getDbPool(url);
+      client = await pool.connect();
       try {
-        return await fn(client);
-      } finally {
-        await client.end().catch(() => {});
+        const result = await fn(client);
+        client.release();
+        return result;
+      } catch (error) {
+        client.release(true);
+        throw error;
       }
     } catch (error) {
-      await client.end().catch(() => {});
       lastError = error;
       const message = error instanceof Error ? error.message : String(error);
+      const code =
+        error && typeof error === "object" && "code" in error ? String(error.code) : "";
       const transient =
         message.includes("timeout") ||
         message.includes("Connection terminated") ||
-        message.includes("ECONNRESET");
-      if (!transient || attempt === 2) throw error;
-      await new Promise((resolve) => setTimeout(resolve, 1000 * (attempt + 1)));
+        message.includes("ECONNRESET") ||
+        message.includes("ECONNREFUSED") ||
+        message.includes("ETIMEDOUT") ||
+        message.includes("ENOTFOUND") ||
+        message.includes("EAI_AGAIN") ||
+        message.includes("getaddrinfo") ||
+        ["ECONNRESET", "ECONNREFUSED", "ETIMEDOUT", "ENOTFOUND", "EAI_AGAIN"].includes(code);
+      if (transient && dbPool) {
+        const old = dbPool.pool;
+        dbPool = null;
+        await old.end().catch(() => {});
+      }
+      if (!transient || attempt === 4) throw error;
+      await sleep(500 * (attempt + 1));
     }
   }
   throw lastError;
@@ -156,4 +225,34 @@ export async function logout(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Account menu" }).click();
   await page.getByRole("menuitem", { name: /Log out/i }).click();
   await page.waitForURL((url) => url.pathname === "/", { timeout: 15_000 });
+}
+
+function decodeBase32(secret: string): Buffer {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  const clean = secret.toUpperCase().replace(/[^A-Z2-7]/g, "");
+  const bytes: number[] = [];
+  let value = 0;
+  let bits = 0;
+  for (const char of clean) {
+    const index = alphabet.indexOf(char);
+    if (index < 0) continue;
+    value = (value << 5) | index;
+    bits += 5;
+    if (bits >= 8) {
+      bytes.push((value >>> (bits - 8)) & 0xff);
+      bits -= 8;
+      value &= (1 << bits) - 1;
+    }
+  }
+  return Buffer.from(bytes);
+}
+
+export function totp(secret: string, at = Date.now()): string {
+  const counter = Math.floor(at / 1000 / 30);
+  const buf = Buffer.alloc(8);
+  buf.writeBigUInt64BE(BigInt(counter));
+  const hmac = createHmac("sha1", decodeBase32(secret)).update(buf).digest();
+  const offset = hmac[hmac.length - 1] & 0x0f;
+  const code = (hmac.readUInt32BE(offset) & 0x7fffffff) % 1_000_000;
+  return String(code).padStart(6, "0");
 }

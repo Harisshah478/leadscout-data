@@ -7,23 +7,22 @@ import { StatusBadge } from "@/components/ui/badge";
 import { Callout } from "@/components/ui/form";
 import { PageHeader } from "@/components/ui/page";
 import { DataTable, type Col } from "@/components/ui/table";
-import { data } from "@/lib/sample-data";
 import type { PrivacyRequest } from "@/lib/types";
 import { useAdmin } from "@/stores/admin";
 
 export function PrivacyView() {
   const toast = useToast();
-  const record = useAdmin((s) => s.record);
-  useAdmin((s) => s.tick);
+  const privacy = useAdmin((s) => s.privacy);
+  const completePrivacy = useAdmin((s) => s.completePrivacy);
   const [targetId, setTargetId] = useState<string | null>(null);
-  const target = targetId ? (data.privacy.find((r) => r.id === targetId) ?? null) : null;
+  const target = targetId ? (privacy.find((r) => r.id === targetId) ?? null) : null;
 
   const desc =
     target?.type === "Deletion"
-      ? "Deletes the record and adds it to the suppression list. This can't be undone."
+      ? "Deletes matching people records, removes them from customer lists and unlocks, and adds the email to the suppression list. This can't be undone."
       : target?.type === "Opt-out"
-        ? "Suppresses this person across all workspaces."
-        : "Emails the person a copy of the data we hold.";
+        ? "Adds the email to the suppression list and clears email and phone fields on matching people across all workspaces."
+        : "Email delivery is not connected yet. Send the account data manually, then mark this request done here.";
 
   const cols: Col<PrivacyRequest>[] = [
     { key: "id", label: "Request", render: (r) => <span className="mono">{r.id}</span> },
@@ -35,6 +34,8 @@ export function PrivacyView() {
       render: (r) =>
         r.status === "Done" ? (
           <span className="muted">–</span>
+        ) : r.due < 0 ? (
+          <span className="badge badge--bad">Overdue</span>
         ) : (
           <span className={r.due < 7 ? "badge badge--bad" : undefined}>{r.due} days</span>
         ),
@@ -65,11 +66,11 @@ export function PrivacyView() {
         desc="Opt-outs, access and deletion requests from people in the database. Respond within 30 days."
       />
       <Callout tone="info" icon="shield">
-        Completing an opt-out suppresses the email and phone across every workspace and future
-        imports.
+        Completing an opt-out or deletion suppresses the email across every workspace and future
+        imports. Access requests need to be sent manually until email delivery is connected.
       </Callout>
       <section className="card">
-        <DataTable rows={data.privacy} cols={cols} />
+        <DataTable rows={privacy} cols={cols} />
       </section>
 
       <ConfirmDialog
@@ -79,14 +80,15 @@ export function PrivacyView() {
         desc={desc}
         ok="Complete request"
         danger={target?.type === "Deletion"}
-        onOk={() => {
+        onOk={async () => {
           if (!target) return;
-          const r = data.privacy.find((x) => x.id === target.id);
-          if (!r) return;
-          r.status = "Done";
-          record(`completed ${r.type.toLowerCase()} ${r.id}`, "shield");
+          const res = await completePrivacy(target.id);
+          if (!res.ok) {
+            toast(res.error ?? "Couldn't complete request", { bad: true });
+            return;
+          }
           setTargetId(null);
-          toast(r.id + " completed. Requester notified.");
+          toast(target.id + " marked done");
         }}
       />
     </>

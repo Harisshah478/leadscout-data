@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { ConfirmDialog } from "@/components/overlays/modal";
+import { useState, useSyncExternalStore } from "react";
+import { MfaPanel } from "@/components/app/mfa-panel";
+import { ConfirmDialog, Modal } from "@/components/overlays/modal";
 import { useToast } from "@/components/overlays/toast";
 import { StatusBadge } from "@/components/ui/badge";
 import { Avatar } from "@/components/ui/avatar";
-import { Input, Select, Switch } from "@/components/ui/form";
+import { Field, Input, Select, Switch } from "@/components/ui/form";
 import { Icon } from "@/components/ui/icon";
 import { PageHeader } from "@/components/ui/page";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -17,6 +18,15 @@ import { useWorkspace } from "@/stores/workspace";
 
 const TABS = ["profile", "workspace", "notif", "security", "privacy"] as const;
 type Tab = (typeof TABS)[number];
+
+function subscribe(cb: () => void) {
+  window.addEventListener("popstate", cb);
+  return () => window.removeEventListener("popstate", cb);
+}
+
+function currentSearch(): string {
+  return window.location.search;
+}
 
 const NOTIF_LABELS = [
   "Weekly saved-search digest",
@@ -36,6 +46,7 @@ function initialNotif(settings?: WorkspaceSettings): boolean[] {
 
 export function SettingsView() {
   const user = useSession((s) => s.user);
+  const search = useSyncExternalStore(subscribe, currentSearch, () => "");
   if (!user) {
     return (
       <>
@@ -44,14 +55,33 @@ export function SettingsView() {
       </>
     );
   }
-  return <SettingsForm key={user.id ?? user.email} user={user} />;
+  const params = new URLSearchParams(search);
+  const tabParam = params.get("tab");
+  const initialTab: Tab = TABS.includes(tabParam as Tab) ? (tabParam as Tab) : "profile";
+  const mfaRequired = params.get("mfa") === "required";
+  return (
+    <SettingsForm
+      key={`${user.id ?? user.email}:${initialTab}:${mfaRequired ? "mfa" : ""}`}
+      user={user}
+      initialTab={initialTab}
+      mfaRequired={mfaRequired}
+    />
+  );
 }
 
-function SettingsForm({ user }: { user: User }) {
+function SettingsForm({
+  user,
+  initialTab,
+  mfaRequired,
+}: {
+  user: User;
+  initialTab: Tab;
+  mfaRequired: boolean;
+}) {
   const toast = useToast();
   const router = useRouter();
   const signOut = useSession((s) => s.signOut);
-  const [tab, setTab] = useState<Tab>("profile");
+  const [tab, setTab] = useState<Tab>(initialTab);
   const [name, setName] = useState(user.name);
   const [company, setCompany] = useState(user.company);
   const [tz, setTz] = useState(user.settings?.timezone ?? "Asia/Karachi (PKT)");
@@ -62,6 +92,8 @@ function SettingsForm({ user }: { user: User }) {
   const [profileSaving, setProfileSaving] = useState(false);
   const [workspaceSaving, setWorkspaceSaving] = useState(false);
   const [signOutOpen, setSignOutOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteText, setDeleteText] = useState("");
 
   async function saveProfile() {
     const clean = name.trim();
@@ -135,6 +167,34 @@ function SettingsForm({ user }: { user: User }) {
     useWorkspace.getState().reset();
     setSignOutOpen(false);
     router.replace("/login");
+    router.refresh();
+  }
+
+  async function deleteWorkspace() {
+    if (deleteText.trim().toUpperCase() !== "DELETE") {
+      toast("Type DELETE to confirm workspace deletion.", { bad: true });
+      return;
+    }
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) {
+      toast("Supabase is not configured.", { bad: true });
+      return;
+    }
+    const { error } = await supabase.rpc("delete_workspace");
+    if (error) {
+      toast(`Couldn't delete workspace: ${errorMessage(error)}`, { bad: true });
+      return;
+    }
+    try {
+      await supabase.auth.signOut({ scope: "local" });
+    } catch {
+      // The server-side account is already deleted; keep clearing local state.
+    }
+    useSession.setState({ user: null, hydrated: true, loading: false, loadError: null });
+    useWorkspace.getState().reset();
+    setDeleteOpen(false);
+    toast("Workspace deleted");
+    router.replace("/");
     router.refresh();
   }
 
@@ -293,12 +353,21 @@ function SettingsForm({ user }: { user: User }) {
               <div className="grow">
                 <b>Delete workspace</b>
                 <p className="sub">
-                  Removes lists, exports and members. Unused credits are not refunded.
+                  Permanently removes this workspace, its lists, unlocks, saved searches, exports
+                  and team members, and deletes your login. Orders and support history are kept
+                  without your account reference. Unused credits are not refunded.
                 </p>
               </div>
-              <Link className="btn btn--danger" href="/contact">
-                Contact support
-              </Link>
+              <button
+                className="btn btn--danger"
+                type="button"
+                onClick={() => {
+                  setDeleteText("");
+                  setDeleteOpen(true);
+                }}
+              >
+                Delete workspace
+              </button>
             </div>
           </section>
         </>
@@ -331,15 +400,7 @@ function SettingsForm({ user }: { user: User }) {
       {tab === "security" && (
         <section className="card">
           <div className="card__bd stack" style={{ maxWidth: 600 }}>
-            <div className="row row--wrap">
-              <div className="grow">
-                <b>Two-factor authentication</b>
-                <p className="sub">Not available in this workspace yet.</p>
-              </div>
-              <button className="btn btn--secondary" type="button" disabled>
-                Unavailable
-              </button>
-            </div>
+            <MfaPanel required={mfaRequired} />
             <hr className="divider" />
             <div className="row row--wrap">
               <div className="grow">
@@ -419,6 +480,31 @@ function SettingsForm({ user }: { user: User }) {
         danger
         onOk={signOutEverywhere}
       />
+
+      <Modal
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        title={`Delete ${user.company}?`}
+        ok="Delete workspace"
+        danger
+        onOk={deleteWorkspace}
+      >
+        <div className="stack">
+          <p className="sub">
+            This permanently removes the workspace, lists, saved searches, unlocks, exports and
+            team members, and deletes your login account. Orders and support history are retained
+            without your account reference. This can&apos;t be undone.
+          </p>
+          <Field label="Type DELETE to confirm" htmlFor="delete-confirm">
+            <Input
+              id="delete-confirm"
+              autoComplete="off"
+              value={deleteText}
+              onChange={(e) => setDeleteText(e.target.value)}
+            />
+          </Field>
+        </div>
+      </Modal>
     </>
   );
 }

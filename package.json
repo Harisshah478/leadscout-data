@@ -20,6 +20,7 @@
     "db:seed": "node scripts/seed-supabase.mjs",
     "db:seed:direct": "node scripts/seed-db.mjs",
     "db:seed:free": "node scripts/seed-db.mjs --limit=25000",
+    "db:seed:admin": "node scripts/seed-admin.mjs",
     "db:stats": "node scripts/db-stats.mjs",
     "db:dry-run": "node scripts/seed-supabase.mjs --dry-run",
     "test:all": "npm run lint && npm run typecheck && npm run test && npm run build"

@@ -6,8 +6,19 @@ declare module "pg" {
 
   export interface ClientConfig {
     connectionString?: string;
-    ssl?: boolean | { rejectUnauthorized?: boolean };
+    host?: string;
+    port?: number;
+    user?: string;
+    password?: string;
+    database?: string;
+    ssl?: boolean | { rejectUnauthorized?: boolean; servername?: string };
     connectionTimeoutMillis?: number;
+  }
+
+  export interface PoolConfig extends ClientConfig {
+    max?: number;
+    idleTimeoutMillis?: number;
+    allowExitOnIdle?: boolean;
   }
 
   export class Client {
@@ -17,6 +28,17 @@ declare module "pg" {
     end(): Promise<void>;
   }
 
-  const pg: { Client: typeof Client };
+  export class PoolClient extends Client {
+    release(err?: Error | boolean): void;
+  }
+
+  export class Pool {
+    constructor(config?: PoolConfig);
+    connect(): Promise<PoolClient>;
+    end(): Promise<void>;
+    on(event: string, listener: (...args: unknown[]) => void): this;
+  }
+
+  const pg: { Client: typeof Client; Pool: typeof Pool };
   export default pg;
 }

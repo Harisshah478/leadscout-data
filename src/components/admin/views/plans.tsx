@@ -58,7 +58,11 @@ export function PlansView() {
         <Switch
           checked={c.on}
           srLabel={`Active ${c.code}`}
-          onChange={(v) => toggleCoupon(c.code, v)}
+          onChange={(v) => {
+            void toggleCoupon(c.code, v).then((res) => {
+              if (!res.ok) toast(res.error ?? "Couldn't update coupon", { bad: true });
+            });
+          }}
         />
       ),
     },
@@ -82,8 +86,8 @@ export function PlansView() {
       />
 
       <Callout tone="info" icon="help">
-        These are the proposed launch prices. Rs 0.50 per credit (Rs 1 = 2 credits) is the
-        pay-as-you-go anchor from the current site.
+        These values are published from the database and drive the public pricing page and in-app
+        billing. Pay as you go stays anchored at Rs 0.50 per credit.
       </Callout>
 
       <section className="card">
@@ -127,9 +131,7 @@ export function PlansView() {
                             if (p.credits && v / p.credits > 0.5) {
                               toast(
                                 "Careful: that's more per credit than pay as you go (Rs 0.50)",
-                                {
-                                  bad: true,
-                                },
+                                { bad: true },
                               );
                             }
                             updatePlan(p.id, "monthly", v);
@@ -221,10 +223,14 @@ export function PlansView() {
         open={publishOpen}
         onOpenChange={setPublishOpen}
         title="Publish pricing changes?"
-        desc="New prices show on the pricing page and checkout right away. Existing subscribers are not affected until renewal."
+        desc="New prices show on the pricing page and billing screen right away. Existing subscribers are not affected until renewal."
         ok="Publish"
-        onOk={() => {
-          publishPlans();
+        onOk={async () => {
+          const res = await publishPlans();
+          if (!res.ok) {
+            toast(res.error ?? "Couldn't publish pricing", { bad: true });
+            return;
+          }
           setPublishOpen(false);
           toast("Pricing published");
         }}
@@ -235,7 +241,7 @@ export function PlansView() {
         onOpenChange={setNewOpen}
         title="New coupon"
         ok="Create coupon"
-        onOk={() => {
+        onOk={async () => {
           const clean = code
             .trim()
             .toUpperCase()
@@ -245,7 +251,7 @@ export function PlansView() {
             toast(clean ? "That code already exists" : "Enter a code", { bad: true });
             return;
           }
-          addCoupon({
+          const res = await addCoupon({
             code: clean,
             off: Math.min(90, Math.max(1, +off || 10)),
             uses: 0,
@@ -253,6 +259,10 @@ export function PlansView() {
             ends: ends || "–",
             on: true,
           });
+          if (!res.ok) {
+            toast(res.error ?? "Couldn't create coupon", { bad: true });
+            return;
+          }
           setNewOpen(false);
           toast(`Coupon ${clean} created`);
         }}

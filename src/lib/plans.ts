@@ -138,3 +138,70 @@ export function money(pkr: number, cur?: "PKR" | "USD"): string {
 export function getPlan(id: string | null | undefined): Plan | undefined {
   return plans.find((p) => p.id === id);
 }
+
+export interface StoredPlan extends Plan {
+  live: boolean;
+  sort: number;
+}
+
+function obj(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" ? (value as Record<string, unknown>) : {};
+}
+
+function str(value: unknown): string {
+  return typeof value === "string" ? value : "";
+}
+
+function num(value: unknown): number | null {
+  if (value === null || value === undefined || value === "") return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+/** Maps a row from `public.plans` onto the display catalogue used across the site. */
+export function planFromRow(row: Record<string, unknown>): StoredPlan | null {
+  const id = str(row.id);
+  if (!id) return null;
+  const fallback = plans.find((p) => p.id === id);
+  const extra = obj(row.extra);
+  const monthly =
+    extra.monthly === null || (num(row.price_pkr) === 0 && num(row.credits) === 0 && typeof extra.perCredit === "number")
+      ? null
+      : (num(row.price_pkr) ?? fallback?.monthly ?? 0);
+  const credits =
+    monthly === null
+      ? undefined
+      : (num(row.credits) ?? fallback?.credits ?? 0);
+  const feats = Array.isArray(extra.feats)
+    ? extra.feats.map((f) => str(f)).filter(Boolean)
+    : (fallback?.feats ?? []);
+  const order = num(extra.sort);
+  return {
+    id,
+    name: str(row.name) || fallback?.name || id,
+    for: str(extra.for) || fallback?.for || "",
+    monthly,
+    credits,
+    oneOff: typeof extra.oneOff === "boolean" ? extra.oneOff : fallback?.oneOff,
+    perCredit: num(extra.perCredit) ?? fallback?.perCredit,
+    seats: Math.max(1, num(extra.seats) ?? fallback?.seats ?? 1),
+    rollover: str(extra.rollover) || fallback?.rollover,
+    popular: typeof extra.popular === "boolean" ? extra.popular : fallback?.popular,
+    feats,
+    cta: str(extra.cta) || fallback?.cta || `Choose ${str(row.name) || id}`,
+    live: row.is_live !== false,
+    sort: order ?? (fallback ? plans.indexOf(fallback) : 999),
+  };
+}
+
+export function storedPlans(rows: unknown): StoredPlan[] {
+  if (!Array.isArray(rows)) return [];
+  return rows
+    .map((row) => planFromRow(obj(row)))
+    .filter((plan): plan is StoredPlan => plan !== null)
+    .sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name));
+}
+
+export function fallbackStoredPlans(): StoredPlan[] {
+  return plans.map((p, i) => ({ ...p, live: true, sort: i }));
+}

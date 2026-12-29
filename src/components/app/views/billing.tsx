@@ -11,17 +11,18 @@ import { EmptyState, PageHeader } from "@/components/ui/page";
 import { DataTable, type Col } from "@/components/ui/table";
 import { date, n, rs } from "@/lib/format";
 import { useClientNow } from "@/lib/now";
-import { ANNUAL_OFF, getPlan, packs, plans, type Pack, type Plan } from "@/lib/plans";
+import { ANNUAL_OFF, packs, type Pack, type Plan } from "@/lib/plans";
+import { useLivePlans } from "@/lib/plans-live";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { errorMessage, text } from "@/lib/supabase/queries";
 import { useSession } from "@/stores/session";
 import { useWorkspace } from "@/stores/workspace";
 
 const METHODS = [
-  ["JazzCash", "Mobile wallet · instant"],
-  ["Easypaisa", "Mobile wallet · instant"],
-  ["Card", "Visa / Mastercard via secure provider page"],
-  ["Bank transfer", "IBFT · applied same business day"],
+  ["JazzCash", "Mobile wallet · not connected yet"],
+  ["Easypaisa", "Mobile wallet · not connected yet"],
+  ["Card", "Visa / Mastercard · not connected yet"],
+  ["Bank transfer", "IBFT · manual reconciliation"],
 ];
 
 function Chart({ data, labels }: { data: number[]; labels: string[] }) {
@@ -104,9 +105,12 @@ export function BillingView() {
   const annual = billing.annual;
 
   const planId = user?.plan || "free";
-  const plan = getPlan(planId) ?? plans[0];
+  const livePlans = useLivePlans();
+  const shownPlans = livePlans.filter((p) => p.id !== "payg");
+  const plan = livePlans.find((p) => p.id === planId) ?? livePlans[0];
 
   const [checkout, setCheckout] = useState<"pack" | "plan" | "method" | null>(null);
+  const [couponBusy, setCouponBusy] = useState(false);
   const [targetPlan, setTargetPlan] = useState<Plan | null>(null);
   const [selPack, setSelPack] = useState(1);
   const [method, setMethod] = useState(billing.method);
@@ -255,7 +259,7 @@ export function BillingView() {
             credits < 50 ? (
               <span className="badge badge--warn">Running low</span>
             ) : (
-              "renews on 1 Jan"
+              "1 credit per unlock"
             )
           }
           icon="coins"
@@ -273,7 +277,7 @@ export function BillingView() {
           icon="chart"
         />
         <Kpi
-          label="Payment method"
+          label="Preferred method"
           value={billing.method}
           foot={
             <button className="link-btn" type="button" onClick={() => openCheckout("method")}>
@@ -330,8 +334,7 @@ export function BillingView() {
           </div>
         </div>
         <div className="plans">
-          {plans
-            .filter((p) => p.id !== "payg")
+          {shownPlans
             .map((p) => {
               const cur = p.id === planId;
               const m = p.monthly ? (annual ? p.monthly * (1 - ANNUAL_OFF) : p.monthly) : 0;
@@ -365,7 +368,7 @@ export function BillingView() {
                   >
                     {cur
                       ? "Current plan"
-                      : plans.indexOf(p) > plans.indexOf(plan)
+                      : shownPlans.indexOf(p) > shownPlans.indexOf(plan)
                         ? "Upgrade"
                         : "Switch"}
                   </button>
@@ -455,8 +458,8 @@ export function BillingView() {
               <Icon name="sparkle" />
               <span>
                 <b>{n(targetPlan.credits ?? 0)} credits</b> every month, {targetPlan.seats} seat
-                {targetPlan.seats > 1 ? "s" : ""}. Upgrades apply now, pro-rated; you can cancel any
-                time.
+                {targetPlan.seats > 1 ? "s" : ""}. Plan changes are not connected yet; continuing
+                won&apos;t change your plan.
               </span>
             </div>
           )}
@@ -503,17 +506,29 @@ export function BillingView() {
                 <button
                   className="btn btn--secondary btn--sm"
                   type="button"
-                  onClick={() => {
-                    if (coupon.trim().toUpperCase() === "LAUNCH25") {
-                      setDisc(0.25);
-                      toast("LAUNCH25 applied: 25% off");
-                    } else {
+                  disabled={couponBusy || !coupon.trim()}
+                  onClick={async () => {
+                    const code = coupon.trim().toUpperCase();
+                    const supabase = getSupabaseBrowserClient();
+                    if (!supabase) {
+                      toast("Sign in again to check coupons.", { bad: true });
+                      return;
+                    }
+                    setCouponBusy(true);
+                    const { data, error } = await supabase.rpc("validate_coupon", { p_code: code });
+                    setCouponBusy(false);
+                    const row = Array.isArray(data) ? (data[0] as { code?: string; off?: number } | undefined) : undefined;
+                    const off = Number(row?.off) || 0;
+                    if (error || !row || off <= 0) {
                       setDisc(0);
                       toast("That code isn't valid", { bad: true });
+                      return;
                     }
+                    setDisc(off / 100);
+                    toast(`${row.code ?? code} applied: ${off}% off`);
                   }}
                 >
-                  Apply
+                  {couponBusy ? "Checking…" : "Apply"}
                 </button>
               </div>
               <div className="calc__out" style={{ marginTop: 14 }}>
