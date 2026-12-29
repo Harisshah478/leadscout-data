@@ -59,6 +59,7 @@ export function LoginForm() {
   const linkError = params.get("error") === "link";
   const configError = params.get("error") === "config";
   const lockedError = params.get("error") === "locked";
+  const mfaNeeded = params.get("error") === "mfa";
 
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -300,6 +301,11 @@ export function LoginForm() {
         {configError && (
           <Callout tone="warn" icon="help">
             Sign-in is unavailable because Supabase is not configured.
+          </Callout>
+        )}
+        {mfaNeeded && !err && (
+          <Callout tone="warn" icon="lock">
+            Log in again and enter your two-factor code to continue.
           </Callout>
         )}
         {lockedError && !err && (

@@ -25,6 +25,7 @@ import {
   type Filters,
 } from "@/lib/filters";
 import { searchPeople } from "@/lib/supabase/queries";
+import { useContactDetails } from "@/lib/supabase/use-contact-details";
 import type { Person } from "@/lib/types";
 import { useWorkspace } from "@/stores/workspace";
 
@@ -231,7 +232,7 @@ function SearchInner({ initialQ }: { initialQ: string }) {
   }, [f, sort, queryKey]);
 
   const loading = result.key !== queryKey;
-  const list = result.rows;
+  const list = useContactDetails(result.rows);
 
   const fired = useRef(false);
   useEffect(() => {

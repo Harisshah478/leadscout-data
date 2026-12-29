@@ -169,7 +169,7 @@ test.describe("auth routes", () => {
   });
 
   test("updates the password for a signed-in account and signs in with it", async ({ page }) => {
-    const user = await createVerifiedUser({ password: "OldPassw0rd!" });
+    const user = await createVerifiedUser({ password: `Old1!${Date.now()}${Math.random()}` });
     await login(page, user);
 
     await page.goto("/update-password");
