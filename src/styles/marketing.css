@@ -199,3 +199,8 @@
 .doc-cta p { margin: 0; }
 @media (max-width: 760px) { .doc-cards { grid-template-columns: 1fr; } .doc-hero { padding: 44px 0 26px; } .doc { padding-top: 28px; } }
 @media (max-width: 860px) { .doc-table { display: block; overflow-x: auto; } }
+
+/* Analytics choice: sits above the sticky button until answered. */
+.consent { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 70; width: min(400px, calc(100% - 32px)); padding: 16px; display: grid; gap: 12px; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow-lg); font-size: 14px; }
+.consent p { margin: 0; }
+.consent__act { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }

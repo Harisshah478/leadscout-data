@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import { Fustat, Geist_Mono, Inter } from "next/font/google";
 import { Providers } from "@/components/providers";
+import { AnalyticsNotice } from "@/components/site/analytics-notice";
 import "./globals.css";
 
 const inter = Inter({
@@ -59,6 +61,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body>
         <Providers>{children}</Providers>
+        <Suspense fallback={null}>
+          <AnalyticsNotice />
+        </Suspense>
       </body>
     </html>
   );

@@ -1,6 +1,7 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import cspHashes from "@/generated/csp-hashes.json";
+import { GA_ID, isTracked } from "@/lib/analytics";
 import { getSupabaseConfig } from "@/lib/supabase/config";
 
 function hashesFor(pathname: string): string[] {
@@ -16,8 +17,10 @@ function isRenderedPerRequest(pathname: string): boolean {
 
 function contentSecurityPolicy(pathname: string, nonce: string | null): string {
   const hashes = [...new Set([...cspHashes.common, ...hashesFor(pathname)])];
+  const analytics = Boolean(GA_ID) && isTracked(pathname);
   const scriptSrc = [
     "script-src 'self'",
+    ...(analytics ? ["https://www.googletagmanager.com"] : []),
     ...(nonce ? [`'nonce-${nonce}'`] : []),
     ...hashes.map((h) => `'sha256-${h}'`),
   ].join(" ");
@@ -34,13 +37,17 @@ function contentSecurityPolicy(pathname: string, nonce: string | null): string {
     }
   }
 
+  const measure = analytics
+    ? " https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com"
+    : "";
+
   return [
     "default-src 'self'",
     scriptSrc,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
-    "img-src 'self' data:",
-    connect,
+    `img-src 'self' data:${measure}`,
+    `${connect}${measure}`,
     "form-action 'self' https://formspree.io",
     "frame-ancestors 'none'",
     "base-uri 'self'",

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/components/overlays/toast";
 import { Callout, Check, Field, Input, Select } from "@/components/ui/form";
+import { trackSignUp } from "@/lib/analytics";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { AuthBrand } from "./auth-shell";
 import { companyFromEmail, emailOk } from "./email";
@@ -188,6 +189,7 @@ export function SignupWizard() {
         return;
       }
 
+      trackSignUp();
       if (data.session) {
         router.replace(nextPath);
         return;
