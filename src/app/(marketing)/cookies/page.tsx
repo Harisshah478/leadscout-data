@@ -9,54 +9,30 @@ export const metadata = seo(
 );
 
 const ROWS: [name: string, type: string, purpose: string, duration: string][] = [
+  ["sb-*-auth-token", "Cookies (essential)", "Keep you signed in", "Until you log out"],
   [
-    "lsd-theme",
-    "Local storage (essential preference)",
+    "ls2-theme",
+    "Local storage (essential)",
     "Remembers light or dark theme",
     "Until you clear it",
   ],
-  ["lsd-consent", "Local storage (essential)", "Remembers that you saw this notice", "12 months"],
   [
-    "ls-preloaded",
-    "Session storage (essential)",
-    "Shows the loading animation once per visit",
-    "Until the tab closes",
+    "ls2-*",
+    "Local and session storage (feature)",
+    "Remembers your workspace layout and the notices you closed",
+    "Until you clear it or close the tab",
   ],
   [
-    "lsd-fp-*, lsd-fc-*",
-    "Local storage (feature)",
-    "Find people and Find companies: your recent searches, saved sample records and chosen columns. Stays on your device and is never sent to us.",
-    "Until you clear it or delete your account data",
-  ],
-  [
-    "lsd-user",
-    "Local storage (essential, member area)",
-    "Keeps you signed in: your name, email and company.",
-    "Until you log out",
-  ],
-  [
-    "lsd-users",
-    "Local storage (essential, member area)",
-    "Accounts created on this device: name, email, company, marketing choice and a salted hash of the password (never the password itself).",
-    "Until you delete your account data",
-  ],
-  [
-    "lsd-u|<email>|…",
-    "Local storage (feature, member area)",
-    "Your account's data, kept separately for each account: credits, credit history, saved records, lists, billing details (name, company, email, address, tax number), saved cards (brand, last four digits, expiry and name only) and orders.",
-    "Until you delete it under Account, Privacy and data",
-  ],
-  [
-    "lsd-auth-fail",
-    "Local storage (essential, security)",
-    "Counts wrong passwords to pause sign-in after five attempts.",
-    "About one minute",
-  ],
-  [
-    "lsd-trial-requested",
-    "Local storage (feature)",
-    "Remembers that you already sent the free trial form.",
+    "ls-analytics",
+    "Local storage (essential)",
+    "Remembers whether you allowed analytics",
     "Until you clear it",
+  ],
+  [
+    "_ga, _ga_*",
+    "Cookies (analytics, only if you allow them)",
+    "Google Analytics: tells one visit from another",
+    "Up to 2 years",
   ],
 ];
 
@@ -66,14 +42,14 @@ export default function CookiesPage() {
       <DocHero
         eyebrow="Legal"
         title="Cookie Policy"
-        lead="What this website stores in your browser, and why. Last updated 16 December 2026."
+        lead="What this website stores in your browser, and why. Last updated 30 December 2026."
       />
       <section className="wrap doc">
         <h2>Summary</h2>
         <p>
           LeadScout Data does <b>not</b> use advertising, retargeting or social media tracking
           cookies. We store a few small items in your browser to make the site work, and we use
-          privacy-friendly analytics.
+          Google Analytics only if you allow it.
         </p>
 
         <h2>What we store</h2>
@@ -102,13 +78,11 @@ export default function CookiesPage() {
 
         <h2>Analytics and performance</h2>
         <p>
-          We use <b>Vercel Web Analytics</b> and <b>Vercel Speed Insights</b> to count page views
-          and measure loading speed. They do not use cookies to track you across sites and do not
-          store personal profiles. See{" "}
-          <a href="https://vercel.com/docs/analytics/privacy-policy" rel="noopener">
-            Vercel&apos;s documentation
-          </a>{" "}
-          for details.
+          If you choose <b>Allow</b>, we use <b>Google Analytics 4</b> to see which public pages are
+          visited and which link brought you here. It sets two cookies, and Google processes the
+          data for us with advertising features turned off. If you choose <b>No thanks</b>, it does
+          not load. It never runs inside the workspace or the admin console. To change your answer,
+          clear this site&apos;s data in your browser.
         </p>
 
         <h2>Third-party fonts and forms</h2>
