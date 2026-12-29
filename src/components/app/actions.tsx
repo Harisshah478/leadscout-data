@@ -416,10 +416,7 @@ function ExportDialog({
     >
       <Field label="Format" htmlFor="fmt">
         <Select id="fmt" value={fmt} onChange={(e) => setFmt(e.target.value)}>
-          <option>CSV</option>
-          <option>Excel (.xlsx)</option>
-          <option>Google Sheets</option>
-          <option>HubSpot</option>
+          <option value="CSV">CSV (opens in Excel and Google Sheets)</option>
         </Select>
       </Field>
     </Modal>

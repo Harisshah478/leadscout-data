@@ -100,6 +100,7 @@ export function WorkspaceChrome({ children }: { children: ReactNode }) {
     { href: "/app/team", text: "Team", icon: "user" },
     { href: "/app/billing", text: "Billing & credits", icon: "card" },
     { href: "/app/integrations", text: "API & integrations", icon: "plug" },
+    { href: "/app/support", text: "Support", icon: "help" },
     { href: "/app/settings", text: "Settings", icon: "gear" },
   ];
 
@@ -114,6 +115,7 @@ export function WorkspaceChrome({ children }: { children: ReactNode }) {
     ["Team", "user", "/app/team"],
     ["Billing & credits", "card", "/app/billing"],
     ["API & integrations", "plug", "/app/integrations"],
+    ["Support", "help", "/app/support"],
     ["Settings", "gear", "/app/settings"],
   ];
 

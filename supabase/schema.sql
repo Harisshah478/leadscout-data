@@ -367,6 +367,7 @@ alter table public.fulfilment_requests add column if not exists owner_id uuid re
 alter table public.tickets add column if not exists owner_id uuid references auth.users(id) on delete set null;
 
 drop index if exists public.people_email_idx;
+create index if not exists people_email_lower_idx on public.people (lower(email));
 drop index if exists public.people_domain_idx;
 drop index if exists public.people_country_industry_idx;
 drop index if exists public.people_extra_idx;
@@ -500,9 +501,8 @@ create policy "list_items_access" on public.list_items
   using (exists (select 1 from public.lists l where l.id = list_id and (l.owner_id = auth.uid() or public.is_admin())))
   with check (exists (select 1 from public.lists l where l.id = list_id and (l.owner_id = auth.uid() or public.is_admin())));
 
+-- Public requests go through submit_privacy_request().
 drop policy if exists "privacy_public_submit" on public.privacy_requests;
-create policy "privacy_public_submit" on public.privacy_requests
-  for insert to anon with check (true);
 drop policy if exists "privacy_admin_read" on public.privacy_requests;
 create policy "privacy_admin_read" on public.privacy_requests
   for select to authenticated using (public.is_admin());
@@ -1669,6 +1669,89 @@ $$;
 revoke all on function public.delete_workspace() from public;
 grant execute on function public.delete_workspace() to authenticated;
 
+-- Opt-out form: anyone may file a request; staff verify and complete it.
+create or replace function public.submit_privacy_request(
+  p_type text, p_email text, p_name text default '', p_company text default '', p_details text default ''
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_email text := lower(btrim(coalesce(p_email, '')));
+  v_type text := case p_type
+    when 'remove' then 'Deletion'
+    when 'correct' then 'Correction'
+    when 'access' then 'Access request'
+    when 'stop-marketing' then 'Opt-out'
+  end;
+begin
+  if v_type is null then
+    raise exception 'Unknown request type' using errcode = 'P0001';
+  end if;
+  if length(v_email) > 254 or v_email !~ '^[^@[:space:]]+@[^@[:space:]]+[.][^@[:space:]]+$' then
+    raise exception 'Enter a valid email' using errcode = 'P0001';
+  end if;
+  -- The same open request again is a success, not a second row.
+  if exists (
+    select 1 from public.privacy_requests
+     where email = v_email and type = v_type and status <> 'Done'
+  ) then
+    return jsonb_build_object('ok', true);
+  end if;
+  if (select count(*) from public.privacy_requests where created_at > now() - interval '1 hour') >= 200 then
+    raise exception 'Too many requests. Please email us instead.' using errcode = 'P0001';
+  end if;
+  insert into public.privacy_requests (id, type, who, email, received, due, status, extra)
+  values (
+    'pr_' || replace(gen_random_uuid()::text, '-', ''), v_type, v_email, v_email, 0, 30, 'New',
+    jsonb_strip_nulls(jsonb_build_object(
+      'name', nullif(left(btrim(coalesce(p_name, '')), 120), ''),
+      'company', nullif(left(btrim(coalesce(p_company, '')), 160), ''),
+      'details', nullif(left(btrim(coalesce(p_details, '')), 2000), '')
+    ))
+  );
+  return jsonb_build_object('ok', true);
+end;
+$$;
+
+-- File enrichment: match up to 200 uploaded rows, by email or by name plus
+-- company. Returns ids only; contact details still need an unlock.
+create or replace function public.enrich_match(p_rows jsonb)
+returns table (i integer, person_id text)
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+begin
+  perform public.session_require();
+  if jsonb_typeof(p_rows) is distinct from 'array' or jsonb_array_length(p_rows) > 200 then
+    raise exception 'Send up to 200 rows at a time' using errcode = 'P0001';
+  end if;
+  return query
+    select r.i, coalesce(
+      (select p.id from public.people p
+        where r.email <> '' and lower(p.email) = r.email
+        order by p.confidence desc, p.id limit 1),
+      (select p.id from public.people p join public.companies c on c.id = p.company_id
+        where r.name <> '' and p.name in (r.name, initcap(r.name))
+          and ((r.domain <> '' and lower(c.domain) = r.domain)
+            or (r.company <> '' and lower(c.name) = r.company))
+        order by p.confidence desc, p.id limit 1)
+    )
+    from (
+      select (x ->> 'i')::integer as i,
+             lower(btrim(coalesce(x ->> 'email', ''))) as email,
+             btrim(coalesce(x ->> 'name', '')) as name,
+             lower(btrim(coalesce(x ->> 'domain', ''))) as domain,
+             lower(btrim(coalesce(x ->> 'company', ''))) as company
+        from jsonb_array_elements(p_rows) as x
+    ) r;
+end;
+$$;
+
 -- ---------------------------------------------------------------------------
 -- Access hardening. Keep this section last: it narrows Supabase's default
 -- grants, which give anon and authenticated full rights on every new object.
@@ -1728,9 +1811,11 @@ create policy "session_ok_update" on public.profiles as restrictive
   for update to authenticated
   using ((select public.session_ok())) with check ((select public.session_ok()));
 
--- Visitors who are not signed in may only check a coupon.
+-- Visitors who are not signed in may only check a coupon or file a privacy request.
 revoke execute on all functions in schema public from public, anon;
 grant execute on function public.validate_coupon(text) to anon, authenticated;
+grant execute on function public.submit_privacy_request(text, text, text, text, text) to anon, authenticated;
+grant execute on function public.enrich_match(jsonb) to authenticated;
 grant execute on function public.session_ok() to authenticated;
 grant execute on function public.is_admin() to authenticated;
 grant execute on function public.unlocked_contacts(text[]) to authenticated;

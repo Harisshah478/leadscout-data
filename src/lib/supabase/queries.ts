@@ -1,4 +1,5 @@
 import { blankFilters, extractQueryFacets, type Filters } from "@/lib/filters";
+import type { EnrichInput } from "@/lib/csv";
 import type { Company, Person } from "@/lib/types";
 import { getSupabaseBrowserClient } from "./client";
 
@@ -436,6 +437,24 @@ export async function fetchPeopleByIds(ids: string[]): Promise<PeopleResult> {
   }
   const detailed = await withContactDetails(rows);
   return { rows: detailed.rows, error: firstError ?? detailed.error };
+}
+
+/** Match uploaded rows to contacts. Returns row index -> contact id. */
+export async function matchRows(
+  rows: EnrichInput[],
+): Promise<{ matches: Record<number, string>; error: string | null }> {
+  const matches: Record<number, string> = {};
+  const supabase = getSupabaseBrowserClient();
+  if (!supabase) return { matches, error: "Supabase is not configured." };
+  for (let i = 0; i < rows.length; i += 200) {
+    const { data, error } = await supabase.rpc("enrich_match", { p_rows: rows.slice(i, i + 200) });
+    if (error) return { matches, error: errorMessage(error) };
+    for (const row of (data ?? []) as Row[]) {
+      const id = text(row.person_id);
+      if (id) matches[numberValue(row.i)] = id;
+    }
+  }
+  return { matches, error: null };
 }
 
 export interface PersonResult {

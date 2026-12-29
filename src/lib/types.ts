@@ -117,6 +117,7 @@ export interface Ticket {
   status: "Open" | "Pending" | "Solved";
   age: number;
   tag: string;
+  message?: string;
   reply?: string;
 }
 
@@ -124,6 +125,7 @@ export interface PrivacyRequest {
   id: string;
   type: string;
   who: string;
+  note?: string;
   received: number;
   due: number;
   status: "New" | "In progress" | "Done";

@@ -13,6 +13,7 @@ const ROUTES = [
   "/app/billing",
   "/app/team",
   "/app/integrations",
+  "/app/support",
   "/app/settings",
 ];
 

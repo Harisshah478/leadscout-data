@@ -68,10 +68,19 @@ describe("visitors who are not signed in", () => {
     await expect(as(null, "select id from public.plans")).resolves.toEqual([]);
     await expect(as(null, "select * from public.validate_coupon('X')")).resolves.toEqual([]);
   });
-  it("can send a privacy request", async () => {
+  it("can file a privacy request once, only through the function", async () => {
     await expect(
       as(null, "insert into public.privacy_requests (id) values ('pr1')"),
-    ).resolves.toEqual([]);
+    ).rejects.toThrow(/policy/);
+    const file = (type: string, email: string) =>
+      as(null, `select public.submit_privacy_request('${type}', '${email}', 'Jane')`);
+    await file("remove", "Jane@Acme.test");
+    await file("remove", "jane@acme.test");
+    await expect(file("remove", "not-an-email")).rejects.toThrow(/valid email/);
+    await expect(file("hack", "a@b.test")).rejects.toThrow(/Unknown/);
+    const { rows } = await db.query("select type, email, status from public.privacy_requests");
+    expect(rows).toEqual([{ type: "Deletion", email: "jane@acme.test", status: "New" }]);
+    expect(await as(null, "select id from public.privacy_requests")).toEqual([]);
   });
   it("cannot call workspace functions", async () => {
     await expect(as(null, "select public.company_contact_counts('{c1}')")).rejects.toThrow(/permission/);
@@ -119,6 +128,28 @@ describe("signed-in customers", () => {
     ]);
     expect(await as(alice, "select credits from public.orgs")).toEqual([{ credits: 99 }]);
     expect(await as({ id: ADMIN }, sql)).toEqual([]);
+  });
+  it("matches an uploaded file without revealing contact details", async () => {
+    const rows = JSON.stringify([
+      { i: 0, email: "ONE@acme.test" },
+      { i: 1, name: "two", company: "acme" },
+      { i: 2, name: "Two", company: "Other" },
+      { i: 3, email: "nobody@x.test" },
+    ]);
+    const sql = `select * from public.enrich_match('${rows}')`;
+    expect(await as(alice, sql)).toEqual([
+      { i: 0, person_id: "p1" },
+      { i: 1, person_id: "p2" },
+      { i: 2, person_id: null },
+      { i: 3, person_id: null },
+    ]);
+    await expect(as(null, sql)).rejects.toThrow(/permission/);
+  });
+  it("can open a support ticket that others cannot see", async () => {
+    await as(alice, `insert into public.tickets (id, owner_id, subject, pri, status) values ('t1', '${ALICE}', 'Help', 'Medium', 'Open')`);
+    expect(await as(alice, "select id from public.tickets")).toHaveLength(1);
+    expect(await as({ id: MFA, aal: "aal2" }, "select id from public.tickets")).toEqual([]);
+    expect(await as({ id: ADMIN }, "select id from public.tickets")).toHaveLength(1);
   });
   it("can still use lists", async () => {
     await as(alice, `insert into public.lists (id, owner_id, name) values ('l1', '${ALICE}', 'L')`);

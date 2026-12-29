@@ -241,10 +241,6 @@ export default function HomePage() {
                   <Icon name="check" />
                   Re-viewing and re-exporting unlocked records is free
                 </li>
-                <li>
-                  <Icon name="check" />
-                  Job-change alerts when a saved contact moves company
-                </li>
               </ul>
             </div>
             <div className="shot" aria-hidden="true">
@@ -313,7 +309,7 @@ export default function HomePage() {
               </div>
             </div>
             <div className="split__copy">
-              <span className="eyebrow">Built for teams</span>
+              <span className="eyebrow">Built for teams · coming soon</span>
               <h3>One credit pool, clear limits, no surprises</h3>
               <p>
                 Invite your team, give each person a monthly credit cap and see every unlock and
@@ -330,7 +326,7 @@ export default function HomePage() {
                 </li>
                 <li>
                   <Icon name="check" />
-                  Sync to HubSpot, Zoho CRM or Google Sheets
+                  HubSpot, Zoho CRM and Google Sheets sync (coming soon)
                 </li>
               </ul>
             </div>

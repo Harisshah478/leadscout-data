@@ -129,6 +129,7 @@ test.describe("marketing site", () => {
     page.on("response", (r) => {
       if (r.url().includes("formspree.io")) ok.push(r.url());
     });
+    await page.route("**/rpc/submit_privacy_request", (route) => route.abort());
     await page.route("https://formspree.io/**", (route) =>
       route.fulfill({ status: 200, contentType: "application/json", body: "{}" }),
     );
@@ -148,6 +149,7 @@ test.describe("marketing site", () => {
   });
 
   test("the opt-out form keeps visitors on the page when the service is down", async ({ page }) => {
+    await page.route("**/rpc/submit_privacy_request", (route) => route.abort());
     await page.route("https://formspree.io/**", (route) =>
       route.fulfill({ status: 500, contentType: "application/json", body: "{}" }),
     );

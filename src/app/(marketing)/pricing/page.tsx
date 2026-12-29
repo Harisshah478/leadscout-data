@@ -11,14 +11,14 @@ export const metadata = seo(
 
 const COMPARE: [feature: string, values: string[]][] = [
   ["Credits", ["100 once", "Packs", "12,000 / mo", "40,000 / mo", "150,000 / mo"]],
-  ["Seats", ["1", "1", "1", "3", "10"]],
+  ["Seats", ["1", "1", "1", "3 (soon)", "10 (soon)"]],
   ["Credit rollover", ["–", "Never expire", "Up to 1×", "Up to 2×", "Up to 2×"]],
   ["Bounce-back guarantee", ["✓", "✓", "✓", "✓", "✓"]],
   ["WhatsApp-ready numbers", ["–", "–", "–", "✓", "✓"]],
-  ["Enrichment upload", ["–", "✓", "✓", "✓", "✓"]],
-  ["CRM sync and API", ["–", "–", "–", "✓", "✓"]],
-  ["Per-user credit caps", ["–", "–", "–", "✓", "✓"]],
-  ["SSO, audit log, DPA", ["–", "–", "–", "–", "✓"]],
+  ["Enrichment upload", ["✓", "✓", "✓", "✓", "✓"]],
+  ["CRM sync and API", ["–", "–", "–", "Soon", "Soon"]],
+  ["Per-user credit caps", ["–", "–", "–", "Soon", "Soon"]],
+  ["Data processing agreement", ["–", "–", "–", "–", "✓"]],
   [
     "Done-for-you list",
     ["Rs 1 / contact", "Rs 1 / contact", "Rs 1 / contact", "Rs 1 / contact", "1 included / mo"],
