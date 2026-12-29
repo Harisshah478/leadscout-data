@@ -95,7 +95,7 @@ export function StaffView() {
           <h2>Platform admins</h2>
         </div>
         {admins.length ? (
-          <ul className="list">
+          <ul className="list list--wrap">
             {admins.map((u) => (
               <li key={u.id}>
                 <Avatar name={u.name} />
