@@ -5,7 +5,7 @@ import { seo } from "@/lib/seo";
 
 export const metadata = seo(
   "About",
-  "LeadScout builds verified B2B contact data around your target audience, with a focus on Pakistan and the Gulf.",
+  "LeadScout builds B2B contact data around your target audience, with most contacts in the US and UK and prices in rupees.",
   "/about",
 );
 
@@ -34,7 +34,7 @@ export default function AboutPage() {
       <DocHero
         eyebrow="About"
         title="Data built around your target audience."
-        lead="LeadScout helps teams in Pakistan, the Gulf and beyond find and reach the right decision makers."
+        lead="LeadScout helps freelancers and agencies in Pakistan reach decision makers in the US, the UK and beyond."
       />
       <section className="wrap doc">
         <p>

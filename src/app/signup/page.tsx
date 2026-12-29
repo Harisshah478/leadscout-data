@@ -13,7 +13,7 @@ export default function SignupPage() {
     <AuthShell
       aside={
         <AuthAside
-          title="Join teams finding buyers the global tools miss."
+          title="Find your next client in the US or UK."
           ticks={[
             "100 free credits, enough for 100 full contacts",
             "Verified date and source on every record",

@@ -7,8 +7,8 @@ import { ExitIntent } from "@/components/site/exit-intent";
 import { seo } from "@/lib/seo";
 
 export const metadata = seo(
-  "Verified B2B contacts for Pakistan, the Gulf and beyond",
-  "Search verified B2B contacts and companies across Pakistan, the GCC, the UK and North America. Every record shows when it was last verified. 100 free credits, no card, and bounced emails are credited back.",
+  "US and UK business contacts, priced in rupees",
+  "Search B2B contacts in the United States, the United Kingdom and beyond by job title, industry and country. Priced in rupees. 100 free credits, no card, and bounced emails are credited back.",
   "/",
 );
 
@@ -31,9 +31,9 @@ const FEATURES: [icon: string, title: string, body: string][] = [
     "If an unlocked email bounces within 30 days, report it and the credit is returned automatically.",
   ],
   [
-    "whatsapp",
-    "WhatsApp-ready numbers",
-    "Mobile numbers flagged when they are on WhatsApp, the channel your Pakistani and Gulf buyers actually answer.",
+    "phone",
+    "Phone numbers at no extra cost",
+    "When we have a phone number for a contact, the same credit unlocks it along with the email.",
   ],
   [
     "upload",
@@ -68,7 +68,6 @@ const COMPARE: [row: string, us: string, them: string][] = [
   ["Phone numbers", "Included in the same credit", "Often extra credits"],
   ["Verification date shown", "On every record", "Rarely"],
   ["Bounced email", "Credit returned", "Varies"],
-  ["Pakistan & GCC focus", "Core coverage", "Thin coverage"],
 ];
 
 const TRUST: [icon: string, title: string, body: string][] = [
@@ -132,12 +131,11 @@ export default function HomePage() {
             it was last checked <span aria-hidden="true">→</span>
           </Link>
           <h1>
-            Reach the decision makers <em>other databases miss.</em>
+            Reach the decision makers <em>in the US and UK.</em>
           </h1>
           <p className="lede">
-            Search verified emails, mobile and WhatsApp numbers for B2B buyers in Pakistan, the Gulf
-            and beyond. Pay in rupees, only for contacts you unlock, and get credits back for
-            anything that bounces.
+            Find business contacts by job title, industry and country. Prices are in rupees, you
+            only use credits on contacts you unlock, and you get them back for emails that bounce.
           </p>
           <div className="hero__cta">
             <Link className="btn btn--primary btn--lg" href="/signup">
@@ -188,10 +186,7 @@ export default function HomePage() {
           <div className="sh sh--c">
             <span className="eyebrow">The platform</span>
             <h2>Everything from first search to booked meeting</h2>
-            <p>
-              Built like the global tools your team already knows, priced and sourced for the
-              markets they ignore.
-            </p>
+            <p>Built for freelancers and agencies in Pakistan who sell to clients abroad.</p>
           </div>
           <div className="features">
             {FEATURES.map(([icon, title, body]) => (
@@ -230,23 +225,21 @@ export default function HomePage() {
             </div>
             <div className="shot" aria-hidden="true">
               <div className="row">
-                <Avatar name="Ayesha Malik" large />
+                <Avatar name="James Carter" large />
                 <div className="grow">
-                  <b>Ayesha Malik</b>
-                  <div className="muted">Head of Marketing · Indus Textiles</div>
+                  <b>James Carter</b>
+                  <div className="muted">Head of Marketing · Harbor Media</div>
                 </div>
                 <span className="badge badge--ok badge--dot">Verified</span>
               </div>
               <hr className="divider" style={{ margin: "4px 0" }} />
               <div className="row row--between">
                 <span className="muted">Email</span>
-                <span className="mono">amalik@industextiles.pk</span>
+                <span className="mono">jcarter@harbormedia.example</span>
               </div>
               <div className="row row--between">
                 <span className="muted">Mobile</span>
-                <span className="mono">
-                  +92 300 ••• 4471 <span className="badge badge--ok">WhatsApp</span>
-                </span>
+                <span className="mono">+1 512 555 ••42</span>
               </div>
               <div className="row row--between">
                 <span className="muted">Last verified</span>
@@ -340,7 +333,7 @@ export default function HomePage() {
         <div className="wrap">
           <div className="sh sh--c">
             <span className="eyebrow">Why LeadScout</span>
-            <h2 id="cmp-t">Made for the markets global tools treat as an afterthought</h2>
+            <h2 id="cmp-t">How our pricing compares with global tools</h2>
           </div>
           <div
             className="table-wrap"

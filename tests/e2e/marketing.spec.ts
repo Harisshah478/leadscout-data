@@ -114,11 +114,11 @@ test.describe("marketing site", () => {
     await page.getByRole("button", { name: "Search", exact: true }).click();
     await expect(count).not.toContainText("720 matching contacts");
 
-    await page
-      .locator(".demo__tags button", { hasText: "Real estate developers in Dubai" })
-      .click();
-    await expect(box).toHaveValue("Real estate developers in Dubai");
+    await page.locator(".demo__tags button", { hasText: "Sales directors in Manchester" }).click();
+    await expect(box).toHaveValue("Sales directors in Manchester");
     await expect(count).toContainText("matching contacts");
+    await expect(rows.first()).toContainText("Sales Director");
+    await expect(rows.first()).toContainText("Manchester, GB");
 
     // the call to action carries the active query through to sign-up
     await expect(page.locator(".demo__gate a")).toHaveAttribute("href", /^\/signup\?q=/);

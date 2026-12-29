@@ -16,16 +16,18 @@ const SYN: Record<string, string> = {
   hr: "human resources",
   managers: "manager",
   heads: "head",
+  directors: "director",
+  founders: "founder",
   developers: "real estate",
   software: "software",
   textile: "textiles",
 };
 
 const TAGS = [
-  "CEOs of software companies in Karachi",
-  "Procurement heads, textiles, Faisalabad",
-  "Real estate developers in Dubai",
-  "HR managers in Islamabad",
+  "Marketing managers in London",
+  "CEOs in New York",
+  "Sales directors in Manchester",
+  "HR managers in London",
 ];
 
 function words(s: string): string[] {
@@ -33,20 +35,23 @@ function words(s: string): string[] {
     .toLowerCase()
     .replace(/[^a-z0-9 ]/g, " ")
     .split(/\s+/)
-    .filter((w) => w.length > 2 && !STOP.includes(w));
+    .filter((w) => (w.length > 2 || w in SYN) && !STOP.includes(w));
 }
 
 function match(text: string) {
   const ws = words(text).map((w) => SYN[w] ?? w);
-  let list = data.people.filter((p) => {
-    if (!ws.length) return true;
+  const scored = data.people.map((p) => {
     const hay =
       `${p.title} ${p.dept} ${p.industry} ${p.city} ${p.country} ${p.seniority}`.toLowerCase();
     const hits = ws.filter((w) => hay.includes(w)).length;
-    return hits >= Math.min(2, ws.length);
+    const title = `${p.title} ${p.dept}`.toLowerCase();
+    const titleHits = ws.filter((w) => title.includes(w)).length;
+    return { p, hits, titleHits, core: p.cc === "US" || p.cc === "GB" ? 1 : 0 };
   });
-  if (!list.length) list = data.people.slice(0, 6);
-  return list;
+  // Best match first (job title breaks ties), then the US and UK, where most of the real contacts are.
+  scored.sort((a, b) => b.hits - a.hits || b.titleHits - a.titleHits || b.core - a.core);
+  const list = scored.filter((s) => s.hits >= Math.min(2, ws.length)).map((s) => s.p);
+  return list.length ? list : scored.slice(0, 6).map((s) => s.p);
 }
 
 export function DemoSearch() {
@@ -75,7 +80,7 @@ export function DemoSearch() {
           <input
             className="input"
             type="search"
-            placeholder="e.g. Marketing managers at textile companies in Lahore"
+            placeholder="e.g. Marketing managers in London"
             aria-label="Describe who you want to reach"
             value={q}
             onChange={(e) => {

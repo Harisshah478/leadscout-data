@@ -59,7 +59,7 @@ export function ExitIntent() {
         <input
           className="input"
           id="ex-who"
-          placeholder="e.g. Hospital administrators in Karachi"
+          placeholder="e.g. Marketing managers in London"
           value={who}
           onChange={(e) => setWho(e.target.value)}
         />

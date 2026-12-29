@@ -11,10 +11,10 @@ import { companyFromEmail, emailOk } from "./email";
 
 const STEP_LABELS = ["Your account", "Your company", "Your first search"] as const;
 const MARKETS: [value: string, label: string][] = [
-  ["Pakistan", "Pakistan"],
-  ["GCC", "UAE / Saudi / Qatar"],
-  ["UK", "United Kingdom"],
   ["North America", "US / Canada"],
+  ["UK", "United Kingdom"],
+  ["GCC", "UAE / Saudi / Qatar"],
+  ["Pakistan", "Pakistan"],
 ];
 const TEAM_SIZES: [value: string, label: string][] = [
   ["Just me", "Just me"],
@@ -460,7 +460,7 @@ export function SignupWizard() {
           <Input
             id="icp"
             name="icp"
-            placeholder="e.g. HR managers at software companies in Lahore"
+            placeholder="e.g. HR managers at software companies in New York"
             ref={icpRef}
           />
         </Field>
@@ -472,7 +472,7 @@ export function SignupWizard() {
           <div className="choice" role="group" aria-labelledby="mk-l" id="signup-markets">
             {MARKETS.map(([value, label]) => (
               <label key={value}>
-                <input type="checkbox" value={value} defaultChecked={value === "Pakistan"} />{" "}
+                <input type="checkbox" value={value} defaultChecked={value === "North America"} />{" "}
                 {label}
               </label>
             ))}
