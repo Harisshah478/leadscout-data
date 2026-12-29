@@ -70,8 +70,14 @@ try {
   const browser = await chromium.launch();
   const page = await browser.newPage();
   const violations = [];
-  page.on("securitypolicyviolation", (e) => {
-    violations.push(`${e.violatedDirective} ${e.blockedURI} at ${page.url()}`);
+  // Playwright has no CSP event; Chromium reports violations as console errors.
+  page.on("console", (message) => {
+    if (/Content Security Policy/i.test(message.text())) {
+      violations.push(`${message.text()} at ${page.url()}`);
+    }
+  });
+  page.on("pageerror", (error) => {
+    violations.push(`page error: ${error.message} at ${page.url()}`);
   });
   for (const route of ROUTES) {
     const response = await page.goto(`${BASE}${route}`, { waitUntil: "networkidle" });
