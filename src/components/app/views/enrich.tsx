@@ -1,12 +1,18 @@
 "use client";
 
-import Link from "next/link";
 import { useRef, useState } from "react";
+import { useActions } from "@/components/app/actions";
 import { useToast } from "@/components/overlays/toast";
 import { Callout } from "@/components/ui/form";
 import { Icon } from "@/components/ui/icon";
-import { EmptyState, PageHeader } from "@/components/ui/page";
+import { PageHeader } from "@/components/ui/page";
+import { enrichInputs, parseCsv, quote } from "@/lib/csv";
 import { n } from "@/lib/format";
+import { fetchPeopleByIds, matchRows } from "@/lib/supabase/queries";
+import { useWorkspace } from "@/stores/workspace";
+
+const MAX_ROWS = 5000;
+const ADDED = ["Title", "Company", "Domain", "City", "Country", "Email", "Email status", "Phone", "LinkedIn"];
 
 const MAP_OPTS = [
   "Full name",
@@ -15,7 +21,6 @@ const MAP_OPTS = [
   "Company",
   "Domain",
   "Email",
-  "LinkedIn URL",
   "Ignore",
 ];
 
@@ -27,14 +32,14 @@ function guess(h: string): string {
   if (/first/.test(s)) return "First name";
   if (/last/.test(s)) return "Last name";
   if (/name/.test(s)) return "Full name";
-  if (/linkedin/.test(s)) return "LinkedIn URL";
+  if (/linkedin/.test(s)) return "Ignore";
   return "Ignore";
 }
 
 interface Parsed {
   name: string;
   head: string[];
-  rows: number;
+  rows: string[][];
   mapping: string[];
 }
 
@@ -42,6 +47,65 @@ export function EnrichView() {
   const toast = useToast();
   const [drag, setDrag] = useState(false);
   const [parsed, setParsed] = useState<Parsed | null>(null);
+  const [matches, setMatches] = useState<Record<number, string> | null>(null);
+  const [busy, setBusy] = useState(false);
+  const { unlock } = useActions();
+  const unlocked = useWorkspace((s) => s.unlocked);
+  const ids = matches ? [...new Set(Object.values(matches))] : [];
+  const cost = ids.filter((id) => !unlocked[id]).length;
+
+  async function findMatches() {
+    if (!parsed || busy) return;
+    const inputs = enrichInputs(parsed.rows, parsed.mapping);
+    if (!inputs.length) {
+      toast("Map an Email column, or a name plus a company or domain", { bad: true });
+      return;
+    }
+    setBusy(true);
+    const res = await matchRows(inputs);
+    setBusy(false);
+    if (res.error) {
+      toast(`Couldn't match this file: ${res.error}`, { bad: true });
+      return;
+    }
+    setMatches(res.matches);
+  }
+
+  async function download() {
+    if (!parsed || !matches) return;
+    setBusy(true);
+    const res = await fetchPeopleByIds(ids);
+    setBusy(false);
+    if (res.error) {
+      toast("Couldn't load the contact details. Try again; you won't be charged twice.", {
+        bad: true,
+      });
+      return;
+    }
+    const byId = new Map(res.rows.map((p) => [p.id, p]));
+    const lines = [[...parsed.head, ...ADDED.map((c) => `LeadScout ${c}`)]];
+    parsed.rows.forEach((cells, i) => {
+      const p = byId.get(matches[i] ?? "");
+      lines.push([
+        ...parsed.head.map((_, j) => cells[j] ?? ""),
+        ...(p
+          ? [p.title, p.company, p.domain, p.city, p.country, p.email, p.emailStatus, p.phone, p.linkedin]
+          : ADDED.map(() => "")),
+      ]);
+    });
+    const url = URL.createObjectURL(
+      new Blob(["\ufeff" + lines.map((l) => l.map(quote).join(",")).join("\r\n")], {
+        type: "text/csv;charset=utf-8",
+      }),
+    );
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = parsed.name.replace(/\.csv$/i, "") + "-enriched.csv";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    useWorkspace.getState().log(`Enriched ${parsed.name}: ${ids.length} contacts`, "upload");
+  }
+
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   function read(f: File) {
@@ -50,29 +114,27 @@ export function EnrichView() {
       return toast("That file is over 5 MB. Split it and try again.", { bad: true });
     const r = new FileReader();
     r.onload = () => {
-      const lines = String(r.result)
-        .split(/\r?\n/)
-        .filter((x) => x.trim());
+      const lines = parseCsv(String(r.result));
       if (lines.length < 2) return toast("The file has no data rows", { bad: true });
-      const head = lines[0]
-        .split(",")
-        .map((h) => h.replace(/^"|"$/g, "").trim())
-        .slice(0, 12);
+      if (lines.length - 1 > MAX_ROWS)
+        return toast(`Upload up to ${n(MAX_ROWS)} rows at a time.`, { bad: true });
+      const head = lines[0].map((h) => h.trim());
+      setMatches(null);
       setParsed({
         name: f.name,
         head,
-        rows: lines.length - 1,
+        rows: lines.slice(1),
         mapping: head.map(guess),
       });
     };
-    r.readAsText(f.slice(0, 2e6));
+    r.readAsText(f);
   }
 
   return (
     <>
       <PageHeader
         title="Enrich a file"
-        desc="Upload a CSV to preview column mapping. Automated enrichment isn't connected yet."
+        desc="Upload a CSV and we'll add titles, emails and phone numbers for the people we can match."
       />
       <div className="grid-main">
         <section className="card">
@@ -106,7 +168,7 @@ export function EnrichView() {
                 <Icon name="upload" size="lg" />
               </div>
               <h3>Drop a CSV here or click to choose</h3>
-              <p>Up to 10,000 rows. Columns like name, company, domain, email or LinkedIn URL.</p>
+              <p>Up to 5,000 rows. Include an email column, or a name plus company or domain.</p>
               <input
                 type="file"
                 id="file"
@@ -116,6 +178,7 @@ export function EnrichView() {
                 onChange={(e) => {
                   const f = e.target.files?.[0];
                   if (f) read(f);
+                  e.target.value = "";
                 }}
               />
             </label>
@@ -124,7 +187,7 @@ export function EnrichView() {
               <div id="map">
                 <Callout tone="info" icon="file">
                   <span>
-                    <b>{parsed.name}</b> · {n(parsed.rows)} rows
+                    <b>{parsed.name}</b> · {n(parsed.rows.length)} rows
                   </span>
                 </Callout>
                 <h3 style={{ fontSize: 14, marginTop: 6 }}>Map your columns</h3>
@@ -147,7 +210,8 @@ export function EnrichView() {
                               className="select input--sm"
                               aria-label={`Mapping for ${h}`}
                               value={parsed.mapping[i]}
-                              onChange={(e) =>
+                              onChange={(e) => {
+                                setMatches(null);
                                 setParsed((s) =>
                                   s
                                     ? {
@@ -157,8 +221,8 @@ export function EnrichView() {
                                         ),
                                       }
                                     : s,
-                                )
-                              }
+                                );
+                              }}
                             >
                               {MAP_OPTS.map((o) => (
                                 <option key={o}>{o}</option>
@@ -170,13 +234,41 @@ export function EnrichView() {
                     </tbody>
                   </table>
                 </div>
-                <Callout tone="warn" icon="help">
-                  <span>
-                    This CSV is only previewed in your browser. No credits were charged and no file
-                    was uploaded. Need enriched contacts now?{" "}
-                    <Link href="/app/requests">Place a done-for-you request</Link>.
-                  </span>
-                </Callout>
+                {matches && (
+                  <Callout tone={ids.length ? "ok" : "warn"} icon="users">
+                    <span>
+                      Matched <b>{n(Object.keys(matches).length)}</b> of {n(parsed.rows.length)}{" "}
+                      rows.{" "}
+                      {ids.length > 0 &&
+                        (cost
+                          ? `Unlocking the contact details costs ${n(cost)} credits.`
+                          : "You have already unlocked them, so the download is free.")}
+                    </span>
+                  </Callout>
+                )}
+                <div className="row" style={{ marginTop: 10 }}>
+                  {!matches ? (
+                    <button
+                      className="btn btn--primary"
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void findMatches()}
+                    >
+                      {busy ? "Matching…" : "Find matches (free)"}
+                    </button>
+                  ) : (
+                    ids.length > 0 && (
+                      <button
+                        className="btn btn--primary"
+                        type="button"
+                        disabled={busy}
+                        onClick={() => (cost ? unlock(ids, () => void download()) : void download())}
+                      >
+                        {busy ? "Preparing…" : cost ? "Unlock and download" : "Download"}
+                      </button>
+                    )
+                  )}
+                </div>
               </div>
             )}
           </div>
@@ -189,28 +281,18 @@ export function EnrichView() {
             </div>
             <ol className="timeline" style={{ paddingTop: 14 }}>
               <li>
-                Upload<small>Your file is read in the browser for this preview.</small>
+                Upload<small>The file stays in your browser. Only the mapped columns are sent to match.</small>
               </li>
               <li>
                 Map columns<small>We guess the mapping so you can check it.</small>
               </li>
               <li>
-                Enrichment<small>Automated enrichment is coming soon.</small>
+                Match<small>Finding matches is free. You pay 1 credit per new contact.</small>
               </li>
               <li>
                 Download<small>Same file back, with new columns.</small>
               </li>
             </ol>
-          </section>
-          <section className="card">
-            <div className="card__hd">
-              <h2>Recent jobs</h2>
-            </div>
-            <EmptyState
-              icon="upload"
-              title="No jobs yet"
-              desc="Enrichment jobs will appear here when automated processing is available."
-            />
           </section>
         </aside>
       </div>

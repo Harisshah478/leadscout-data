@@ -22,12 +22,24 @@ export function PrivacyView() {
       ? "Deletes matching people records, removes them from customer lists and unlocks, and adds the email to the suppression list. This can't be undone."
       : target?.type === "Opt-out"
         ? "Adds the email to the suppression list and clears email and phone fields on matching people across all workspaces."
-        : "Email delivery is not connected yet. Send the account data manually, then mark this request done here.";
+        : target?.type === "Correction"
+          ? "This only closes the request. Correct the record first, then mark it done here."
+          : "Email delivery is not connected yet. Send the account data manually, then mark this request done here.";
 
   const cols: Col<PrivacyRequest>[] = [
     { key: "id", label: "Request", render: (r) => <span className="mono">{r.id}</span> },
     { key: "type", label: "Type", render: (r) => r.type },
-    { key: "who", label: "Person", render: (r) => <span className="mono">{r.who}</span> },
+    { key: "who", label: "Person", render: (r) => (
+        <>
+          <span className="mono">{r.who}</span>
+          {r.note && (
+            <div className="muted" style={{ fontSize: 12.5 }}>
+              {r.note}
+            </div>
+          )}
+        </>
+      ),
+    },
     {
       key: "due",
       label: "Due",

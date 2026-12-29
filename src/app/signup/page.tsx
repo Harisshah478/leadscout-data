@@ -18,25 +18,8 @@ export default function SignupPage() {
             "100 free credits, enough for 100 full contacts",
             "Verified date and source on every record",
             "Bounced emails credited back",
-            "Pay in PKR: JazzCash, Easypaisa or card",
+            "Prices in Pakistani rupees",
           ]}
-          extra={
-            <div
-              className="shot"
-              style={{
-                background: "rgba(255,255,255,.04)",
-                borderColor: "rgba(255,255,255,.1)",
-                boxShadow: "none",
-                color: "#c4d2e3",
-              }}
-            >
-              <span className="slot">Sample quote</span>
-              <p style={{ color: "#fff", fontSize: 15 }}>
-                “Replace with a real customer quote about time saved or meetings booked.”
-              </p>
-              <span>Customer name, Company</span>
-            </div>
-          }
         />
       }
     >

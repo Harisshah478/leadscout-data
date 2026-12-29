@@ -60,8 +60,7 @@ export function SiteHeader() {
 
       {onHome && (
         <div className="announce">
-          <b>New:</b> pay in PKR with JazzCash, Easypaisa or card. Every account starts with 100
-          free credits.
+          Priced in Pakistani rupees. Every account starts with 100 free credits.
           <Link href="/signup">Claim yours →</Link>
         </div>
       )}

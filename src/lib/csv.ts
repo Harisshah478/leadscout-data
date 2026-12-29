@@ -82,3 +82,61 @@ export function downloadCsv(filename: string, content: string): void {
   a.remove();
   URL.revokeObjectURL(url);
 }
+
+/** Parse CSV text: quoted fields, escaped quotes, line breaks inside quotes. */
+export function parseCsv(input: string): string[][] {
+  const src = input.replace(/^\ufeff/, "");
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let field = "";
+  let quoted = false;
+  const endRow = () => {
+    row.push(field);
+    field = "";
+    if (row.some((v) => v.trim())) rows.push(row);
+    row = [];
+  };
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    if (quoted) {
+      if (ch !== '"') field += ch;
+      else if (src[i + 1] === '"') {
+        field += '"';
+        i++;
+      } else quoted = false;
+    } else if (ch === '"' && !field) quoted = true;
+    else if (ch === ",") {
+      row.push(field);
+      field = "";
+    } else if (ch === "\n") endRow();
+    else if (ch !== "\r") field += ch;
+  }
+  endRow();
+  return rows;
+}
+
+export interface EnrichInput {
+  i: number;
+  email: string;
+  name: string;
+  domain: string;
+  company: string;
+}
+
+/** Turn mapped CSV rows into match keys. Rows with nothing to match on are skipped. */
+export function enrichInputs(rows: string[][], mapping: string[]): EnrichInput[] {
+  const out: EnrichInput[] = [];
+  rows.forEach((cells, i) => {
+    const get = (label: string) => (cells[mapping.indexOf(label)] ?? "").trim();
+    const email = get("Email");
+    const name = get("Full name") || [get("First name"), get("Last name")].filter(Boolean).join(" ");
+    const domain = get("Domain")
+      .toLowerCase()
+      .replace(/^https?:\/\//, "")
+      .replace(/^www\./, "")
+      .replace(/[/?#].*$/, "");
+    const company = get("Company");
+    if (email || (name && (domain || company))) out.push({ i, email, name, domain, company });
+  });
+  return out;
+}

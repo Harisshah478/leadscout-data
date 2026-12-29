@@ -5,7 +5,7 @@ import type { SVGProps } from "react";
  * compile-time constant, so it is safe to inject as static HTML.
  */
 export const ICON_PATHS: Record<string, string> = {
-  logo: '<rect x="2.5" y="2.5" width="19" height="19" rx="5.5" fill="currentColor" stroke="none"/><path d="M8 7v10h8" stroke="#fff" stroke-width="2.4"/><circle cx="16" cy="9" r="2" fill="#fff" stroke="none"/>',
+  logo: '<rect x="2.5" y="2.5" width="19" height="19" rx="5.5" fill="currentColor" stroke="none"/><path d="M8 7v10h8" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16" cy="9" r="2" fill="#fff" stroke="none"/>',
   home: '<path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',
   users:
     '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.7-3.6 3.2-5.6 6.5-5.6s5.8 2 6.5 5.6M16 4.6a3.5 3.5 0 0 1 0 6.8M21.5 20c-.4-2.4-1.6-4.1-3.5-5"/>',

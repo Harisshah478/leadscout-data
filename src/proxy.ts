@@ -67,6 +67,10 @@ function isProtected(pathname: string): boolean {
   return PROTECTED_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
 
+function isWorkspace(pathname: string): boolean {
+  return isProtected(pathname) && !pathname.startsWith("/update-password");
+}
+
 function loginUrl(request: NextRequest): URL {
   const url = request.nextUrl.clone();
   url.pathname = "/login";
@@ -174,6 +178,25 @@ export async function proxy(request: NextRequest) {
     }
   }
   const locked = Boolean(profile?.status && profile.status !== "Active");
+
+  // A password alone is not enough for accounts with an authenticator. The
+  // database decides, because the factor list in the cookie can be edited.
+  // /update-password is left out: password-reset links always start at aal1.
+  let needsMfa = false;
+  if (!locked && aal !== "aal2" && (isWorkspace(pathname) || AUTH_PAGES.has(pathname))) {
+    try {
+      const { data } = await supabase.rpc("session_ok");
+      needsMfa = data !== true;
+    } catch {
+      needsMfa = true;
+    }
+  }
+  if (needsMfa) {
+    if (AUTH_PAGES.has(pathname)) return next();
+    const url = loginUrl(request);
+    url.searchParams.set("error", "mfa");
+    return redirect(url);
+  }
 
   if (isProtected(pathname) && locked) {
     if (supabase) {

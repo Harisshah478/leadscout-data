@@ -22,17 +22,63 @@ create table if not exists public.profiles (
 alter table public.profiles
   add column if not exists status text not null default 'Active';
 
-create or replace function public.is_admin()
+-- True when the caller may use the workspace: the account is active and, if it
+-- has a verified authenticator, this session has passed two-factor (aal2).
+-- plpgsql because the referenced tables are created later in this file.
+create or replace function public.session_ok()
 returns boolean
-language sql
+language plpgsql
 stable
 security definer
 set search_path = public
 as $$
-  select exists (
-    select 1 from public.profiles
-    where id = auth.uid() and role = 'admin'
+begin
+  return exists (
+    select 1 from public.profiles where id = auth.uid() and status = 'Active'
+  ) and (
+    coalesce(auth.jwt() ->> 'aal', 'aal1') = 'aal2'
+    or not exists (
+      select 1 from auth.mfa_factors
+       where user_id = auth.uid() and status::text = 'verified'
+    )
   );
+end;
+$$;
+
+create or replace function public.session_require()
+returns void
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+begin
+  if not public.session_ok() then
+    raise exception 'Two-factor authentication or an active account is required'
+      using errcode = '42501';
+  end if;
+end;
+$$;
+
+-- Platform admin with a valid session. Honours the "require 2FA for staff" flag,
+-- so row policies and RPCs enforce the same rule.
+create or replace function public.is_admin()
+returns boolean
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+begin
+  return exists (
+    select 1 from public.profiles where id = auth.uid() and role = 'admin'
+  ) and public.session_ok() and (
+    coalesce(auth.jwt() ->> 'aal', 'aal1') = 'aal2'
+    or not exists (
+      select 1 from public.flags where key = 'requireMfaStaff' and "on"
+    )
+  );
+end;
 $$;
 
 create table if not exists public.companies (
@@ -321,6 +367,7 @@ alter table public.fulfilment_requests add column if not exists owner_id uuid re
 alter table public.tickets add column if not exists owner_id uuid references auth.users(id) on delete set null;
 
 drop index if exists public.people_email_idx;
+create index if not exists people_email_lower_idx on public.people (lower(email));
 drop index if exists public.people_domain_idx;
 drop index if exists public.people_country_industry_idx;
 drop index if exists public.people_extra_idx;
@@ -396,14 +443,14 @@ create policy "profiles_update_own" on public.profiles
 
 drop policy if exists "catalog_read" on public.companies;
 create policy "catalog_read" on public.companies
-  for select to anon, authenticated using (true);
+  for select to authenticated using (true);
 drop policy if exists "catalog_admin_write" on public.companies;
 create policy "catalog_admin_write" on public.companies
   for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
 drop policy if exists "people_read" on public.people;
 create policy "people_read" on public.people
-  for select to anon, authenticated using (true);
+  for select to authenticated using (true);
 drop policy if exists "people_admin_write" on public.people;
 create policy "people_admin_write" on public.people
   for all to authenticated using (public.is_admin()) with check (public.is_admin());
@@ -413,13 +460,29 @@ declare
   t text;
 begin
   foreach t in array array[
-    'team_members', 'orders', 'fulfilment_requests', 'tickets',
-    'lists', 'unlocks', 'audit_log', 'saved_searches', 'exports'
+    'team_members', 'fulfilment_requests', 'tickets',
+    'lists', 'audit_log', 'saved_searches', 'exports'
   ] loop
     execute format('drop policy if exists %I on public.%I', 'tenant_access_' || t, t);
     execute format(
       'create policy %I on public.%I for all to authenticated using (owner_id = auth.uid() or public.is_admin()) with check (owner_id = auth.uid() or public.is_admin())',
       'tenant_access_' || t, t
+    );
+  end loop;
+end $$;
+
+-- Unlocks spend credits and orders record payments, so customers can only read
+-- them. Writes go through security definer functions.
+do $$
+declare
+  t text;
+begin
+  foreach t in array array['orders', 'unlocks'] loop
+    execute format('drop policy if exists %I on public.%I', 'tenant_access_' || t, t);
+    execute format('drop policy if exists %I on public.%I', 'tenant_read_' || t, t);
+    execute format(
+      'create policy %I on public.%I for select to authenticated using (owner_id = auth.uid() or public.is_admin())',
+      'tenant_read_' || t, t
     );
   end loop;
 end $$;
@@ -438,9 +501,8 @@ create policy "list_items_access" on public.list_items
   using (exists (select 1 from public.lists l where l.id = list_id and (l.owner_id = auth.uid() or public.is_admin())))
   with check (exists (select 1 from public.lists l where l.id = list_id and (l.owner_id = auth.uid() or public.is_admin())));
 
+-- Public requests go through submit_privacy_request().
 drop policy if exists "privacy_public_submit" on public.privacy_requests;
-create policy "privacy_public_submit" on public.privacy_requests
-  for insert to anon with check (true);
 drop policy if exists "privacy_admin_read" on public.privacy_requests;
 create policy "privacy_admin_read" on public.privacy_requests
   for select to authenticated using (public.is_admin());
@@ -576,6 +638,7 @@ begin
   if v_uid is null then
     raise exception 'Sign in required' using errcode = '28000';
   end if;
+  perform public.session_require();
 
   if exists (select 1 from public.flags where key = 'maintenance' and "on") then
     raise exception 'Maintenance mode is on. Unlocks are paused.' using errcode = 'P0001', detail = 'maintenance';
@@ -655,7 +718,7 @@ as $$
 $$;
 
 revoke all on function public.company_contact_counts(text[]) from public;
-grant execute on function public.company_contact_counts(text[]) to anon, authenticated;
+grant execute on function public.company_contact_counts(text[]) to authenticated;
 
 -- Update safe workspace fields (name and merged extra prefs) for the signed-in owner.
 -- Credits and plan stay server-controlled through RPCs/payments.
@@ -672,6 +735,7 @@ begin
   if v_uid is null then
     raise exception 'Sign in required' using errcode = '28000';
   end if;
+  perform public.session_require();
   update public.orgs
      set name = coalesce(nullif(btrim(coalesce(p_name, '')), ''), name),
          extra = coalesce(extra, '{}'::jsonb) || coalesce(p_extra, '{}'::jsonb),
@@ -710,6 +774,7 @@ begin
   if v_uid is null then
     raise exception 'Sign in required' using errcode = '28000';
   end if;
+  perform public.session_require();
   v_reward := case p_key
     when 'list' then 10
     when 'export' then 10
@@ -780,6 +845,7 @@ begin
   if v_uid is null then
     raise exception 'Sign in required' using errcode = '28000';
   end if;
+  perform public.session_require();
 
   if exists (select 1 from public.flags where key = 'selfServeRefund' and not "on") then
     raise exception 'Self-serve bounce refunds are disabled.' using errcode = 'P0001';
@@ -849,13 +915,12 @@ security definer
 set search_path = public
 as $$
 begin
-  if auth.uid() is null or not public.is_admin() then
+  if not exists (
+    select 1 from public.profiles where id = auth.uid() and role = 'admin'
+  ) then
     raise exception 'Admin access required' using errcode = '42501';
   end if;
-  if exists (
-    select 1 from public.flags
-     where key = 'requireMfaStaff' and "on" = true
-  ) and coalesce(auth.jwt() ->> 'aal', 'aal1') <> 'aal2' then
+  if not public.is_admin() then
     raise exception 'Two-factor authentication required' using errcode = '42501';
   end if;
 end;
@@ -1559,6 +1624,7 @@ begin
   if v_uid is null then
     raise exception 'Sign in required' using errcode = '28000';
   end if;
+  perform public.session_require();
 
   select coalesce(nullif(btrim(name), ''), email, 'User'), email
     into v_who, v_name
@@ -1602,3 +1668,157 @@ $$;
 
 revoke all on function public.delete_workspace() from public;
 grant execute on function public.delete_workspace() to authenticated;
+
+-- Opt-out form: anyone may file a request; staff verify and complete it.
+create or replace function public.submit_privacy_request(
+  p_type text, p_email text, p_name text default '', p_company text default '', p_details text default ''
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_email text := lower(btrim(coalesce(p_email, '')));
+  v_type text := case p_type
+    when 'remove' then 'Deletion'
+    when 'correct' then 'Correction'
+    when 'access' then 'Access request'
+    when 'stop-marketing' then 'Opt-out'
+  end;
+begin
+  if v_type is null then
+    raise exception 'Unknown request type' using errcode = 'P0001';
+  end if;
+  if length(v_email) > 254 or v_email !~ '^[^@[:space:]]+@[^@[:space:]]+[.][^@[:space:]]+$' then
+    raise exception 'Enter a valid email' using errcode = 'P0001';
+  end if;
+  -- The same open request again is a success, not a second row.
+  if exists (
+    select 1 from public.privacy_requests
+     where email = v_email and type = v_type and status <> 'Done'
+  ) then
+    return jsonb_build_object('ok', true);
+  end if;
+  if (select count(*) from public.privacy_requests where created_at > now() - interval '1 hour') >= 200 then
+    raise exception 'Too many requests. Please email us instead.' using errcode = 'P0001';
+  end if;
+  insert into public.privacy_requests (id, type, who, email, received, due, status, extra)
+  values (
+    'pr_' || replace(gen_random_uuid()::text, '-', ''), v_type, v_email, v_email, 0, 30, 'New',
+    jsonb_strip_nulls(jsonb_build_object(
+      'name', nullif(left(btrim(coalesce(p_name, '')), 120), ''),
+      'company', nullif(left(btrim(coalesce(p_company, '')), 160), ''),
+      'details', nullif(left(btrim(coalesce(p_details, '')), 2000), '')
+    ))
+  );
+  return jsonb_build_object('ok', true);
+end;
+$$;
+
+-- File enrichment: match up to 200 uploaded rows, by email or by name plus
+-- company. Returns ids only; contact details still need an unlock.
+create or replace function public.enrich_match(p_rows jsonb)
+returns table (i integer, person_id text)
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+begin
+  perform public.session_require();
+  if jsonb_typeof(p_rows) is distinct from 'array' or jsonb_array_length(p_rows) > 200 then
+    raise exception 'Send up to 200 rows at a time' using errcode = 'P0001';
+  end if;
+  return query
+    select r.i, coalesce(
+      (select p.id from public.people p
+        where r.email <> '' and lower(p.email) = r.email
+        order by p.confidence desc, p.id limit 1),
+      (select p.id from public.people p join public.companies c on c.id = p.company_id
+        where r.name <> '' and p.name in (r.name, initcap(r.name))
+          and ((r.domain <> '' and lower(c.domain) = r.domain)
+            or (r.company <> '' and lower(c.name) = r.company))
+        order by p.confidence desc, p.id limit 1)
+    )
+    from (
+      select (x ->> 'i')::integer as i,
+             lower(btrim(coalesce(x ->> 'email', ''))) as email,
+             btrim(coalesce(x ->> 'name', '')) as name,
+             lower(btrim(coalesce(x ->> 'domain', ''))) as domain,
+             lower(btrim(coalesce(x ->> 'company', ''))) as company
+        from jsonb_array_elements(p_rows) as x
+    ) r;
+end;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- Access hardening. Keep this section last: it narrows Supabase's default
+-- grants, which give anon and authenticated full rights on every new object.
+-- ---------------------------------------------------------------------------
+
+-- Email, phone and LinkedIn for contacts the caller has already paid for.
+create or replace function public.unlocked_contacts(p_ids text[])
+returns table (id text, email text, phone text, linkedin text)
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+begin
+  perform public.session_require();
+  return query
+    select p.id, p.email, p.phone, p.linkedin
+      from public.people p
+      join public.unlocks u on u.person_id = p.id
+     where u.owner_id = auth.uid()
+       and p.id = any(coalesce(p_ids, '{}'));
+end;
+$$;
+
+-- Contact columns are never readable directly, only through unlocked_contacts().
+revoke all on table public.people from public, anon, authenticated;
+grant select (
+  id, name, first, title, seniority, dept, company, company_id, domain, industry,
+  size, city, country, cc, has_phone, has_whatsapp, email_status, confidence,
+  verified_days, source, changed_job, created_at, updated_at
+) on table public.people to authenticated;
+
+revoke all on table public.companies from public, anon;
+revoke insert, update, delete, truncate on table public.unlocks, public.orders
+  from public, anon, authenticated;
+
+-- Two-factor and account status apply to every customer table. `profiles`,
+-- `plans`, `flags` and `data_sources` stay readable so sign-in can finish.
+do $$
+declare
+  t text;
+begin
+  foreach t in array array[
+    'people', 'companies', 'orgs', 'team_members', 'orders', 'fulfilment_requests',
+    'tickets', 'lists', 'list_items', 'unlocks', 'audit_log', 'saved_searches', 'exports'
+  ] loop
+    execute format('drop policy if exists "session_ok_required" on public.%I', t);
+    execute format(
+      'create policy "session_ok_required" on public.%I as restrictive for all to authenticated using ((select public.session_ok())) with check ((select public.session_ok()))',
+      t
+    );
+  end loop;
+end $$;
+
+drop policy if exists "session_ok_update" on public.profiles;
+create policy "session_ok_update" on public.profiles as restrictive
+  for update to authenticated
+  using ((select public.session_ok())) with check ((select public.session_ok()));
+
+-- Visitors who are not signed in may only check a coupon or file a privacy request.
+revoke execute on all functions in schema public from public, anon;
+grant execute on function public.validate_coupon(text) to anon, authenticated;
+grant execute on function public.submit_privacy_request(text, text, text, text, text) to anon, authenticated;
+grant execute on function public.enrich_match(jsonb) to authenticated;
+grant execute on function public.session_ok() to authenticated;
+grant execute on function public.is_admin() to authenticated;
+grant execute on function public.unlocked_contacts(text[]) to authenticated;
+revoke execute on function public.session_require() from authenticated;
+revoke execute on function public.admin_require() from authenticated;
+revoke execute on function public.admin_write_audit(text, text) from authenticated;

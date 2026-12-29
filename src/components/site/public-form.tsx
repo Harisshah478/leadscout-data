@@ -1,8 +1,25 @@
 "use client";
 
 import { type FormEvent, type ReactNode, useState } from "react";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 type Status = { tone: "" | "ok" | "warn"; text: string };
+
+/** Puts the request in the admin privacy queue. */
+async function savePrivacyRequest(data: FormData): Promise<boolean> {
+  if (data.get("_gotcha")) return true;
+  const supabase = getSupabaseBrowserClient();
+  if (!supabase) return false;
+  const field = (name: string) => String(data.get(name) ?? "");
+  const { error } = await supabase.rpc("submit_privacy_request", {
+    p_type: field("request_type"),
+    p_email: field("email"),
+    p_name: field("name"),
+    p_company: field("company"),
+    p_details: field("details"),
+  });
+  return !error;
+}
 
 /**
  * `js/forms.js` — validates every enabled control, posts the form to the
@@ -12,11 +29,14 @@ export function PublicForm({
   action,
   success = "Thanks, we received your request.",
   submitLabel,
+  privacyRequest = false,
   children,
 }: {
   action: string;
   success?: string;
   submitLabel: string;
+  /** Also save to the admin privacy queue. */
+  privacyRequest?: boolean;
   children: ReactNode;
 }) {
   const [status, setStatus] = useState<Status>({ tone: "", text: "" });
@@ -48,12 +68,20 @@ export function PublicForm({
 
     setSending(true);
     try {
-      const res = await fetch(action, {
-        method: "POST",
-        body: new FormData(form),
-        headers: { Accept: "application/json" },
-      });
-      if (res.ok) {
+      const data = new FormData(form);
+      // Either copy is enough: the queue row, or the email the form service sends.
+      const [mailed, saved] = await Promise.all([
+        fetch(action, {
+          method: "POST",
+          body: data,
+          headers: { Accept: "application/json" },
+        }).then(
+          (res) => res.ok,
+          () => false,
+        ),
+        privacyRequest ? savePrivacyRequest(data).catch(() => false) : false,
+      ]);
+      if (mailed || saved) {
         setStatus({ tone: "ok", text: success });
         form.reset();
       } else {

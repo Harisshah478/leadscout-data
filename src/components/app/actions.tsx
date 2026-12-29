@@ -382,7 +382,7 @@ function ExportDialog({
         if (isCsv) {
           const result = await fetchPeopleByIds(ids);
           rows = result.rows;
-          if (result.error && !rows.length) {
+          if (result.error) {
             toast("Couldn't load those records. Check your connection and try again.", {
               bad: true,
             });
@@ -416,10 +416,7 @@ function ExportDialog({
     >
       <Field label="Format" htmlFor="fmt">
         <Select id="fmt" value={fmt} onChange={(e) => setFmt(e.target.value)}>
-          <option>CSV</option>
-          <option>Excel (.xlsx)</option>
-          <option>Google Sheets</option>
-          <option>HubSpot</option>
+          <option value="CSV">CSV (opens in Excel and Google Sheets)</option>
         </Select>
       </Field>
     </Modal>
@@ -609,7 +606,7 @@ function PersonDrawer({
             </span>
           ) : (
             <span className="masked">
-              {p.email ? p.email.slice(0, 2) : "••"}•••••@{p.domain || "example.com"}
+              •••••••@{p.domain || "example.com"}
             </span>
           )
         }
@@ -620,7 +617,7 @@ function PersonDrawer({
           p.hasPhone ? (
             <span className="row" style={{ gap: 6, justifyContent: "flex-end" }}>
               <span className="mono">
-                {u ? p.phone : `${p.phone ? p.phone.slice(0, 6) : "•••"} ••• ••••`}
+                {u ? p.phone : "••• ••• ••••"}
               </span>
               {p.hasWhatsApp && <span className="badge badge--ok">WhatsApp</span>}
             </span>

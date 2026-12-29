@@ -11,14 +11,14 @@ export const metadata = seo(
 
 const COMPARE: [feature: string, values: string[]][] = [
   ["Credits", ["100 once", "Packs", "12,000 / mo", "40,000 / mo", "150,000 / mo"]],
-  ["Seats", ["1", "1", "1", "3", "10"]],
+  ["Seats", ["1", "1", "1", "3 (soon)", "10 (soon)"]],
   ["Credit rollover", ["–", "Never expire", "Up to 1×", "Up to 2×", "Up to 2×"]],
   ["Bounce-back guarantee", ["✓", "✓", "✓", "✓", "✓"]],
   ["WhatsApp-ready numbers", ["–", "–", "–", "✓", "✓"]],
-  ["Enrichment upload", ["–", "✓", "✓", "✓", "✓"]],
-  ["CRM sync and API", ["–", "–", "–", "✓", "✓"]],
-  ["Per-user credit caps", ["–", "–", "–", "✓", "✓"]],
-  ["SSO, audit log, DPA", ["–", "–", "–", "–", "✓"]],
+  ["Enrichment upload", ["✓", "✓", "✓", "✓", "✓"]],
+  ["CRM sync and API", ["–", "–", "–", "Soon", "Soon"]],
+  ["Per-user credit caps", ["–", "–", "–", "Soon", "Soon"]],
+  ["Data processing agreement", ["–", "–", "–", "–", "✓"]],
   [
     "Done-for-you list",
     ["Rs 1 / contact", "Rs 1 / contact", "Rs 1 / contact", "Rs 1 / contact", "1 included / mo"],
@@ -43,8 +43,8 @@ const FAQ: [q: string, a: string][] = [
     "Every payment produces an invoice in your Billing page. Add your company name and NTN in Settings and they appear on every invoice.",
   ],
   [
-    "How do JazzCash, Easypaisa and bank transfer work?",
-    "Choose the method at checkout. Wallet payments add credits as soon as they are confirmed; bank transfers are applied once the transfer is reconciled, usually the same business day.",
+    "How do I pay?",
+    "Online payment isn't open yet. Start with the 100 free credits, and send us a message from the contact page if you need more before checkout opens.",
   ],
 ];
 

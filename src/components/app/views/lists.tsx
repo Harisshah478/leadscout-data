@@ -13,6 +13,7 @@ import { EmptyState, PageHeader } from "@/components/ui/page";
 import { DataTable, type Col } from "@/components/ui/table";
 import { date, n } from "@/lib/format";
 import { fetchPeopleByIds } from "@/lib/supabase/queries";
+import { useContactDetails } from "@/lib/supabase/use-contact-details";
 import type { Person } from "@/lib/types";
 import { useWorkspace, type List } from "@/stores/workspace";
 
@@ -223,6 +224,8 @@ export function ListDetailView({ listId }: { listId: string }) {
     };
   }, [list, listKey]);
 
+  const detailedRows = useContactDetails(peopleState.rows);
+
   if (!list) {
     return (
       <EmptyState
@@ -239,7 +242,7 @@ export function ListDetailView({ listId }: { listId: string }) {
   }
 
   const loadingRows = peopleState.key !== listKey;
-  const rows = loadingRows ? [] : peopleState.rows;
+  const rows = loadingRows ? [] : detailedRows;
   const chosen = Object.keys(sel);
 
   const cols: Col<Person>[] = [

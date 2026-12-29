@@ -1,4 +1,5 @@
 import { blankFilters, extractQueryFacets, type Filters } from "@/lib/filters";
+import type { EnrichInput } from "@/lib/csv";
 import type { Company, Person } from "@/lib/types";
 import { getSupabaseBrowserClient } from "./client";
 
@@ -30,7 +31,7 @@ const COMPANY_COLS =
   "id,name,domain,industry,size,city,country,cc,revenue,founded,hiring,funding,verified_days";
 
 const PERSON_COLS =
-  "id,name,first,title,seniority,dept,company_id,city,country,cc,email,phone,has_phone,has_whatsapp,linkedin,email_status,confidence,verified_days,source,changed_job";
+  "id,name,first,title,seniority,dept,company_id,city,country,cc,has_phone,has_whatsapp,email_status,confidence,verified_days,source,changed_job";
 
 function personSelect(inner: boolean): string {
   const rel = inner ? "companies!inner" : "companies";
@@ -378,6 +379,32 @@ export interface PeopleResult {
   error: string | null;
 }
 
+/**
+ * Email, phone and LinkedIn for contacts this account has unlocked. The server
+ * leaves out every other id, so locked contacts never reach the browser.
+ */
+export async function withContactDetails(rows: Person[]): Promise<PeopleResult> {
+  const supabase = getSupabaseBrowserClient();
+  if (!rows.length || !supabase) return { rows, error: null };
+  const details = new Map<string, Row>();
+  for (let i = 0; i < rows.length; i += 500) {
+    const { data, error } = await supabase.rpc("unlocked_contacts", {
+      p_ids: rows.slice(i, i + 500).map((p) => p.id),
+    });
+    if (error) return { rows, error: errorMessage(error) };
+    for (const row of (data ?? []) as Row[]) details.set(text(row.id), row);
+  }
+  return {
+    rows: rows.map((p) => {
+      const d = details.get(p.id);
+      return d
+        ? { ...p, email: text(d.email), phone: text(d.phone), linkedin: text(d.linkedin) }
+        : p;
+    }),
+    error: null,
+  };
+}
+
 /** Fetch people by id (lists, saved selections, exports) preserving input order. */
 export async function fetchPeopleByIds(ids: string[]): Promise<PeopleResult> {
   const unique = Array.from(new Set(ids.filter(Boolean)));
@@ -408,7 +435,26 @@ export async function fetchPeopleByIds(ids: string[]): Promise<PeopleResult> {
     const p = found.get(id);
     if (p) rows.push(p);
   }
-  return { rows, error: firstError };
+  const detailed = await withContactDetails(rows);
+  return { rows: detailed.rows, error: firstError ?? detailed.error };
+}
+
+/** Match uploaded rows to contacts. Returns row index -> contact id. */
+export async function matchRows(
+  rows: EnrichInput[],
+): Promise<{ matches: Record<number, string>; error: string | null }> {
+  const matches: Record<number, string> = {};
+  const supabase = getSupabaseBrowserClient();
+  if (!supabase) return { matches, error: "Supabase is not configured." };
+  for (let i = 0; i < rows.length; i += 200) {
+    const { data, error } = await supabase.rpc("enrich_match", { p_rows: rows.slice(i, i + 200) });
+    if (error) return { matches, error: errorMessage(error) };
+    for (const row of (data ?? []) as Row[]) {
+      const id = text(row.person_id);
+      if (id) matches[numberValue(row.i)] = id;
+    }
+  }
+  return { matches, error: null };
 }
 
 export interface PersonResult {
@@ -429,8 +475,10 @@ export async function fetchPerson(id: string): Promise<PersonResult> {
   const row = one(data);
   if (!row) return { person: null, company: null, error: null };
   const co = one(row.company);
+  const detailed = await withContactDetails([mapPerson(row)]);
+  if (detailed.error) return { person: null, company: null, error: detailed.error };
   return {
-    person: mapPerson(row),
+    person: detailed.rows[0] ?? null,
     company: co ? mapCompany(co) : null,
     error: null,
   };

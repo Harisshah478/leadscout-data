@@ -317,6 +317,7 @@ function mapTickets(rowsIn: Row[]): Ticket[] {
       status: ticketStatus(row.status),
       age,
       tag: s(row.tag, "General"),
+      message: s(extra.message) || undefined,
       reply: s(extra.reply) || undefined,
     };
   });
@@ -327,6 +328,7 @@ function mapPrivacy(rowsIn: Row[]): PrivacyRequest[] {
   return rowsIn.map((row) => {
     const created = parseDate(row.created_at) || now;
     const status = privacyStatus(row.status);
+    const extra = obj(row.extra);
     const originalReceived = num(row.received);
     const originalDue = num(row.due, 30);
     const deadline = created + Math.max(1, originalReceived + originalDue) * DAY;
@@ -334,6 +336,8 @@ function mapPrivacy(rowsIn: Row[]): PrivacyRequest[] {
       id: s(row.id),
       type: s(row.type, "Access request"),
       who: s(row.who, "—"),
+      note:
+        [s(extra.name), s(extra.company), s(extra.details)].filter(Boolean).join(" · ") || undefined,
       received: Math.max(0, Math.floor((now - created) / DAY)),
       due: status === "Done" ? -1 : Math.ceil((deadline - now) / DAY),
       status,

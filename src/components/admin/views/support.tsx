@@ -82,8 +82,8 @@ export function SupportView() {
     setSelectedId(null);
     toast(
       status === "Solved"
-        ? "Ticket marked solved. Reply saved internally."
-        : "Reply saved internally. Ticket kept pending.",
+        ? "Ticket marked solved. The customer can see your reply."
+        : "Reply sent to the customer's Support page. Ticket kept pending.",
     );
   }
 
@@ -91,7 +91,7 @@ export function SupportView() {
     <>
       <PageHeader
         title="Support inbox"
-        desc="Customer tickets. Replies are saved on the ticket; automatic email delivery is not connected yet."
+        desc="Customer tickets. Customers read your reply on their Support page; no email is sent yet."
       />
       <Kpis>
         <Kpi
@@ -177,12 +177,15 @@ export function SupportView() {
               <StatusBadge status={selected.status} />
               <span className="badge">{selected.tag}</span>
             </div>
+            {selected.message && (
+              <p style={{ whiteSpace: "pre-wrap", marginBottom: 14 }}>{selected.message}</p>
+            )}
             {selected.reply && (
               <Callout style={{ marginBottom: 14 }}>
                 <b>Last saved reply:</b> {selected.reply}
               </Callout>
             )}
-            <Field label="Reply / internal note" htmlFor="rp">
+            <Field label="Reply to the customer" htmlFor="rp">
               <Textarea
                 id="rp"
                 placeholder="Write a reply to save on this ticket…"
@@ -204,7 +207,7 @@ export function SupportView() {
                   Insert macro
                 </button>
               </Menu>
-              <span className="hint">Replies stay in LeadScout; email sending is not configured.</span>
+              <span className="hint">The customer sees this on their Support page. No email is sent.</span>
             </div>
           </>
         )}

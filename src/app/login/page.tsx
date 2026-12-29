@@ -16,8 +16,8 @@ export default function LoginPage() {
           title="Pick up where you left off."
           ticks={[
             "Your saved searches and lists",
-            "Job-change alerts on saved contacts",
-            "Team credit usage at a glance",
+            "The contacts you have already unlocked",
+            "Your credits and exports",
           ]}
         />
       }

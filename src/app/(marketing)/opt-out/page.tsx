@@ -35,6 +35,7 @@ export default function OptOutPage() {
           action="https://formspree.io/f/mwlkyaoe"
           success="Thanks, your request is received. We will confirm by email once it is done, within 30 days at the latest."
           submitLabel="Submit request"
+          privacyRequest
         >
           <input type="hidden" name="form_type" value="data-removal-request" />
           <input type="hidden" name="_subject" value="Data removal request - LeadScout Data" />

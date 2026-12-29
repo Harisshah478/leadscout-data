@@ -324,8 +324,6 @@ function SettingsForm({
                 <label htmlFor="wd">Default export format</label>
                 <Select id="wd" value={fmt} onChange={(e) => setFmt(e.target.value)}>
                   <option>CSV</option>
-                  <option>Excel</option>
-                  <option>Google Sheets</option>
                 </Select>
               </div>
               <Switch

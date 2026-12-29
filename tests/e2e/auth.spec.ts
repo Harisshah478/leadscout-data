@@ -41,11 +41,10 @@ test.describe("auth routes", () => {
     await expect(page).toHaveURL(/\/login/);
   });
 
-  test("SSO buttons explain that providers are not configured", async ({ page }) => {
+  test("offers no provider sign-in until one is configured", async ({ page }) => {
     await page.goto("/login");
-    await page.getByRole("button", { name: "Continue with Google" }).click();
-    await expect(page.getByText("Google sign-in isn't set up yet")).toBeVisible();
-    await expect(page).toHaveURL(/\/login/);
+    await expect(page.getByLabel("Work email")).toBeVisible();
+    await expect(page.getByRole("button", { name: /Continue with/ })).toHaveCount(0);
   });
 
   test("walks the sign-up wizard and sends a confirmation email", async ({ page }) => {
@@ -169,7 +168,7 @@ test.describe("auth routes", () => {
   });
 
   test("updates the password for a signed-in account and signs in with it", async ({ page }) => {
-    const user = await createVerifiedUser({ password: "OldPassw0rd!" });
+    const user = await createVerifiedUser({ password: `Old1!${Date.now()}${Math.random()}` });
     await login(page, user);
 
     await page.goto("/update-password");
