@@ -3,7 +3,6 @@
 import { type FormEvent, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useToast } from "@/components/overlays/toast";
 import { Callout, Field, Input } from "@/components/ui/form";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { AuthBrand } from "./auth-shell";
@@ -52,7 +51,6 @@ function mfaErrorMessage(message: string): string {
 
 export function LoginForm() {
   const router = useRouter();
-  const toast = useToast();
   const search = useSyncExternalStore(subscribe, currentSearch, () => "");
   const params = new URLSearchParams(search);
   const next = safeNext(params.get("next"));
@@ -67,10 +65,6 @@ export function LoginForm() {
   const [factorId, setFactorId] = useState<string | null>(null);
   const [mfaCode, setMfaCode] = useState("");
   const [pendingEmail, setPendingEmail] = useState("");
-
-  function sso(provider: string) {
-    toast(`${provider} sign-in isn't set up yet. Use your email and password.`);
-  }
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -264,15 +258,6 @@ export function LoginForm() {
           Log in to your workspace.
         </p>
       </div>
-      <div className="sso">
-        <button className="btn btn--secondary" type="button" onClick={() => sso("Google")}>
-          Continue with Google
-        </button>
-        <button className="btn btn--secondary" type="button" onClick={() => sso("Microsoft")}>
-          Continue with Microsoft
-        </button>
-      </div>
-      <div className="or">or</div>
 
       <Field label="Work email" htmlFor="email">
         <Input id="email" name="email" type="email" autoComplete="email" required />

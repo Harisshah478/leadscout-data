@@ -57,33 +57,18 @@ const STEPS: [title: string, body: string][] = [
     "Preview names, titles and freshness for free. One credit reveals the full contact: email, phone and profile.",
   ],
   [
-    "Export or sync",
-    "Download CSV or Excel, or push straight to your CRM. Prefer us to do it? Order a done-for-you list.",
+    "Export your list",
+    "Download your contacts as a file and import it into the tools you use. Prefer us to do it? Order a done-for-you list.",
   ],
 ];
 
 const COMPARE: [row: string, us: string, them: string][] = [
-  ["Pay in Pakistani rupees", "JazzCash, Easypaisa, card, bank", "USD card only"],
+  ["Prices in Pakistani rupees", "Yes, on every plan", "Usually USD only"],
   ["Credits expire", "Never, on credit packs", "Usually monthly"],
   ["Phone numbers", "Included in the same credit", "Often extra credits"],
   ["Verification date shown", "On every record", "Rarely"],
   ["Bounced email", "Credit returned", "Varies"],
   ["Pakistan & GCC focus", "Core coverage", "Thin coverage"],
-];
-
-const QUOTES: [quote: string, avatar: string][] = [
-  [
-    "“We booked meetings with textile buyers we could never find on global tools, and paid in rupees.”",
-    "Customer One",
-  ],
-  [
-    "“The verified-date column alone saved us from burning credits on stale contacts.”",
-    "Customer Two",
-  ],
-  [
-    "“Credit caps per rep meant I could give the whole team access without worrying about the bill.”",
-    "Customer Three",
-  ],
 ];
 
 const TRUST: [icon: string, title: string, body: string][] = [
@@ -124,7 +109,7 @@ const FAQ: [q: string, a: string][] = [
   ],
   [
     "Which payment methods do you accept?",
-    "Debit and credit cards, JazzCash, Easypaisa and bank transfer, all in PKR. Teams outside Pakistan can pay by card in USD.",
+    "Online payment isn't open yet. Every account starts with 100 free credits, and prices are listed in PKR and USD. To buy more before checkout opens, send us a message from the contact page.",
   ],
   [
     "Can you build the list for me?",
@@ -385,32 +370,6 @@ export default function HomePage() {
                 ))}
               </tbody>
             </table>
-          </div>
-        </div>
-      </section>
-
-      <section className="section" aria-labelledby="q-t">
-        <div className="wrap">
-          <div className="sh sh--c">
-            <span className="eyebrow">Customers</span>
-            <h2 id="q-t">What teams say</h2>
-            <p>Placeholders: replace with real, attributed customer quotes before launch.</p>
-          </div>
-          <div className="quotes">
-            {QUOTES.map(([quote, who]) => (
-              <figure className="quote" key={who}>
-                <span className="slot">Sample quote</span>
-                <p>{quote}</p>
-                <figcaption className="row">
-                  <Avatar name={who} />
-                  <span>
-                    <b>Customer name</b>
-                    <br />
-                    <span className="muted">Role, Company</span>
-                  </span>
-                </figcaption>
-              </figure>
-            ))}
           </div>
         </div>
       </section>

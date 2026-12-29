@@ -43,8 +43,8 @@ const FAQ: [q: string, a: string][] = [
     "Every payment produces an invoice in your Billing page. Add your company name and NTN in Settings and they appear on every invoice.",
   ],
   [
-    "How do JazzCash, Easypaisa and bank transfer work?",
-    "Choose the method at checkout. Wallet payments add credits as soon as they are confirmed; bank transfers are applied once the transfer is reconciled, usually the same business day.",
+    "How do I pay?",
+    "Online payment isn't open yet. Start with the 100 free credits, and send us a message from the contact page if you need more before checkout opens.",
   ],
 ];
 

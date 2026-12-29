@@ -85,10 +85,6 @@ export function SignupWizard() {
     form.querySelectorAll("[aria-invalid]").forEach((f) => f.removeAttribute("aria-invalid"));
   }
 
-  function sso(provider: string) {
-    toast(`${provider} sign-in isn't set up yet. Use your email and password.`);
-  }
-
   function submitStep1(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
@@ -282,15 +278,6 @@ export function SignupWizard() {
             100 credits on us. No card, no contract.
           </p>
         </div>
-        <div className="sso">
-          <button className="btn btn--secondary" type="button" onClick={() => sso("Google")}>
-            Continue with Google
-          </button>
-          <button className="btn btn--secondary" type="button" onClick={() => sso("Microsoft")}>
-            Continue with Microsoft
-          </button>
-        </div>
-        <div className="or">or with email</div>
 
         <Field label="Full name" htmlFor="name">
           <Input id="name" name="name" autoComplete="name" required />
@@ -363,11 +350,11 @@ export function SignupWizard() {
           name="agree"
           required
           label={
-            <>
+            <span>
               I agree to the <Link href="/terms">Terms</Link>,{" "}
               <Link href="/acceptable-use">Acceptable Use</Link> and{" "}
               <Link href="/privacy">Privacy Policy</Link>
-            </>
+            </span>
           }
         />
 
