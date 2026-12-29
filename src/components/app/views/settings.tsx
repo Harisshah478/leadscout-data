@@ -158,7 +158,9 @@ function SettingsForm({
       s.user ? { user: { ...s.user, company: savedName, settings } } : s,
     );
     if (includeName) setCompany(savedName);
-    useWorkspace.getState().log(includeName ? "Updated workspace settings" : "Updated preferences", "gear");
+    useWorkspace
+      .getState()
+      .log(includeName ? "Updated workspace settings" : "Updated preferences", "gear");
     toast("Saved");
   }
 
@@ -265,6 +267,7 @@ function SettingsForm({
       {tab === "profile" && (
         <section className="card">
           <form
+            method="post"
             className="card__bd stack"
             style={{ maxWidth: 520 }}
             onSubmit={(e) => {
@@ -309,6 +312,7 @@ function SettingsForm({
         <>
           <section className="card">
             <form
+              method="post"
               className="card__bd stack"
               style={{ maxWidth: 520 }}
               onSubmit={(e) => {
@@ -489,9 +493,9 @@ function SettingsForm({
       >
         <div className="stack">
           <p className="sub">
-            This permanently removes the workspace, lists, saved searches, unlocks, exports and
-            team members, and deletes your login account. Orders and support history are retained
-            without your account reference. This can&apos;t be undone.
+            This permanently removes the workspace, lists, saved searches, unlocks, exports and team
+            members, and deletes your login account. Orders and support history are retained without
+            your account reference. This can&apos;t be undone.
           </p>
           <Field label="Type DELETE to confirm" htmlFor="delete-confirm">
             <Input

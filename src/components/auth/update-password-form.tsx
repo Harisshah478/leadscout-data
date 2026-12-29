@@ -64,7 +64,7 @@ export function UpdatePasswordForm() {
   }
 
   return (
-    <form className="auth__box" noValidate onSubmit={onSubmit}>
+    <form method="post" className="auth__box" noValidate onSubmit={onSubmit}>
       <AuthBrand />
       <div>
         <h1>Set a new password</h1>

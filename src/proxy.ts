@@ -11,7 +11,7 @@ function hashesFor(pathname: string): string[] {
       ? routes["/app/lists/[id]"]
       : (routes["/app/lists"] ?? []);
   }
-  return [];
+  return routes["/_not-found"] ?? [];
 }
 
 function contentSecurityPolicy(pathname: string): string {

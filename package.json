@@ -5,7 +5,7 @@
   "description": "LeadScout — B2B contact data platform (Next.js frontend)",
   "scripts": {
     "dev": "next dev",
-    "build": "next build && node scripts/csp-hashes.mjs && next build",
+    "build": "next build && node scripts/csp-hashes.mjs && next build && node scripts/csp-hashes.mjs --check",
     "start": "next start",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
