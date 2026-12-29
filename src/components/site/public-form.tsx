@@ -101,7 +101,7 @@ export function PublicForm({
   }
 
   return (
-    <form className="doc-form" onSubmit={onSubmit}>
+    <form method="post" className="doc-form" onSubmit={onSubmit}>
       {children}
       <button type="submit" className="btn btn--primary btn--lg" disabled={sending}>
         {sending ? "Sending…" : submitLabel}

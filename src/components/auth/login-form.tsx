@@ -32,7 +32,8 @@ function loginError(message: string): string {
   if (lower.includes("rate limit") || lower.includes("too many")) {
     return "Too many attempts. Wait a minute and try again.";
   }
-  if (lower.includes("failed to fetch")) return "Couldn't reach the sign-in service. Check your connection.";
+  if (lower.includes("failed to fetch"))
+    return "Couldn't reach the sign-in service. Check your connection.";
   return message || "Could not sign you in.";
 }
 
@@ -45,7 +46,8 @@ function mfaErrorMessage(message: string): string {
   if (lower.includes("rate") || lower.includes("too many")) {
     return "Too many attempts. Wait a minute and try again.";
   }
-  if (lower.includes("failed to fetch")) return "Couldn't reach the sign-in service. Check your connection.";
+  if (lower.includes("failed to fetch"))
+    return "Couldn't reach the sign-in service. Check your connection.";
   return message || "Could not verify that code.";
 }
 
@@ -201,7 +203,7 @@ export function LoginForm() {
 
   if (step === "mfa") {
     return (
-      <form className="auth__box" noValidate onSubmit={onMfaSubmit}>
+      <form method="post" className="auth__box" noValidate onSubmit={onMfaSubmit}>
         <AuthBrand />
         <div>
           <h1>Two-factor verification</h1>
@@ -250,7 +252,7 @@ export function LoginForm() {
   }
 
   return (
-    <form className="auth__box" noValidate onSubmit={onSubmit}>
+    <form method="post" className="auth__box" noValidate onSubmit={onSubmit}>
       <AuthBrand />
       <div>
         <h1>Welcome back</h1>

@@ -271,7 +271,14 @@ export function SignupWizard() {
       </p>
 
       {/* STEP 1: minimum fields only (Hick's law), SSO first (Jakob's law) */}
-      <form className="stack" data-step={0} hidden={step !== 0} noValidate onSubmit={submitStep1}>
+      <form
+        method="post"
+        className="stack"
+        data-step={0}
+        hidden={step !== 0}
+        noValidate
+        onSubmit={submitStep1}
+      >
         <div>
           <h1>Create your free account</h1>
           <p className="sub" style={{ marginTop: 6 }}>
@@ -376,7 +383,14 @@ export function SignupWizard() {
       </form>
 
       {/* STEP 2: company details pre-filled from the email domain (form shortening) */}
-      <form className="stack" data-step={1} hidden={step !== 1} noValidate onSubmit={submitStep2}>
+      <form
+        method="post"
+        className="stack"
+        data-step={1}
+        hidden={step !== 1}
+        noValidate
+        onSubmit={submitStep2}
+      >
         <div>
           <h1>About your company</h1>
           <p className="sub" style={{ marginTop: 6 }}>
@@ -425,6 +439,7 @@ export function SignupWizard() {
 
       {/* STEP 3: capture intent so the first screen is pre-populated, never empty */}
       <form
+        method="post"
         className="stack"
         data-step={2}
         hidden={step !== 2}

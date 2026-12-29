@@ -63,7 +63,7 @@ export function ForgotForm() {
   }
 
   return (
-    <form className="auth__box" noValidate onSubmit={onSubmit}>
+    <form method="post" className="auth__box" noValidate onSubmit={onSubmit}>
       <AuthBrand />
       <div>
         <h1>Reset your password</h1>
