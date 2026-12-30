@@ -39,7 +39,6 @@ export function SignupWizard() {
   const [pwm, setPwm] = useState(0);
   const [showPw, setShowPw] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [sent, setSent] = useState<{ email: string; nextPath: string } | null>(null);
 
   const draft = useRef({ name: "", email: "", company: "", role: "", team: "", password: "" });
   const coRef = useRef<HTMLInputElement>(null);
@@ -173,8 +172,8 @@ export function SignupWizard() {
             plan,
             markets,
             sample: !skip && !!sample?.checked,
+            autoConfirm: true,
           },
-          emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}`,
         },
       });
 
@@ -192,74 +191,33 @@ export function SignupWizard() {
         return;
       }
 
-      if (data.session) {
-        router.replace(nextPath);
-        return;
+      if (!data.session) {
+        const { error: signInError } = await supabase.auth.signInWithPassword({
+          email,
+          password: draft.current.password,
+        });
+        if (signInError) {
+          const lower = signInError.message.toLowerCase();
+          if (lower.includes("not confirmed")) {
+            setErr("We couldn't finish setting up your account. Contact support.");
+          } else if (lower.includes("invalid")) {
+            setErr(
+              "That email may already be registered. Log in with your password or use another email.",
+            );
+          } else if (lower.includes("rate limit") || lower.includes("too many")) {
+            setErr("Too many attempts. Wait a minute and try again.");
+          } else {
+            setErr("Your account was created, but we couldn't sign you in. Try logging in.");
+          }
+          return;
+        }
       }
-      setSent({ email, nextPath });
+      router.replace(nextPath);
     } catch {
       setErr("Couldn't reach the sign-up service. Check your connection and try again.");
     } finally {
       setBusy(false);
     }
-  }
-
-  async function resend() {
-    if (!sent || busy) return;
-    const supabase = getSupabaseBrowserClient();
-    if (!supabase) return;
-    setBusy(true);
-    try {
-      const { error } = await supabase.auth.resend({
-        type: "signup",
-        email: sent.email,
-        options: {
-          emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(sent.nextPath)}`,
-        },
-      });
-      if (error) {
-        toast(
-          error.message.toLowerCase().includes("rate limit")
-            ? "Wait a minute before requesting another email."
-            : "Could not resend the email. Try again shortly.",
-        );
-      } else {
-        toast("Confirmation email sent");
-      }
-    } catch {
-      toast("Couldn't reach the sign-up service.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  if (sent) {
-    return (
-      <div className="auth__box">
-        <AuthBrand />
-        <div>
-          <h1>Check your inbox</h1>
-          <p className="sub" style={{ marginTop: 6 }}>
-            We sent a confirmation link to <b>{sent.email}</b>. Open it to finish setting up your
-            workspace.
-          </p>
-        </div>
-        <Callout icon="help">
-          The link expires after a while. If it doesn&apos;t arrive, check spam or resend it below.
-        </Callout>
-        <button
-          className="btn btn--primary btn--lg btn--block"
-          type="button"
-          disabled={busy}
-          onClick={() => void resend()}
-        >
-          {busy ? "Sending…" : "Resend confirmation email"}
-        </button>
-        <p className="muted" style={{ textAlign: "center" }}>
-          Already confirmed? <Link href="/login">Log in</Link>
-        </p>
-      </div>
-    );
   }
 
   return (

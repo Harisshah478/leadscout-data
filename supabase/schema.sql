@@ -407,6 +407,7 @@ create policy "people_read" on public.people
 drop policy if exists "people_admin_write" on public.people;
 create policy "people_admin_write" on public.people
   for all to authenticated using (public.is_admin()) with check (public.is_admin());
+grant select, insert, update, delete on table public.people to authenticated;
 
 do $$
 declare
@@ -557,6 +558,35 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
+
+-- Self-serve signup runs without an email confirmation step.
+create or replace function public.auto_confirm_signup()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if new.email is not null
+     and new.email_confirmed_at is null
+     and new.invited_at is null
+     and coalesce(new.is_sso_user, false) = false
+     and coalesce(new.is_anonymous, false) = false
+     and coalesce(new.raw_user_meta_data ->> 'autoConfirm', '') = 'true'
+  then
+    new.email_confirmed_at := now();
+    new.confirmation_token := '';
+    new.confirmation_sent_at := null;
+    new.raw_user_meta_data := new.raw_user_meta_data - 'autoConfirm';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists auto_confirm_signup on auth.users;
+create trigger auto_confirm_signup
+  before insert on auth.users
+  for each row execute function public.auto_confirm_signup();
 
 -- Atomic credit spend + unlock insert. Returns the newly unlocked ids and the
 -- remaining balance; callers should refresh their workspace state from this.

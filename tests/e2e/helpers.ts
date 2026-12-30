@@ -199,6 +199,24 @@ export async function createVerifiedUser(options: CreateUserOptions = {}): Promi
   return { id, email, password, name, company };
 }
 
+/** Removes a user created through the live signup flow together with its starter workspace. */
+export async function deleteUserByEmail(email: string): Promise<void> {
+  await withDb(async (client) => {
+    const user = await client.query<{ id: string }>("select id from auth.users where email = $1", [
+      email,
+    ]);
+    const id = user.rows[0]?.id;
+    if (!id) return;
+    const orgs = await client.query<{ id: string }>("select id from public.orgs where owner_id = $1", [
+      id,
+    ]);
+    await client.query("delete from auth.users where id = $1", [id]);
+    for (const org of orgs.rows) {
+      await client.query("delete from public.orgs where id = $1", [org.id]);
+    }
+  });
+}
+
 export async function appReady(page: Page): Promise<void> {
   await expect(page.locator("html[data-app-ready]")).toHaveCount(1, { timeout: 30_000 });
 }
