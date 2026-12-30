@@ -27,7 +27,7 @@ function loginError(message: string): string {
   const lower = message.toLowerCase();
   if (lower.includes("invalid login credentials")) return "That email and password don't match.";
   if (lower.includes("email not confirmed")) {
-    return "Confirm your email first. Check your inbox for the confirmation link.";
+    return "This account still needs verification. Contact support to activate it.";
   }
   if (lower.includes("rate limit") || lower.includes("too many")) {
     return "Too many attempts. Wait a minute and try again.";
