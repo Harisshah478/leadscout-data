@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
-import { ago, n } from "@/lib/format";
+import { n } from "@/lib/format";
 import { data } from "@/lib/sample-data";
 
 const STOP = ["the", "and", "for", "with", "companies", "company", "at", "in", "of"];
@@ -125,7 +125,7 @@ export function DemoSearch() {
               <th className="hide-sm">Company</th>
               <th className="hide-sm">Location</th>
               <th>Email</th>
-              <th className="hide-sm">Last verified</th>
+              <th className="hide-sm">Email status</th>
             </tr>
           </thead>
           <tbody>
@@ -150,9 +150,8 @@ export function DemoSearch() {
                   </span>
                 </td>
                 <td className="hide-sm">
-                  <span className="verified">
-                    <Icon name="check" size="sm" />
-                    {ago(p.verifiedDays)}
+                  <span className={`badge ${p.emailStatus === "verified" ? "badge--ok" : ""}`}>
+                    {p.emailStatus === "verified" ? "Verified" : "Likely"}
                   </span>
                 </td>
               </tr>

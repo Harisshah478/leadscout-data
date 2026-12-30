@@ -16,7 +16,7 @@ export default function SignupPage() {
           title="Find your next client in the US or UK."
           ticks={[
             "100 free credits, enough for 100 full contacts",
-            "Verified date and source on every record",
+            "Email status and source on every record",
             "Bounced emails credited back",
             "Prices in Pakistani rupees",
           ]}

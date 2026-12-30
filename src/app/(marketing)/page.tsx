@@ -22,8 +22,8 @@ const FEATURES: [icon: string, title: string, body: string][] = [
   ],
   [
     "shield",
-    "Verified date on every row",
-    "See when each email was checked, its confidence score and where it came from, before you spend a credit.",
+    "Email status on every row",
+    "See if an email is verified or only likely, with a confidence score and its source, before you spend a credit.",
   ],
   [
     "refresh",
@@ -41,9 +41,9 @@ const FEATURES: [icon: string, title: string, body: string][] = [
     "Upload a CSV of names or domains and fill in the missing emails, phones and company data in one pass.",
   ],
   [
-    "users",
-    "Team controls",
-    "Shared credit pool, per-user caps, roles and an activity log, so a manager always knows where credits went.",
+    "download",
+    "Lists and CSV export",
+    "Save contacts to lists and download them for Excel or Google Sheets. Exporting the same contact again is free.",
   ],
 ];
 
@@ -54,7 +54,7 @@ const STEPS: [title: string, body: string][] = [
   ],
   [
     "Unlock the best fits",
-    "Preview names, titles and freshness for free. One credit reveals the full contact: email, phone and profile.",
+    "Preview names, titles and email status for free. One credit reveals the full contact: email, phone and profile.",
   ],
   [
     "Export your list",
@@ -66,7 +66,6 @@ const COMPARE: [row: string, us: string, them: string][] = [
   ["Prices in Pakistani rupees", "Yes, on every plan", "Usually USD only"],
   ["Credits expire", "Never, on credit packs", "Usually monthly"],
   ["Phone numbers", "Included in the same credit", "Often extra credits"],
-  ["Verification date shown", "On every record", "Rarely"],
   ["Bounced email", "Credit returned", "Varies"],
 ];
 
@@ -127,8 +126,8 @@ export default function HomePage() {
       <section className="hero">
         <div className="wrap hero__in">
           <Link className="pill" href="/#data">
-            <span className="badge badge--ok badge--dot">Verified</span> Every record shows the date
-            it was last checked <span aria-hidden="true">→</span>
+            <span className="badge badge--ok">Free</span> See who matches before you spend a credit{" "}
+            <span aria-hidden="true">→</span>
           </Link>
           <h1>
             Reach the decision makers <em>in the US and UK.</em>
@@ -207,10 +206,10 @@ export default function HomePage() {
           <div className="split">
             <div className="split__copy">
               <span className="eyebrow">Data you can check</span>
-              <h3>Know how fresh a contact is before you pay for it</h3>
+              <h3>Know what you are getting before you pay for it</h3>
               <p>
-                Most databases hide their age. LeadScout shows the verification date, confidence and
-                source on every record, and never charges twice for a contact you already unlocked.
+                LeadScout shows the email status, confidence and source on every record, and never
+                charges twice for a contact you already unlocked.
               </p>
               <ul className="ticks">
                 <li>
@@ -242,10 +241,6 @@ export default function HomePage() {
                 <span className="mono">+1 512 555 ••42</span>
               </div>
               <div className="row row--between">
-                <span className="muted">Last verified</span>
-                <span>6 days ago</span>
-              </div>
-              <div className="row row--between">
                 <span className="muted">Confidence</span>
                 <span className="row">
                   <span className="progress progress--ok" style={{ width: 90 }}>
@@ -258,55 +253,6 @@ export default function HomePage() {
                 <span className="muted">Source</span>
                 <span>Company website</span>
               </div>
-            </div>
-          </div>
-
-          <div className="split">
-            <div className="shot" aria-hidden="true">
-              <div className="row row--between">
-                <b>Team credits</b>
-                <span className="mono muted">27,460 left</span>
-              </div>
-              <div className="progress">
-                <i style={{ width: "31%" }} />
-              </div>
-              <div className="row">
-                <Avatar name="Bilal Ahmed" />
-                <span className="grow">Bilal · Member</span>
-                <span className="mono">1,430 / 2,000</span>
-              </div>
-              <div className="row">
-                <Avatar name="Sana Qureshi" />
-                <span className="grow">Sana · Member</span>
-                <span className="mono">310 / 2,000</span>
-              </div>
-              <div className="row">
-                <Avatar name="Ayesha Malik" />
-                <span className="grow">Ayesha · Admin</span>
-                <span className="mono">960 / 5,000</span>
-              </div>
-            </div>
-            <div className="split__copy">
-              <span className="eyebrow">Built for teams · coming soon</span>
-              <h3>One credit pool, clear limits, no surprises</h3>
-              <p>
-                Invite your team, give each person a monthly credit cap and see every unlock and
-                export in the activity log. Owners approve top-ups, members just prospect.
-              </p>
-              <ul className="ticks">
-                <li>
-                  <Icon name="check" />
-                  Roles: owner, admin, member, viewer
-                </li>
-                <li>
-                  <Icon name="check" />
-                  Low-credit alerts before anyone runs out
-                </li>
-                <li>
-                  <Icon name="check" />
-                  HubSpot, Zoho CRM and Google Sheets sync (coming soon)
-                </li>
-              </ul>
             </div>
           </div>
         </div>

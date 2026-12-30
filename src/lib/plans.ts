@@ -40,7 +40,7 @@ export const plans: Plan[] = [
     feats: [
       "100 credits on sign up, no card",
       "Search all 27 data fields",
-      "Verified date on every record",
+      "Email status on every record",
       "CSV export",
     ],
     cta: "Start free",
