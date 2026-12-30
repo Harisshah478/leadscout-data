@@ -38,15 +38,16 @@ function words(s: string): string[] {
 
 function match(text: string) {
   const ws = words(text).map((w) => SYN[w] ?? w);
-  let list = data.people.filter((p) => {
-    if (!ws.length) return true;
+  if (!ws.length) return data.people;
+  const scored = data.people.map((p) => {
     const hay =
       `${p.title} ${p.dept} ${p.industry} ${p.city} ${p.country} ${p.seniority}`.toLowerCase();
-    const hits = ws.filter((w) => hay.includes(w)).length;
-    return hits >= Math.min(2, ws.length);
+    return { p, hits: ws.filter((w) => hay.includes(w)).length };
   });
-  if (!list.length) list = data.people.slice(0, 6);
-  return list;
+  const exact = scored.filter((s) => s.hits === ws.length).map((s) => s.p);
+  if (exact.length) return exact;
+  const partial = scored.filter((s) => s.hits > 0).sort((a, b) => b.hits - a.hits);
+  return partial.length ? partial.map((s) => s.p) : data.people.slice(0, 6);
 }
 
 export function DemoSearch() {

@@ -71,21 +71,6 @@ const COMPARE: [row: string, us: string, them: string][] = [
   ["Pakistan & GCC focus", "Core coverage", "Thin coverage"],
 ];
 
-const QUOTES: [quote: string, avatar: string][] = [
-  [
-    "“We booked meetings with textile buyers we could never find on global tools, and paid in rupees.”",
-    "Customer One",
-  ],
-  [
-    "“The verified-date column alone saved us from burning credits on stale contacts.”",
-    "Customer Two",
-  ],
-  [
-    "“Credit caps per rep meant I could give the whole team access without worrying about the bill.”",
-    "Customer Three",
-  ],
-];
-
 const TRUST: [icon: string, title: string, body: string][] = [
   [
     "globe",
@@ -389,32 +374,6 @@ export default function HomePage() {
                 ))}
               </tbody>
             </table>
-          </div>
-        </div>
-      </section>
-
-      <section className="section" aria-labelledby="q-t">
-        <div className="wrap">
-          <div className="sh sh--c">
-            <span className="eyebrow">Customers</span>
-            <h2 id="q-t">What teams say</h2>
-            <p>Placeholders: replace with real, attributed customer quotes before launch.</p>
-          </div>
-          <div className="quotes">
-            {QUOTES.map(([quote, who]) => (
-              <figure className="quote" key={who}>
-                <span className="slot">Sample quote</span>
-                <p>{quote}</p>
-                <figcaption className="row">
-                  <Avatar name={who} />
-                  <span>
-                    <b>Customer name</b>
-                    <br />
-                    <span className="muted">Role, Company</span>
-                  </span>
-                </figcaption>
-              </figure>
-            ))}
           </div>
         </div>
       </section>

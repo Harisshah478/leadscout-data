@@ -67,7 +67,6 @@ export function SiteFooter() {
         </div>
         <div className="foot__base">
           <span>© 2026 LeadScout Data</span>
-          <span>Frontend prototype: sample data, no real accounts or payments.</span>
         </div>
       </div>
     </footer>
