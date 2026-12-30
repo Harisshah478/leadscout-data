@@ -129,7 +129,7 @@ export function HomeView() {
             className="input"
             style={{ height: 44, fontSize: 15 }}
             id="qsq"
-            placeholder="Describe who you want to reach, e.g. CFOs at pharma companies in Karachi"
+            placeholder="Describe who you want to reach, e.g. marketing managers in London"
             aria-label="Describe who you want to reach"
             data-primary-search
             value={q}
@@ -277,11 +277,7 @@ export function HomeView() {
                 Checking recent job changes…
               </p>
             ) : jobState.error ? (
-              <EmptyState
-                icon="help"
-                title="Couldn't load job changes"
-                desc={jobState.error}
-              />
+              <EmptyState icon="help" title="Couldn't load job changes" desc={jobState.error} />
             ) : jobChanges.length ? (
               <ul className="list">
                 {jobChanges.map((p) => (

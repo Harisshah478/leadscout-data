@@ -30,11 +30,11 @@ const SITE_URL = "https://leadscout-data.vercel.app";
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: `${SITE_NAME} | Verified B2B contacts for Pakistan, the Gulf and beyond`,
+    default: `${SITE_NAME} | US and UK business contacts, priced in rupees`,
     template: `%s | ${SITE_NAME}`,
   },
   description:
-    "Search verified B2B contacts and companies across Pakistan, the GCC, the UK and North America. Every record shows when it was last verified.",
+    "Search B2B contacts in the United States, the United Kingdom and beyond by job title, industry and country. Priced in rupees.",
   icons: { icon: "/assets/favicon.svg" },
 };
 

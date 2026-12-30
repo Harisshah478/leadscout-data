@@ -49,7 +49,7 @@ export function SiteFooter() {
               LeadScout
             </Link>
             <p className="muted" style={{ maxWidth: 300 }}>
-              Verified B2B contact data for Pakistan, the Gulf and beyond.
+              US and UK business contacts, priced in rupees.
             </p>
           </div>
           {COLUMNS.map((col) => (
