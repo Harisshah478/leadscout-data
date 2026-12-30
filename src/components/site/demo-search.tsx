@@ -43,6 +43,7 @@ function words(s: string): string[] {
 
 function match(text: string) {
   const ws = words(text).map((w) => SYN[w] ?? w);
+  if (!ws.length) return data.people;
   const scored = data.people.map((p) => {
     const hay =
       `${p.title} ${p.dept} ${p.industry} ${p.city} ${p.country} ${p.seniority}`.toLowerCase();
