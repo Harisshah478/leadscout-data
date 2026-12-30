@@ -20,6 +20,9 @@ const SYN: Record<string, string> = {
   founders: "founder",
   developers: "real estate",
   software: "software",
+  uk: "united kingdom",
+  us: "united states",
+  usa: "united states",
   textile: "textiles",
 };
 
@@ -35,7 +38,7 @@ function words(s: string): string[] {
     .toLowerCase()
     .replace(/[^a-z0-9 ]/g, " ")
     .split(/\s+/)
-    .filter((w) => (w.length > 2 || w in SYN) && !STOP.includes(w));
+    .filter((w) => w.length > 1 && !STOP.includes(w));
 }
 
 function match(text: string) {
@@ -51,8 +54,7 @@ function match(text: string) {
   });
   // Best match first (job title breaks ties), then the US and UK, where most of the real contacts are.
   scored.sort((a, b) => b.hits - a.hits || b.titleHits - a.titleHits || b.core - a.core);
-  const list = scored.filter((s) => s.hits >= Math.min(2, ws.length)).map((s) => s.p);
-  return list.length ? list : scored.slice(0, 6).map((s) => s.p);
+  return scored.filter((s) => s.hits >= Math.min(2, ws.length)).map((s) => s.p);
 }
 
 export function DemoSearch() {
@@ -112,62 +114,84 @@ export function DemoSearch() {
 
       <div className="demo__meta">
         <span id="demo-count" aria-live="polite">
-          <b>{n(all.length)}</b> matching contacts in the sample data · showing{" "}
-          {Math.min(6, all.length)}
+          {all.length ? (
+            <>
+              <b>{n(all.length)}</b> matching contacts in the sample data · showing {rows.length}
+            </>
+          ) : (
+            <b>No matches in the sample data</b>
+          )}
         </span>
-        <span className="muted">Emails and phones are hidden until you unlock them</span>
+        {all.length > 0 && (
+          <span className="muted">Emails and phones are hidden until you unlock them</span>
+        )}
       </div>
 
-      <div className="table-wrap">
-        <table className="table" aria-describedby="demo-count">
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th className="hide-sm">Company</th>
-              <th className="hide-sm">Location</th>
-              <th>Email</th>
-              <th className="hide-sm">Email status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((p) => (
-              <tr key={p.id}>
-                <td>
-                  <div className="person">
-                    <Avatar name={p.name} />
-                    <div>
-                      <b>{p.name}</b>
-                      <span>{p.title}</span>
-                    </div>
-                  </div>
-                </td>
-                <td className="hide-sm">{p.company}</td>
-                <td className="hide-sm">
-                  {p.city}, {p.cc}
-                </td>
-                <td>
-                  <span className="masked">
-                    {p.email.slice(0, 2)}•••••@{p.domain}
-                  </span>
-                </td>
-                <td className="hide-sm">
-                  <span className={`badge ${p.emailStatus === "verified" ? "badge--ok" : ""}`}>
-                    {p.emailStatus === "verified" ? "Verified" : "Likely"}
-                  </span>
-                </td>
+      {all.length > 0 ? (
+        <div className="table-wrap">
+          <table className="table" aria-describedby="demo-count">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th className="hide-sm">Company</th>
+                <th className="hide-sm">Location</th>
+                <th>Email</th>
+                <th className="hide-sm">Email status</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {rows.map((p) => (
+                <tr key={p.id}>
+                  <td>
+                    <div className="person">
+                      <Avatar name={p.name} />
+                      <div>
+                        <b>{p.name}</b>
+                        <span>{p.title}</span>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="hide-sm">{p.company}</td>
+                  <td className="hide-sm">
+                    {p.city}, {p.cc}
+                  </td>
+                  <td>
+                    <span className="masked">
+                      {p.email.slice(0, 2)}•••••@{p.domain}
+                    </span>
+                  </td>
+                  <td className="hide-sm">
+                    <span className={`badge ${p.emailStatus === "verified" ? "badge--ok" : ""}`}>
+                      {p.emailStatus === "verified" ? "Verified" : "Likely"}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <div className="empty">
+          <p>Try a job title and a city, such as &ldquo;CEOs in New York&rdquo;.</p>
+        </div>
+      )}
 
       <div className="demo__gate">
         <p>
-          <b>Like what you see?</b> Create a free account and these results open in your workspace
-          with 100 credits to unlock them.
+          {all.length ? (
+            <>
+              <b>Like what you see?</b> Create a free account and these results open in your
+              workspace with 100 credits to unlock them.
+            </>
+          ) : (
+            <>
+              <b>This is only a small sample.</b> Create a free account to run this search on the
+              full database.
+            </>
+          )}
         </p>
         <Link className="btn btn--primary" href={ctaHref}>
-          Unlock these contacts free
+          {all.length ? "Unlock these contacts free" : "Search with a free account"}
         </Link>
       </div>
     </div>
