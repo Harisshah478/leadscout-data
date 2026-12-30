@@ -11,6 +11,7 @@ import { EmptyState, PageHeader } from "@/components/ui/page";
 import { DataTable, type Col } from "@/components/ui/table";
 import { date, n, rs } from "@/lib/format";
 import { useClientNow } from "@/lib/now";
+import { PAYMENT_EMAIL, paymentAccount, paymentMailto, type PlacedOrder } from "@/lib/payment";
 import { ANNUAL_OFF, packs, type Pack, type Plan } from "@/lib/plans";
 import { useLivePlans } from "@/lib/plans-live";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -19,11 +20,10 @@ import { useSession } from "@/stores/session";
 import { useWorkspace } from "@/stores/workspace";
 
 const METHODS = [
-  ["JazzCash", "Mobile wallet · not connected yet"],
-  ["Easypaisa", "Mobile wallet · not connected yet"],
-  ["Card", "Visa / Mastercard · not connected yet"],
-  ["Bank transfer", "IBFT · manual reconciliation"],
-];
+  ["JazzCash", "Mobile wallet · verified manually"],
+  ["Easypaisa", "Mobile wallet · verified manually"],
+  ["Bank transfer", "IBFT · verified manually"],
+] as const;
 
 function Chart({ data, labels }: { data: number[]; labels: string[] }) {
   const W = 640;
@@ -116,7 +116,9 @@ export function BillingView() {
   const [method, setMethod] = useState(billing.method);
   const [coupon, setCoupon] = useState("");
   const [disc, setDisc] = useState(0);
-  const [notice, setNotice] = useState<{ title: string; body: string } | null>(null);
+  const [appliedCoupon, setAppliedCoupon] = useState("");
+  const [placed, setPlaced] = useState<PlacedOrder | null>(null);
+  const [invoiceTick, setInvoiceTick] = useState(0);
   const [taxOpen, setTaxOpen] = useState(false);
   const [legal, setLegal] = useState(user?.settings?.tax?.legal ?? user?.company ?? "");
   const [ntn, setNtn] = useState(user?.settings?.tax?.ntn ?? "");
@@ -163,7 +165,7 @@ export function BillingView() {
     return () => {
       alive = false;
     };
-  }, [user?.id]);
+  }, [user?.id, invoiceTick]);
 
   const now = useClientNow();
   const labels = Array.from({ length: 30 }, (_, j) => {
@@ -202,13 +204,16 @@ export function BillingView() {
     { key: "st", label: "Status", render: (x) => <StatusBadge status={x.st} /> },
   ];
 
+  const preferredMethod = METHODS.some(([m]) => m === billing.method) ? billing.method : "JazzCash";
+
   function openCheckout(kind: "pack" | "plan" | "method", p: Plan | null = null) {
     setCheckout(kind);
     setTargetPlan(p);
     setSelPack(1);
-    setMethod(billing.method);
+    setMethod(preferredMethod);
     setCoupon("");
     setDisc(0);
+    setAppliedCoupon("");
   }
 
   const pack: Pack = packs[selPack] ?? packs[1];
@@ -220,16 +225,52 @@ export function BillingView() {
       : pack.rs;
   const discount = Math.round(price * disc);
 
-  function confirmCheckout() {
+  async function confirmCheckout() {
     if (!checkout) return;
-    setCheckout(null);
-    setNotice({
-      title: checkout === "method" ? "Payment methods aren't live yet" : "Payments aren't connected yet",
-      body:
-        checkout === "method"
-          ? "No payment method was saved. Please contact support to arrange billing."
-          : "No charge was made and your plan and credits are unchanged. Please contact support to complete a purchase.",
+    if (checkout === "method") {
+      useWorkspace.setState((s) => ({ billing: { ...s.billing, method } }));
+      setCheckout(null);
+      toast("Preferred payment method saved");
+      return;
+    }
+    if (checkout === "plan" && !targetPlan) return;
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) {
+      toast("Sign in again to place your order.", { bad: true });
+      return;
+    }
+    const { data, error } = await supabase.rpc("create_payment_order", {
+      p_kind: checkout === "plan" ? "plan" : "pack",
+      p_item: checkout === "plan" ? targetPlan!.id : String(pack.rs),
+      p_method: method,
+      p_coupon: appliedCoupon,
+      p_annual: checkout === "plan" ? annual : false,
     });
+    const row = data && typeof data === "object" ? (data as Record<string, unknown>) : null;
+    if (error || !row) {
+      toast(`Couldn't create your order: ${error ? errorMessage(error) : "unknown error"}`, {
+        bad: true,
+      });
+      return;
+    }
+    const order: PlacedOrder = {
+      id: text(row.id),
+      kind: text(row.kind, "Order"),
+      item: text(row.item),
+      amount: Number(row.amount) || 0,
+      list_price: Number(row.list_price) || 0,
+      discount: Number(row.discount) || 0,
+      coupon: text(row.coupon) || undefined,
+      credits: Number(row.credits) || 0,
+      method: text(row.method, method),
+      plan: text(row.plan) || undefined,
+      plan_name: text(row.plan_name) || undefined,
+      annual: row.annual === true,
+      months: Number(row.months) || 1,
+    };
+    setCheckout(null);
+    setPlaced(order);
+    setInvoiceTick((t) => t + 1);
   }
 
   return (
@@ -278,7 +319,7 @@ export function BillingView() {
         />
         <Kpi
           label="Preferred method"
-          value={billing.method}
+          value={preferredMethod}
           foot={
             <button className="link-btn" type="button" onClick={() => openCheckout("method")}>
               Change
@@ -405,7 +446,7 @@ export function BillingView() {
               <EmptyState
                 icon="card"
                 title="No invoices yet"
-                desc="Paid orders will appear here once payments are connected."
+                desc="Orders you place will appear here with their payment status."
               />
             }
           />
@@ -424,7 +465,7 @@ export function BillingView() {
               ? "Buy credits"
               : "Payment method"
         }
-        ok={checkout === "method" ? "Save method" : "Continue to payment"}
+        ok={checkout === "method" ? "Save method" : "Place order"}
         onOk={confirmCheckout}
       >
         <div className="stack">
@@ -458,8 +499,8 @@ export function BillingView() {
               <Icon name="sparkle" />
               <span>
                 <b>{n(targetPlan.credits ?? 0)} credits</b> every month, {targetPlan.seats} seat
-                {targetPlan.seats > 1 ? "s" : ""}. Plan changes are not connected yet; continuing
-                won&apos;t change your plan.
+                {targetPlan.seats > 1 ? "s" : ""}. Your plan switches and credits are added once we
+                confirm your payment.
               </span>
             </div>
           )}
@@ -501,7 +542,13 @@ export function BillingView() {
                   placeholder="Coupon code"
                   aria-label="Coupon code"
                   value={coupon}
-                  onChange={(e) => setCoupon(e.target.value)}
+                  onChange={(e) => {
+                    setCoupon(e.target.value);
+                    if (appliedCoupon && e.target.value.trim().toUpperCase() !== appliedCoupon) {
+                      setAppliedCoupon("");
+                      setDisc(0);
+                    }
+                  }}
                 />
                 <button
                   className="btn btn--secondary btn--sm"
@@ -521,10 +568,12 @@ export function BillingView() {
                     const off = Number(row?.off) || 0;
                     if (error || !row || off <= 0) {
                       setDisc(0);
+                      setAppliedCoupon("");
                       toast("That code isn't valid", { bad: true });
                       return;
                     }
                     setDisc(off / 100);
+                    setAppliedCoupon(String(row.code ?? code).toUpperCase());
                     toast(`${row.code ?? code} applied: ${off}% off`);
                   }}
                 >
@@ -554,28 +603,90 @@ export function BillingView() {
             </>
           )}
           <p className="hint" style={{ marginTop: 12 }}>
-            <Icon name="lock" size="sm" /> Payment collection isn&apos;t connected yet. Continuing
-            won&apos;t charge you or change your plan.
+            <Icon name="lock" size="sm" />
+            {checkout === "method"
+              ? "Saved on this device and used as the default at checkout."
+              : "No online charge is made here. Placing an order gives you payment instructions; credits are added once we verify your payment."}
           </p>
         </div>
       </Modal>
 
       <Modal
-        open={!!notice}
+        open={!!placed}
         onOpenChange={(o) => {
-          if (!o) setNotice(null);
+          if (!o) setPlaced(null);
         }}
-        title={notice?.title ?? ""}
+        title="Order created — send payment"
+        desc={placed ? `Order ${placed.id} · ${rs(placed.amount)} via ${placed.method}` : undefined}
         cancel={false}
-        ok="Close"
-        onOk={() => setNotice(null)}
+        ok="Done"
+        onOk={() => setPlaced(null)}
       >
-        <div className="empty" style={{ padding: 10 }}>
-          <div className="empty__art">
-            <Icon name="card" size="lg" />
+        {placed && (
+          <div className="stack">
+            <div className="calc__out">
+              <div className="row row--between">
+                <span>Order ID</span>
+                <b className="mono">{placed.id}</b>
+              </div>
+              <div className="row row--between">
+                <span>{placed.kind}</span>
+                <b>{rs(placed.amount)}</b>
+              </div>
+              {placed.discount ? (
+                <div className="row row--between">
+                  <span>Coupon{placed.coupon ? ` ${placed.coupon}` : ""}</span>
+                  <b style={{ color: "var(--ok)" }}>−{rs(placed.discount)}</b>
+                </div>
+              ) : null}
+              {placed.credits > 0 && (
+                <div className="row row--between">
+                  <span>Credits after confirmation</span>
+                  <b>{n(placed.credits)}</b>
+                </div>
+              )}
+            </div>
+            {paymentAccount(placed.method) ? (
+              <div className="callout callout--info">
+                <Icon name="card" />
+                <span style={{ whiteSpace: "pre-line" }}>
+                  <b>{placed.method} account</b>
+                  {"\n"}
+                  {paymentAccount(placed.method)}
+                </span>
+              </div>
+            ) : (
+              <div className="callout callout--info">
+                <Icon name="mail" />
+                <span>
+                  Email <b>{PAYMENT_EMAIL}</b> with order <span className="mono">{placed.id}</span>{" "}
+                  to get the {placed.method} account details.
+                </span>
+              </div>
+            )}
+            <ol className="hint" style={{ margin: 0, paddingLeft: 18, display: "grid", gap: 6 }}>
+              <li>
+                Send <b>{rs(placed.amount)}</b> via {placed.method} and put{" "}
+                <span className="mono">{placed.id}</span> in the reference or note.
+              </li>
+              <li>
+                Email your payment screenshot or transaction ID to <b>{PAYMENT_EMAIL}</b>.
+              </li>
+              <li>
+                We verify the payment, mark the order Paid and add your{" "}
+                {placed.credits > 0 ? `${n(placed.credits)} credits` : "order"} to the workspace.
+              </li>
+            </ol>
+            <a className="btn btn--primary btn--block" href={paymentMailto(placed, user?.email)}>
+              <Icon name="mail" size="sm" />
+              Email {PAYMENT_EMAIL}
+            </a>
+            <p className="hint" style={{ margin: 0 }}>
+              This order stays pending until payment is confirmed. You can track its status under
+              Invoices.
+            </p>
           </div>
-          <p>{notice?.body}</p>
-        </div>
+        )}
       </Modal>
 
       <Modal

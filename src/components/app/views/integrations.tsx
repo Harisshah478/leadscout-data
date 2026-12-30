@@ -1,9 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { Callout } from "@/components/ui/form";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { PageHeader } from "@/components/ui/page";
+
+const API_EMAIL = "leadscoutdata@gmail.com";
+const API_MAILTO = `mailto:${API_EMAIL}?subject=${encodeURIComponent("LeadScout API access")}`;
 
 const INT: [id: string, name: string, desc: string, icon: IconName][] = [
   ["hubspot", "HubSpot", "Push contacts and companies, avoid duplicates.", "building"],
@@ -24,7 +26,7 @@ export function IntegrationsView() {
       <Callout tone="info" icon="plug">
         <span>
           Integrations and API keys are not enabled yet.{" "}
-          <Link href="/contact">Contact us</Link> if you need a custom sync.
+          <a href={API_MAILTO}>Contact us</a> if you need a custom sync.
         </span>
       </Callout>
       <div className="grid-3">
@@ -53,9 +55,9 @@ export function IntegrationsView() {
             API access isn&apos;t available yet, so no keys have been issued for this workspace.
           </p>
           <div>
-            <Link className="btn btn--secondary" href="/contact">
+            <a className="btn btn--secondary" href={API_MAILTO}>
               Ask about API access
-            </Link>
+            </a>
           </div>
         </div>
       </section>

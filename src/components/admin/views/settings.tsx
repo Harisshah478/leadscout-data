@@ -12,9 +12,9 @@ import { useAdmin, type Flags } from "@/stores/admin";
 
 const PROVIDERS: [string, string][] = [
   ["Card (hosted checkout)", "Not connected"],
-  ["JazzCash", "Not connected"],
-  ["Easypaisa", "Not connected"],
-  ["Bank transfer (manual reconcile)", "Manual"],
+  ["JazzCash (manual verification)", "Manual"],
+  ["Easypaisa (manual verification)", "Manual"],
+  ["Bank transfer (IBFT, manual verification)", "Manual"],
 ];
 
 function FlagSwitch({
@@ -201,9 +201,9 @@ export function SettingsView() {
         </ul>
         <CardFt>
           <span className="hint">
-            No payment provider is connected in this build. Provider keys belong in server
-            environment variables, never on this page. Orders can be recorded and reconciled
-            manually in Payments.
+            No online payment provider is connected in this build. JazzCash, Easypaisa and bank
+            transfer orders are verified manually in Payments. Provider keys belong in server
+            environment variables, never on this page.
           </span>
         </CardFt>
       </Card>

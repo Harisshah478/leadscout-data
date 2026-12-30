@@ -95,6 +95,10 @@ export interface Order {
   method: string;
   status: "Paid" | "Failed" | "Refunded" | "Pending";
   ts: number;
+  /** Manual-payment orders carry the credits, coupon and plan to fulfil. */
+  credits?: number;
+  coupon?: string;
+  customerEmail?: string;
 }
 
 export interface FulfilmentRequest {

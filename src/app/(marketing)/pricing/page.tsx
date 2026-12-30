@@ -44,7 +44,7 @@ const FAQ: [q: string, a: string][] = [
   ],
   [
     "How do I pay?",
-    "Online payment isn't open yet. Start with the 100 free credits, and send us a message from the contact page if you need more before checkout opens.",
+    "Pay in PKR by JazzCash, Easypaisa or bank transfer. Place your order in Billing, send the payment, and credits are added once we verify it. Card payments are coming soon.",
   ],
 ];
 
