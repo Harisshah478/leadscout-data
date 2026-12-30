@@ -56,6 +56,7 @@ export interface AdminStats {
 export interface AdminResult {
   ok: boolean;
   error?: string;
+  data?: Record<string, unknown>;
 }
 
 interface AdminState {
@@ -94,6 +95,7 @@ interface AdminState {
   setUserStatus: (userId: string, status: AdminUser["status"]) => Promise<AdminResult>;
   setStaff: (email: string, isAdmin: boolean) => Promise<AdminResult>;
   updateOrder: (id: string, status: Order["status"], note?: string) => Promise<AdminResult>;
+  confirmOrderPayment: (id: string, note?: string) => Promise<AdminResult>;
   updateRequest: (
     id: string,
     patch: { status?: string; owner?: string; progress?: number },
@@ -271,15 +273,21 @@ function mapUsers(
 }
 
 function mapOrders(rowsIn: Row[]): Order[] {
-  return rowsIn.map((row) => ({
-    id: s(row.id),
-    org: s(row.org, "Unknown customer"),
-    kind: s(row.kind, "Order"),
-    amount: num(row.amount),
-    method: s(row.method, "—"),
-    status: orderStatus(row.status),
-    ts: parseDate(row.ts) || parseDate(row.created_at),
-  }));
+  return rowsIn.map((row) => {
+    const extra = obj(row.extra);
+    return {
+      id: s(row.id),
+      org: s(row.org, "Unknown customer"),
+      kind: s(row.kind, "Order"),
+      amount: num(row.amount),
+      method: s(row.method, "—"),
+      status: orderStatus(row.status),
+      ts: parseDate(row.ts) || parseDate(row.created_at),
+      credits: num(extra.credits) || undefined,
+      coupon: s(extra.coupon) || undefined,
+      customerEmail: s(extra.customer_email) || undefined,
+    };
+  });
 }
 
 function mapRequests(rowsIn: Row[]): FulfilmentRequest[] {
@@ -395,9 +403,12 @@ function failed(error: string): AdminResult {
 async function rpc(name: string, args: Record<string, unknown>): Promise<AdminResult> {
   const supabase = getSupabaseBrowserClient();
   if (!supabase) return failed("Supabase is not configured.");
-  const { error } = await supabase.rpc(name, args);
+  const { data, error } = await supabase.rpc(name, args);
   if (error) return failed(error.message || "Request failed.");
-  return { ok: true };
+  return {
+    ok: true,
+    data: data && typeof data === "object" ? (data as Record<string, unknown>) : undefined,
+  };
 }
 
 let adminInflight: Promise<void> | null = null;
@@ -675,6 +686,12 @@ export const useAdmin = create<AdminState>()((set, get) => ({
 
   updateOrder: async (id, status, note = "") => {
     const result = await rpc("admin_update_order", { p_id: id, p_status: status, p_note: note });
+    if (result.ok) void get().load(true);
+    return result;
+  },
+
+  confirmOrderPayment: async (id, note = "") => {
+    const result = await rpc("admin_confirm_order_payment", { p_id: id, p_note: note });
     if (result.ok) void get().load(true);
     return result;
   },

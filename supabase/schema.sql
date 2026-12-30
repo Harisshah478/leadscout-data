@@ -1272,6 +1272,114 @@ $$;
 revoke all on function public.admin_update_order(text, text, text) from public;
 grant execute on function public.admin_update_order(text, text, text) to authenticated;
 
+-- Marks a pending manual-payment order as Paid and fulfils it in one step:
+-- adds the credits stored on the order, applies the plan (when it is a plan
+-- order) and counts the coupon use. Only admins can call it.
+create or replace function public.admin_confirm_order_payment(
+  p_id text,
+  p_note text default ''
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_order public.orders%rowtype;
+  v_org public.orgs%rowtype;
+  v_note text := btrim(coalesce(p_note, ''));
+  v_credits integer;
+  v_plan text;
+  v_months integer;
+  v_seats integer;
+  v_coupon text;
+  v_amount numeric;
+  v_credits_after integer;
+begin
+  perform public.admin_require();
+  select * into v_order from public.orders where id = p_id for update;
+  if not found then
+    raise exception 'Order not found' using errcode = 'P0001';
+  end if;
+  if v_order.status = 'Paid' then
+    raise exception 'Order is already marked paid' using errcode = 'P0001';
+  end if;
+  if v_order.status = 'Refunded' then
+    raise exception 'Refunded orders cannot be marked paid' using errcode = 'P0001';
+  end if;
+
+  v_credits := greatest(0, coalesce((v_order.extra ->> 'credits')::integer, 0));
+  v_plan := nullif(btrim(coalesce(v_order.extra ->> 'plan', '')), '');
+  v_months := greatest(1, coalesce((v_order.extra ->> 'months')::integer, 1));
+  v_seats := greatest(1, coalesce((v_order.extra ->> 'seats')::integer, 1));
+  v_coupon := nullif(btrim(coalesce(v_order.extra ->> 'coupon', '')), '');
+  v_amount := coalesce(v_order.amount, 0);
+
+  select * into v_org from public.orgs where id = v_order.org_id for update;
+  if not found and v_order.owner_id is not null then
+    select * into v_org
+      from public.orgs
+     where owner_id = v_order.owner_id
+     order by created_at
+     limit 1
+     for update;
+  end if;
+  if not found and (v_credits > 0 or v_plan is not null) then
+    raise exception 'Workspace not found for this order' using errcode = 'P0001';
+  end if;
+
+  if v_org.id is not null then
+    update public.orgs
+       set credits = coalesce(credits, 0) + v_credits,
+           plan = coalesce(v_plan, plan),
+           seats = case when v_plan is not null then v_seats else seats end,
+           mrr = case when v_plan is not null then round(v_amount / v_months) else mrr end,
+           pay = case when v_plan is not null then v_order.method else pay end,
+           updated_at = now()
+     where id = v_org.id
+    returning credits into v_credits_after;
+  end if;
+
+  if v_coupon is not null then
+    update public.coupons
+       set uses = coalesce(uses, 0) + 1, updated_at = now()
+     where upper(btrim(code)) = upper(v_coupon);
+  end if;
+
+  update public.orders
+     set status = 'Paid',
+         extra = coalesce(extra, '{}'::jsonb) || jsonb_build_object(
+           'paid_at', to_char(now() at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'),
+           'paid_note', v_note
+         ),
+         updated_at = now()
+   where id = v_order.id;
+
+  perform public.admin_write_audit(
+    format(
+      'confirmed %s (Rs %s)%s for %s',
+      v_order.id,
+      coalesce(v_order.amount, 0),
+      case when v_credits > 0 then format(', added %s credits', v_credits) else '' end,
+      coalesce(nullif(v_org.name, ''), v_order.org, 'customer')
+    ),
+    'check'
+  );
+
+  return jsonb_build_object(
+    'id', v_order.id,
+    'status', 'Paid',
+    'org_id', v_org.id,
+    'credits_added', v_credits,
+    'credits', coalesce(v_credits_after, 0),
+    'plan', v_plan
+  );
+end;
+$$;
+
+revoke all on function public.admin_confirm_order_payment(text, text) from public;
+grant execute on function public.admin_confirm_order_payment(text, text) to authenticated;
+
 create or replace function public.admin_update_fulfilment_request(
   p_id text,
   p_status text default null,
@@ -1636,6 +1744,150 @@ $$;
 
 revoke all on function public.validate_coupon(text) from public;
 grant execute on function public.validate_coupon(text) to anon, authenticated;
+
+-- Creates a Pending manual-payment order for the signed-in workspace owner.
+-- Price, discount and credits are computed here (never trusted from the browser)
+-- from public.plans / public.coupons and the pack table mirrored from
+-- src/lib/plans.ts. The admin confirms the payment with admin_confirm_order_payment.
+create or replace function public.create_payment_order(
+  p_kind text,
+  p_item text,
+  p_method text,
+  p_coupon text default '',
+  p_annual boolean default false
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_org public.orgs%rowtype;
+  v_plan public.plans%rowtype;
+  v_coupon public.coupons%rowtype;
+  v_kind text := lower(btrim(coalesce(p_kind, '')));
+  v_item text := btrim(coalesce(p_item, ''));
+  v_method text := btrim(coalesce(p_method, ''));
+  v_code text := upper(btrim(coalesce(p_coupon, '')));
+  v_code_used text := '';
+  v_list numeric;
+  v_discount numeric := 0;
+  v_amount numeric;
+  v_credits integer := 0;
+  v_seats integer := 1;
+  v_months integer := 1;
+  v_annual boolean := false;
+  v_label text;
+  v_id text;
+  v_ts bigint;
+  v_email text;
+  v_extra jsonb;
+begin
+  if v_uid is null then
+    raise exception 'Sign in required' using errcode = '28000';
+  end if;
+
+  if v_method not in ('JazzCash', 'Easypaisa', 'Bank transfer') then
+    raise exception 'That payment method is not available yet' using errcode = 'P0001';
+  end if;
+
+  select * into v_org
+    from public.orgs
+   where owner_id = v_uid
+   order by created_at
+   limit 1;
+  if not found then
+    raise exception 'No workspace found for this account' using errcode = 'P0001';
+  end if;
+
+  if v_kind = 'pack' then
+    case v_item
+      when '500' then v_list := 500; v_credits := 1000;
+      when '2500' then v_list := 2500; v_credits := 5250;
+      when '5000' then v_list := 5000; v_credits := 11000;
+      when '10000' then v_list := 10000; v_credits := 24000;
+      else raise exception 'Unknown credit pack' using errcode = 'P0001';
+    end case;
+    v_label := 'Credit pack';
+  elsif v_kind = 'plan' then
+    v_annual := coalesce(p_annual, false);
+    select * into v_plan
+      from public.plans
+     where id = v_item and is_live = true;
+    if not found or coalesce(v_plan.price_pkr, 0) <= 0 then
+      raise exception 'Unknown or unavailable plan' using errcode = 'P0001';
+    end if;
+    v_list := case
+      when v_annual then round(v_plan.price_pkr * 0.8 * 12)
+      else v_plan.price_pkr
+    end;
+    v_months := case when v_annual then 12 else 1 end;
+    v_credits := greatest(0, coalesce(v_plan.credits, 0)) * v_months;
+    v_seats := greatest(1, coalesce((v_plan.extra ->> 'seats')::integer, 1));
+    v_label := 'Plan · ' || coalesce(v_plan.name, v_plan.id);
+  else
+    raise exception 'Unknown order type' using errcode = 'P0001';
+  end if;
+
+  if v_code <> '' then
+    select * into v_coupon
+      from public.coupons
+     where upper(btrim(code)) = v_code
+       and "on" = true
+       and ("limit" is null or coalesce(uses, 0) < "limit")
+     limit 1;
+    if not found or coalesce(v_coupon.off, 0) <= 0 then
+      raise exception 'That coupon code is not valid' using errcode = 'P0001';
+    end if;
+    v_discount := round(v_list * v_coupon.off / 100.0);
+    v_code_used := upper(btrim(v_coupon.code));
+  end if;
+
+  v_amount := greatest(0, v_list - v_discount);
+  v_ts := (extract(epoch from now()) * 1000)::bigint;
+
+  loop
+    v_id := 'LS-' || to_char(now() at time zone 'utc', 'YYMMDD') || '-' ||
+            upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 8));
+    exit when not exists (select 1 from public.orders where id = v_id);
+  end loop;
+
+  select email into v_email from public.profiles where id = v_uid;
+
+  v_extra := jsonb_strip_nulls(jsonb_build_object(
+    'item', v_kind,
+    'credits', v_credits,
+    'months', v_months,
+    'seats', v_seats,
+    'list_price', v_list,
+    'discount', v_discount,
+    'coupon', nullif(v_code_used, ''),
+    'coupon_off', case when v_code_used <> '' then coalesce(v_coupon.off, 0) end,
+    'pack_rs', case when v_kind = 'pack' then v_list end,
+    'plan', case when v_kind = 'plan' then v_plan.id end,
+    'plan_name', case when v_kind = 'plan' then v_plan.name end,
+    'annual', case when v_kind = 'plan' then v_annual end,
+    'customer_email', nullif(btrim(coalesce(v_email, '')), '')
+  ));
+
+  insert into public.orders (id, org, org_id, owner_id, kind, amount, method, status, ts, extra)
+  values (v_id, v_org.name, v_org.id, v_uid, v_label, v_amount, v_method, 'Pending', v_ts, v_extra);
+
+  return v_extra || jsonb_build_object(
+    'id', v_id,
+    'kind', v_label,
+    'amount', v_amount,
+    'method', v_method,
+    'status', 'Pending',
+    'org', v_org.name,
+    'ts', v_ts
+  );
+end;
+$$;
+
+revoke all on function public.create_payment_order(text, text, text, text, boolean) from public;
+grant execute on function public.create_payment_order(text, text, text, text, boolean) to authenticated;
 
 -- Delete the signed-in user's workspace and login. Financial/support history is
 -- retained for the admin console with the owner reference cleared.

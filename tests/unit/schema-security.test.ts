@@ -16,7 +16,7 @@ const LOCKED = "00000000-0000-0000-0000-00000000000d";
 const SUPABASE = `
   create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
   create schema extensions; create schema auth;
-  create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb not null default '{}');
+  create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb not null default '{}', email_confirmed_at timestamptz, invited_at timestamptz, is_sso_user boolean, is_anonymous boolean, confirmation_token text, confirmation_sent_at timestamptz);
   create type auth.factor_status as enum ('unverified', 'verified');
   create table auth.mfa_factors (id uuid primary key default gen_random_uuid(), user_id uuid references auth.users(id) on delete cascade, status auth.factor_status not null);
   create function auth.jwt() returns jsonb language sql stable as $$ select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb $$;
@@ -190,5 +190,32 @@ describe("locked accounts and staff", () => {
     await expect(as(admin, "select public.admin_data_stats()")).rejects.toThrow(/Two-factor/);
     expect((await as({ id: ADMIN, aal: "aal2" }, "select id from public.profiles")).length).toBe(4);
     await expect(as({ id: ADMIN, aal: "aal2" }, "select public.admin_data_stats()")).resolves.toHaveLength(1);
+  });
+});
+
+describe("manual payment orders", () => {
+  const alice = { id: ALICE };
+  const admin = { id: ADMIN, aal: "aal2" };
+  it("stays pending until an admin confirms, and credits are added once", async () => {
+    const credits = async () =>
+      (await db.query<{ credits: number }>(`select credits from public.orgs where owner_id = '${ALICE}'`)).rows[0].credits;
+    const before = await credits();
+    const [{ o }] = await as<{ o: { id: string; amount: number; status: string } }>(
+      alice,
+      "select public.create_payment_order('pack', '500', 'JazzCash') as o",
+    );
+    expect(o).toMatchObject({ amount: 500, status: "Pending" });
+    expect(await credits()).toBe(before);
+    const confirm = `select public.admin_confirm_order_payment('${o.id}')`;
+    await expect(as(alice, confirm)).rejects.toThrow();
+    await as(admin, confirm);
+    expect(await credits()).toBe(before + 1000);
+    await expect(as(admin, confirm)).rejects.toThrow(/already/);
+    expect(await credits()).toBe(before + 1000);
+  });
+  it("refuses visitors and unknown packs", async () => {
+    const sql = "select public.create_payment_order('pack', '1', 'JazzCash')";
+    await expect(as(null, sql)).rejects.toThrow();
+    await expect(as(alice, sql)).rejects.toThrow(/Unknown/);
   });
 });

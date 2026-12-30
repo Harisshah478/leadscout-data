@@ -465,7 +465,7 @@ function SettingsForm({
                 <b>Data processing agreement</b>
                 <p className="sub">Available on the Business plan.</p>
               </div>
-              <Link className="btn btn--secondary" href="/privacy">
+              <Link className="btn btn--secondary" href="/privacy" target="_blank" rel="noopener noreferrer">
                 View policy
               </Link>
             </div>

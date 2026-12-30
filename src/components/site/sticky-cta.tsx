@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSyncExternalStore } from "react";
+import { useSignedIn } from "@/lib/use-signed-in";
 
 function subscribeScroll(cb: () => void) {
   addEventListener("scroll", cb, { passive: true });
@@ -12,6 +13,7 @@ function subscribeScroll(cb: () => void) {
 /** Mobile-only bottom bar that slides in once the hero is scrolled past. */
 export function StickyCta() {
   const pathname = usePathname();
+  const signedIn = useSignedIn();
   const on = useSyncExternalStore(
     subscribeScroll,
     () => scrollY > 640,
@@ -20,9 +22,15 @@ export function StickyCta() {
 
   return (
     <div className={on ? "sticky-cta is-on" : "sticky-cta"}>
-      <Link className="btn btn--primary" href="/signup">
-        {pathname === "/pricing" ? "Start free, no card" : "Get 100 free contacts"}
-      </Link>
+      {signedIn ? (
+        <Link className="btn btn--primary" href="/app">
+          Open workspace
+        </Link>
+      ) : (
+        <Link className="btn btn--primary" href="/signup">
+          {pathname === "/pricing" ? "Start free, no card" : "Get 100 free contacts"}
+        </Link>
+      )}
     </div>
   );
 }

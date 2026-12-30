@@ -18,7 +18,7 @@ export default function SignupPage() {
             "100 free credits, enough for 100 full contacts",
             "Email status and source on every record",
             "Bounced emails credited back",
-            "Prices in Pakistani rupees",
+            "Pay in PKR: JazzCash, Easypaisa or bank transfer",
           ]}
         />
       }

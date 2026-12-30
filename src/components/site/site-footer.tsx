@@ -70,7 +70,7 @@ export function SiteFooter() {
         </div>
         <div className="foot__base">
           <span>© 2026 LeadScout Data</span>
-          <span>Online payments are not open yet.</span>
+          <span>Pay by JazzCash, Easypaisa or bank transfer.</span>
         </div>
       </div>
     </footer>
