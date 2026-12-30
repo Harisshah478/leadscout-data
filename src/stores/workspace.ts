@@ -151,7 +151,7 @@ function uiDefaults() {
   return {
     keys: [] as ApiKey[],
     integr: {} as Record<string, boolean>,
-    billing: { method: "Card", annual: false },
+    billing: { method: "JazzCash", annual: false },
     sampleNote: undefined as boolean | undefined,
   };
 }

@@ -63,7 +63,7 @@ const STEPS: [title: string, body: string][] = [
 ];
 
 const COMPARE: [row: string, us: string, them: string][] = [
-  ["Pay in Pakistani rupees", "JazzCash, Easypaisa, card, bank", "USD card only"],
+  ["Pay in Pakistani rupees", "JazzCash, Easypaisa, bank transfer", "USD card only"],
   ["Credits expire", "Never, on credit packs", "Usually monthly"],
   ["Phone numbers", "Included in the same credit", "Often extra credits"],
   ["Verification date shown", "On every record", "Rarely"],
@@ -85,7 +85,7 @@ const TRUST: [icon: string, title: string, body: string][] = [
   [
     "lock",
     "Secure payments",
-    "Payments go through the payment provider. LeadScout never stores card numbers.",
+    "We never store card numbers, and wallet or bank payments are verified before credits are added.",
   ],
   [
     "activity",
@@ -109,7 +109,7 @@ const FAQ: [q: string, a: string][] = [
   ],
   [
     "Which payment methods do you accept?",
-    "Debit and credit cards, JazzCash, Easypaisa and bank transfer, all in PKR. Teams outside Pakistan can pay by card in USD.",
+    "JazzCash, Easypaisa and bank transfer, all in PKR. Each order is verified before credits are added. Card payments, including USD for teams outside Pakistan, are coming soon.",
   ],
   [
     "Can you build the list for me?",

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { appReady, loginAsNewUser } from "./helpers";
+import { appReady, deleteUserByEmail, loginAsNewUser, withDb } from "./helpers";
 
 const ROUTES = [
   "/app",
@@ -91,6 +91,39 @@ test.describe("workspace views", () => {
     await page.getByRole("button", { name: "Apply" }).click();
     await expect(page.locator(".calc__out")).toContainText("Coupon");
     await expect(page.locator(".calc__out")).toContainText("−Rs 625");
+  });
+
+  test("places a manual-payment order and lists it as pending", async ({ page }) => {
+    const user = await loginAsNewUser(page);
+    try {
+      await page.goto("/app/billing");
+      await appReady(page);
+
+      await page.getByRole("button", { name: "Buy credits" }).first().click();
+      await page.getByLabel("Coupon code").fill("LAUNCH25");
+      await page.getByRole("button", { name: "Apply" }).click();
+      await expect(page.locator(".calc__out")).toContainText("−Rs 625");
+      await page.locator(".modal__ft").getByRole("button", { name: "Place order" }).click();
+
+      await expect(page.getByRole("heading", { name: /Order created/ })).toBeVisible({
+        timeout: 15_000,
+      });
+      const modal = page.locator(".modal");
+      await expect(modal).toContainText("Rs 1,875");
+      const orderId = (await modal.locator(".calc__out .mono").first().textContent())?.trim() ?? "";
+      expect(orderId).toMatch(/^LS-\d{6}-[0-9A-F]{8}$/);
+      await modal.getByRole("button", { name: "Done" }).click();
+
+      const row = page.locator("tbody tr", { hasText: orderId });
+      await expect(row).toContainText("Pending", { timeout: 15_000 });
+      await expect(row).toContainText("JazzCash");
+      await expect(row).toContainText("1,875");
+    } finally {
+      await withDb(async (client) => {
+        await client.query("delete from public.orders where owner_id = $1", [user.id]);
+      });
+      await deleteUserByEmail(user.email);
+    }
   });
 
   test("team invites validates emails and adds a teammate", async ({ page }) => {

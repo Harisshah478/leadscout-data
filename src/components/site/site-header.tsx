@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Icon, Logo } from "@/components/ui/icon";
+import { useSignedIn } from "@/lib/use-signed-in";
 import { useTheme } from "@/stores/theme";
 
 const NAV: [label: string, slug: string][] = [
@@ -30,6 +31,7 @@ export function SiteHeader() {
   const pathname = usePathname();
   const onHome = pathname === "/";
   const { theme, init, toggle } = useTheme();
+  const signedIn = useSignedIn();
   const [menuOpen, setMenuOpen] = useState(false);
 
   const scrolled = useSyncExternalStore(
@@ -60,9 +62,13 @@ export function SiteHeader() {
 
       {onHome && (
         <div className="announce">
-          <b>New:</b> pay in PKR with JazzCash, Easypaisa or card. Every account starts with 100
-          free credits.
-          <Link href="/signup">Claim yours →</Link>
+          <b>New:</b> pay in PKR with JazzCash, Easypaisa or bank transfer. Every account starts
+          with 100 free credits.
+          {signedIn ? (
+            <Link href="/app">Open workspace →</Link>
+          ) : (
+            <Link href="/signup">Claim yours →</Link>
+          )}
         </div>
       )}
 
@@ -84,12 +90,20 @@ export function SiteHeader() {
             >
               <Icon name={theme === "dark" ? "sun" : "moon"} />
             </button>
-            <Link className="btn btn--ghost hide-sm" href="/login">
-              Log in
-            </Link>
-            <Link className="btn btn--primary" href="/signup">
-              Start free
-            </Link>
+            {signedIn ? (
+              <Link className="btn btn--primary" href="/app">
+                Open workspace
+              </Link>
+            ) : (
+              <>
+                <Link className="btn btn--ghost hide-sm" href="/login">
+                  Log in
+                </Link>
+                <Link className="btn btn--primary" href="/signup">
+                  Start free
+                </Link>
+              </>
+            )}
             <button
               className="btn btn--ghost btn--icon snav__toggle"
               type="button"
@@ -104,8 +118,8 @@ export function SiteHeader() {
         </div>
         <nav className={menuOpen ? "mnav is-open" : "mnav"} id="mnav" aria-label="Mobile">
           {links}
-          <Link href="/login" onClick={() => setMenuOpen(false)}>
-            Log in
+          <Link href={signedIn ? "/app" : "/login"} onClick={() => setMenuOpen(false)}>
+            {signedIn ? "Open workspace" : "Log in"}
           </Link>
         </nav>
       </header>

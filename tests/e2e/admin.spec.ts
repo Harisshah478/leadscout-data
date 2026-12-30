@@ -163,6 +163,59 @@ test.describe("admin console", () => {
     }
   });
 
+  test("confirms a pending manual payment and adds its credits", async ({ page }) => {
+    const id = `E2E-PAY-${stamp()}`;
+    const customer = await createVerifiedUser({ prefix: "pay", company: "Manual Pay Co" });
+    try {
+      await withDb(async (client) => {
+        await client.query(
+          `insert into public.orders (id, org, org_id, owner_id, kind, amount, method, status, ts, extra)
+           select $1, o.name, o.id, o.owner_id, 'Credit pack', 1875, 'JazzCash', 'Pending', $2,
+                  jsonb_build_object('credits', 5250, 'customer_email', $3::text)
+             from public.orgs o where o.owner_id = $4`,
+          [id, Date.now(), customer.email, customer.id],
+        );
+      });
+      await loginAdmin(page);
+      await page.goto("/admin/orders");
+      await appReady(page);
+
+      await page.getByRole("tab", { name: "Pending" }).click();
+      const row = page.locator("tbody tr", { hasText: id });
+      await expect(row).toContainText("Pending");
+      await page.getByRole("button", { name: `Actions for ${id}` }).click();
+      await page.getByRole("menuitem", { name: "Mark payment received" }).click();
+      const modal = page.locator(".modal");
+      await expect(modal).toContainText("adds 5,250 credits");
+      await modal.getByRole("button", { name: "Confirm payment" }).click();
+      await expect(modal).toHaveCount(0, { timeout: 15_000 });
+
+      const result = await withDb(async (client) => {
+        const order = await client.query<{ status: string }>(
+          "select status from public.orders where id = $1",
+          [id],
+        );
+        const org = await client.query<{ credits: number }>(
+          "select credits from public.orgs where owner_id = $1",
+          [customer.id],
+        );
+        return { status: order.rows[0]?.status, credits: org.rows[0]?.credits };
+      });
+      expect(result.status).toBe("Paid");
+      expect(result.credits).toBe(5350);
+
+      await page.getByRole("tab", { name: "Paid" }).click();
+      await expect(page.locator("tbody tr", { hasText: id })).toContainText("Paid", {
+        timeout: 15_000,
+      });
+    } finally {
+      await withDb(async (client) => {
+        await client.query("delete from public.orders where id = $1", [id]);
+      });
+      await cleanupUser(customer);
+    }
+  });
+
   test("advances and assigns a fulfilment request", async ({ page }) => {
     const id = `E2E-FR-${stamp()}`;
     await withDb(async (client) => {

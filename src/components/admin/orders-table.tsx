@@ -17,9 +17,12 @@ export function OrdersTable({ rows, compact = false }: { rows: Order[]; compact?
   const toast = useToast();
   const allOrders = useAdmin((s) => s.orders);
   const updateOrder = useAdmin((s) => s.updateOrder);
+  const confirmOrderPayment = useAdmin((s) => s.confirmOrderPayment);
   const [refundId, setRefundId] = useState<string | null>(null);
+  const [payId, setPayId] = useState<string | null>(null);
   const [reason, setReason] = useState("Customer request");
   const refund = refundId ? (allOrders.find((o) => o.id === refundId) ?? null) : null;
+  const paying = payId ? (allOrders.find((o) => o.id === payId) ?? null) : null;
 
   const cols: Col<Order>[] = [
     { key: "id", label: "Invoice", render: (o) => <span className="mono">{o.id}</span> },
@@ -47,15 +50,7 @@ export function OrdersTable({ rows, compact = false }: { rows: Order[]; compact?
                 {
                   text: "Mark payment received",
                   icon: "check" as const,
-                  run: () => {
-                    void updateOrder(o.id, "Paid").then((res) => {
-                      if (!res.ok) {
-                        toast(res.error ?? "Couldn't update order", { bad: true });
-                        return;
-                      }
-                      toast("Payment marked as received");
-                    });
-                  },
+                  run: () => setPayId(o.id),
                 },
               ]
             : o.status === "Paid"
@@ -74,11 +69,7 @@ export function OrdersTable({ rows, compact = false }: { rows: Order[]; compact?
         return (
           <Menu
             label={`Actions for ${o.id}`}
-            items={
-              items.length
-                ? items
-                : [{ label: "No actions available" }]
-            }
+            items={items.length ? items : [{ label: "No actions available" }]}
           >
             <button
               className="btn btn--ghost btn--icon btn--sm"
@@ -96,6 +87,41 @@ export function OrdersTable({ rows, compact = false }: { rows: Order[]; compact?
   return (
     <>
       <DataTable rows={rows} cols={cols} compact={compact} />
+      <Modal
+        open={paying !== null}
+        onOpenChange={(v) => !v && setPayId(null)}
+        title={paying ? `Mark ${paying.id} as paid?` : "Confirm payment"}
+        desc={
+          paying
+            ? paying.credits
+              ? `${rs(paying.amount)} from ${paying.org} via ${paying.method}. Confirming marks the order Paid and adds ${paying.credits.toLocaleString("en-US")} credits${paying.coupon ? ` (coupon ${paying.coupon})` : ""} to the workspace.`
+              : `${rs(paying.amount)} from ${paying.org} via ${paying.method}. This order has no credits attached, so confirming only records the status change.`
+            : undefined
+        }
+        ok="Confirm payment"
+        onOk={async () => {
+          if (!paying) return;
+          const res = await confirmOrderPayment(paying.id);
+          if (!res.ok) {
+            toast(res.error ?? "Couldn't confirm payment", { bad: true });
+            return;
+          }
+          const added = Number(res.data?.credits_added) || 0;
+          setPayId(null);
+          toast(added > 0 ? "Payment confirmed and credits added" : "Payment marked as received");
+        }}
+      >
+        <div className="stack">
+          <p className="hint" style={{ margin: 0 }}>
+            Only confirm after the payment has arrived in your account or wallet.
+          </p>
+          {paying?.customerEmail && (
+            <p className="hint" style={{ margin: 0 }}>
+              Customer email: <b>{paying.customerEmail}</b>
+            </p>
+          )}
+        </div>
+      </Modal>
       <Modal
         open={refund !== null}
         onOpenChange={(v) => !v && setRefundId(null)}
