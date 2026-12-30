@@ -214,7 +214,6 @@ export function SignupWizard() {
           return;
         }
       }
-      }
       router.replace(nextPath);
     } catch {
       setErr("Couldn't reach the sign-up service. Check your connection and try again.");
