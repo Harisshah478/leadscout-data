@@ -51,6 +51,9 @@ export function SiteFooter() {
             <p className="muted" style={{ maxWidth: 300 }}>
               US and UK business contacts, priced in rupees.
             </p>
+            <address className="foot__contact">
+              <a href="mailto:leadscoutdata@gmail.com">leadscoutdata@gmail.com</a>
+            </address>
           </div>
           {COLUMNS.map((col) => (
             <div key={col.title}>
